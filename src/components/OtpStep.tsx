@@ -391,12 +391,12 @@ export default function OtpStep({
               onKeyDown={(e) => handleOtpKeyDown(idx, e)}
               onPaste={(e) => handleOtpPaste(idx, e)}
               onFocus={(e) => e.target.select()}
-              className={`h-12 sm:h-13 w-full text-center font-mono text-lg sm:text-xl font-black rounded-xl bg-[#140408] border transition outline-none disabled:opacity-50 ${
+              className={`h-12 sm:h-13 w-full text-center font-mono text-lg sm:text-xl font-bold rounded-[10px] bg-[#0a0204] border transition outline-none disabled:opacity-50 ${
                 errorMsg
                   ? 'border-rose-500 text-rose-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-500/25'
                   : digit
-                    ? 'border-rose-500/70 text-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/25'
-                    : 'border-rose-900/50 text-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/25'
+                    ? 'border-[#ff1744]/70 text-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/25'
+                    : 'border-[rgba(255,23,68,0.22)] text-white focus:border-[#ff1744] focus:ring-2 focus:ring-rose-500/25'
               }`}
             />
           ))}

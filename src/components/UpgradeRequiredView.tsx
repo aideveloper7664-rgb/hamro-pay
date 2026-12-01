@@ -42,20 +42,20 @@ export default function UpgradeRequiredView({
       )}
 
       <div className="flex-1 flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-[#120306] border border-[rgba(255,45,85,0.28)] p-7 text-center space-y-5 shadow-2xl animate-[fadeInUp_0.25s_cubic-bezier(0.16,1,0.3,1)_both]">
-          <div className="w-14 h-14 rounded-2xl bg-[rgba(255,30,75,0.12)] border border-[rgba(255,45,85,0.32)] text-[#ff4d6d] flex items-center justify-center mx-auto">
+        <div className="max-w-md w-full rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] p-7 text-center space-y-5 shadow-2xl animate-[fadeInUp_0.25s_cubic-bezier(0.16,1,0.3,1)_both]">
+          <div className="w-14 h-14 rounded-2xl bg-[rgba(255,23,68,0.12)] border border-[rgba(255,23,68,0.28)] text-[#ff4d6d] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-black text-white tracking-tight">{title}</h1>
-            <p className="text-xs text-[#d4c2c7] leading-relaxed">
+            <h1 className="font-display text-xl font-bold text-[#f5eef0] tracking-tight">{title}</h1>
+            <p className="text-xs text-[#a08b92] leading-relaxed">
               {message}
             </p>
             {currentPlanName && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-[#b89fa5]">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold text-[#a08b92]">
                 <span>Current plan:</span>
-                <span className="text-white">{currentPlanName}</span>
+                <span className="text-[#f5eef0]">{currentPlanName}</span>
                 <span>→</span>
                 <span className="text-amber-300">{requiredPlanName}+</span>
               </div>
@@ -66,7 +66,7 @@ export default function UpgradeRequiredView({
             <button
               type="button"
               onClick={onUpgrade}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/30 hover:brightness-110 active:scale-95 transition cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-95 transition cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
               <span>Upgrade plan</span>
@@ -75,7 +75,7 @@ export default function UpgradeRequiredView({
               <button
                 type="button"
                 onClick={onBackToDashboard}
-                className="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-[#d4c2c7] transition cursor-pointer"
+                className="py-2.5 px-4 rounded-[10px] bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-[#d4c2c7] transition cursor-pointer"
               >
                 Dashboard
               </button>

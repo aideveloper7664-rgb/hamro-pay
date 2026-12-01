@@ -61,25 +61,25 @@ export default function Header({
   const pageTitle = getViewTitle();
 
   return (
-    <header className="sticky top-0 bg-[#0b0204]/90 backdrop-blur-xl border-b border-[rgba(255,45,85,0.18)] px-6 py-3.5 flex items-center justify-between gap-4 z-20 shadow-lg">
+    <header className="sticky top-0 h-[58px] bg-[#0a0204]/85 backdrop-blur-xl border-b border-[rgba(255,23,68,0.22)] px-6 flex items-center justify-between gap-4 z-20">
       {/* Menu Trigger & Logo */}
       <div className="flex items-center gap-3">
         <button
           onClick={onOpenSidebar}
-          className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95"
+          className="w-9 h-9 rounded-[10px] bg-[#16050a] border border-[rgba(255,23,68,0.28)] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff1744] hover:bg-[#22070f] transition-all cursor-pointer active:scale-95"
           aria-label="Open navigation menu"
         >
-          <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+          <PanelLeft className="w-4.5 h-4.5 stroke-[2.1]" />
         </button>
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] flex items-center justify-center shadow-[0_0_12px_rgba(255,30,75,0.4)]">
-            <Zap className="w-4 h-4 text-white stroke-[2.5]" />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff1744] to-[#c8102e] flex items-center justify-center shadow-[0_2px_10px_rgba(255,23,68,0.35)]">
+            <Zap className="w-4 h-4 text-white stroke-[2.3]" />
           </div>
-          <span className="text-sm font-black text-[#fff2f4] tracking-tight">HamroPay</span>
+          <span className="font-display text-sm font-bold text-[#f5eef0] tracking-tight">HamroPay</span>
           {pageTitle && (
             <>
-              <span className="text-xs text-[#83686e] font-semibold">/</span>
-              <span className="text-xs sm:text-sm font-extrabold text-white truncate max-w-[150px] sm:max-w-none">
+              <span className="text-xs text-[#736067] font-medium">/</span>
+              <span className="font-display text-xs sm:text-sm font-semibold text-[#f5eef0] truncate max-w-[150px] sm:max-w-none">
                 {pageTitle}
               </span>
             </>
@@ -92,7 +92,7 @@ export default function Header({
         {/* Mobile quick-credits pill */}
         <div 
           onClick={() => onViewChange('wallet')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-black/40 border border-[rgba(255,45,85,0.2)] hover:border-[rgba(255,45,85,0.4)] rounded-xl text-[11px] font-extrabold text-[#fff2f4] cursor-pointer transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#110508] border border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)] rounded-[10px] text-[11px] font-display font-semibold tabular-nums text-[#f5eef0] cursor-pointer transition"
           title="Hamro Credits"
         >
           <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0 fill-amber-400" />

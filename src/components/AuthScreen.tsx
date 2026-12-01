@@ -444,9 +444,9 @@ export default function AuthScreen({
   const { title, subtitle } = getHeaderCopy();
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#070102] text-white font-sans antialiased selection:bg-rose-600 selection:text-white">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#050003] text-[#f5eef0] font-sans antialiased selection:bg-rose-600 selection:text-white">
       {/* Left Brand Panel (Desktop) */}
-      <aside className="lg:col-span-6 xl:col-span-7 relative hidden lg:flex flex-col justify-between p-10 xl:p-14 overflow-hidden bg-gradient-to-br from-rose-950 via-[#120306] to-[#070102] text-white select-none border-r border-rose-900/30">
+      <aside className="lg:col-span-6 xl:col-span-7 relative hidden lg:flex flex-col justify-between p-10 xl:p-14 overflow-hidden bg-gradient-to-br from-rose-950 via-[#110508] to-[#050003] text-white select-none border-r border-rose-900/30">
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-rose-600/20 blur-3xl animate-pulse pointer-events-none" />
         <div className="absolute top-1/2 right-0 w-80 h-80 rounded-full bg-rose-800/15 blur-3xl pointer-events-none" />
         <div className="absolute -top-16 -right-16 w-80 h-80 rounded-full border border-rose-500/10 pointer-events-none" />
@@ -457,10 +457,10 @@ export default function AuthScreen({
             <Wallet className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xl font-black tracking-tight text-white">
+            <span className="font-display text-xl font-bold tracking-tight text-white">
               Hamro<span className="text-rose-500">Pay</span>
             </span>
-            <span className="text-[10px] font-bold bg-rose-500/20 px-2 py-0.5 rounded-full border border-rose-500/30 uppercase tracking-widest text-rose-300">
+            <span className="text-[10px] font-semibold bg-rose-500/20 px-2 py-0.5 rounded-full border border-rose-500/30 uppercase tracking-widest text-rose-300">
               UPI
             </span>
           </div>
@@ -468,12 +468,12 @@ export default function AuthScreen({
 
         {/* Center Intro Card */}
         <div className="relative z-10 my-auto max-w-md space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-950/60 backdrop-blur-md border border-rose-500/20 text-xs font-bold text-rose-200">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-950/60 backdrop-blur-md border border-rose-500/20 text-xs font-semibold text-rose-200">
             <Zap className="w-3.5 h-3.5 text-rose-400 fill-current" />
             <span>Instant UPI Settlements</span>
           </div>
 
-          <h1 className="text-4xl xl:text-5xl font-black tracking-tight leading-[1.1]">
+          <h1 className="font-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.1]">
             Accept UPI Payments{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-rose-200">
               Instantly
@@ -539,15 +539,15 @@ export default function AuthScreen({
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-600 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-950/60">
                 <Wallet className="w-6 h-6 stroke-[2.5]" />
               </div>
-              <span className="text-2xl font-black tracking-tight text-white">
+              <span className="font-display text-2xl font-bold tracking-tight text-[#f5eef0]">
                 Hamro<span className="text-rose-500">Pay</span>
               </span>
             </div>
 
             <div className="space-y-1 pt-1">
-              <h2 className="text-2xl font-black text-white tracking-tight">{title}</h2>
+              <h2 className="font-display text-2xl font-bold text-[#f5eef0] tracking-tight">{title}</h2>
               {subStep === 'form' && (
-                <p className="text-xs text-slate-400 leading-relaxed">{subtitle}</p>
+                <p className="text-xs text-[#a08b92] leading-relaxed">{subtitle}</p>
               )}
             </div>
           </div>

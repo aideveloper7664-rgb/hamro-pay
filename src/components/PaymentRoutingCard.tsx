@@ -100,21 +100,16 @@ export default function PaymentRoutingCard({
   };
 
   return (
-    <div
-      className="dash-panel"
-      style={{ marginBottom: '20px' }}
-    >
-      <div className="panel-head" style={{ marginBottom: '12px', paddingBottom: '12px' }}>
-        <div>
-          <div className="panel-title">
-            <span className="t-icon" style={{ background: 'rgba(43,242,154,0.14)', borderColor: 'rgba(43,242,154,0.3)', color: '#2bf29a' }}>
-              <CheckCircle2 className="w-4 h-4" />
-            </span>
-            Payment routing
+    <div className="panel">
+      <div className="panel-head flex-wrap gap-3" style={{ paddingBottom: '14px', borderBottom: '1px solid rgba(255,45,85,0.12)' }}>
+        <div className="panel-title-wrap">
+          <div className="panel-icon green">
+            <CheckCircle2 className="w-4.5 h-4.5" />
           </div>
-          <p className="text-[11px] text-[#b89fa5] mt-1 font-medium">
-            Customers will pay to the selected account. Only one account is active at a time.
-          </p>
+          <div className="panel-title-text">
+            <h2>Payment routing</h2>
+            <p>Customers will pay to the selected account. Only one account is active at a time.</p>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">

@@ -1039,25 +1039,6 @@ export default function App() {
             </div>
           );
         }
-        if (!hasDeveloperPortalAccess(currentPlanState.plan)) {
-          const reqPortalPlan = getRequiredPlanName(
-            plansCatalog,
-            (p) => hasDeveloperPortalAccess(p),
-            'BASIC'
-          );
-          return (
-            <UpgradeRequiredView
-              title="Upgrade required"
-              message={`Developer Portal & API docs are available from the ${reqPortalPlan} plan`}
-              requiredPlanName={reqPortalPlan}
-              currentPlanName={currentPlanState.plan.name}
-              pageTitle="Developer Portal"
-              onUpgrade={() => setCurrentView('pricing')}
-              onBackToDashboard={() => setCurrentView('dashboard')}
-              onOpenSidebar={() => setIsSidebarOpen(true)}
-            />
-          );
-        }
         return (
           <DeveloperPortalView 
             showToast={showToast}
@@ -1069,6 +1050,8 @@ export default function App() {
             planState={currentPlanState}
             plansCatalog={plansCatalog}
             onDeveloperUpdated={() => refreshWorkspaceData({ silent: true, force: true })}
+            onCashierChanged={handleCashierChanged}
+            refreshTrigger={refreshTick}
           />
         );
       }
