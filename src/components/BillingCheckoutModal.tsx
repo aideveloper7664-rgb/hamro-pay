@@ -248,19 +248,19 @@ export default function BillingCheckoutModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-5 sm:p-6 shadow-2xl space-y-4 text-[#f5eef0] my-auto hpa-pop"
+        className="w-full max-w-md rounded-2xl bg-[#120306] border border-[rgba(255,45,85,0.3)] p-5 sm:p-6 shadow-2xl space-y-4 text-[#fff2f4] my-auto hpa-pop"
         data-mode="dark"
         style={DEFAULT_BRANDING.vars as React.CSSProperties}
         onClick={(e) => e.stopPropagation()}
       >
         <PayAnimStyles />
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,23,68,0.16)]">
+        <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,45,85,0.16)]">
           <div className="min-w-0">
-            <h3 className="font-display text-base font-bold text-[#f5eef0] truncate">
+            <h3 className="text-base font-black text-white truncate">
               {order.kind === 'plan' ? `Activate ${itemTitle}` : `Buy ${itemTitle}`}
             </h3>
-            <div className="text-[11px] font-mono text-[#a08b92] truncate">
+            <div className="text-[11px] font-mono text-[#b89fa5] truncate">
               Order #{order.order_id}
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function BillingCheckoutModal({
             <button
               type="button"
               onClick={onClose}
-              className="hpa-press mt-4 w-full py-2.5 px-4 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-lg shadow-rose-600/25 hover:brightness-110 cursor-pointer"
+              className="hpa-press mt-4 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black shadow-lg shadow-rose-600/30 hover:brightness-110 cursor-pointer"
             >
               Done
             </button>
@@ -339,7 +339,7 @@ export default function BillingCheckoutModal({
                   type="button"
                   disabled={isRetrying}
                   onClick={handleRetryClick}
-                  className="flex-1 py-2.5 px-4 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25 hover:brightness-110 cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/30 hover:brightness-110 cursor-pointer disabled:opacity-60"
                 >
                   {isRetrying ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -355,27 +355,27 @@ export default function BillingCheckoutModal({
           /* 3. ACTIVE PENDING QR PAYMENT SCREEN */
           <div className="space-y-3.5 hpa-stagger">
             {/* Timer + Status */}
-            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0a0204] border border-[rgba(255,23,68,0.18)]">
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-black/45 border border-[rgba(255,45,85,0.18)]">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#ff8ca3]" />
-                <span className="text-xs font-semibold text-[#d4c2c7]">Expires in</span>
-                <span className="font-display text-sm font-bold tabular-nums text-[#f5eef0]">{countdownStr}</span>
+                <span className="text-xs font-bold text-[#d4c2c7]">Expires in</span>
+                <span className="text-sm font-black font-mono text-white">{countdownStr}</span>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-[#22c55e]">
-                <span className="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold text-[#2bf29a]">
+                <span className="w-2 h-2 rounded-full bg-[#2bf29a] animate-pulse" />
                 {order.status === 'paid' ? 'Activating...' : 'Awaiting Payment'}
               </span>
             </div>
 
             {/* Exact Amount Banner */}
-            <div className="p-3.5 rounded-xl bg-gradient-to-r from-[rgba(255,23,68,0.12)] to-[rgba(255,176,32,0.08)] border border-[rgba(255,23,68,0.28)] text-center space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#ff94a7]">
+            <div className="p-3.5 rounded-xl bg-gradient-to-r from-[rgba(255,30,75,0.12)] to-[rgba(255,184,52,0.08)] border border-[rgba(255,45,85,0.3)] text-center space-y-1">
+              <div className="text-[10px] font-black uppercase tracking-wider text-[#ff94a7]">
                 Exact Amount to Pay
               </div>
-              <div className="font-display text-3xl font-bold tabular-nums text-[#f5eef0] tracking-tight">
+              <div className="text-3xl font-black font-mono text-white tracking-tight">
                 <AnimatedAmount value={payAmountStr} />
               </div>
-              <p className="text-[11px] font-medium text-amber-200 leading-snug">
+              <p className="text-[11px] font-bold text-amber-200 leading-snug">
                 {order.kind === 'plan'
                   ? 'Pay the exact amount shown. Your plan activates automatically.'
                   : 'Pay the exact amount shown. Your credits activate automatically.'}
@@ -429,7 +429,7 @@ export default function BillingCheckoutModal({
               {order.upi_uri && (
                 <a
                   href={order.upi_uri}
-                  className="w-full py-2.5 px-4 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-rose-600/25 hover:brightness-110 transition no-underline"
+                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 hover:brightness-110 transition no-underline"
                 >
                   <Smartphone className="w-4 h-4" />
                   <span>Pay ₹{payAmountStr}</span>
@@ -440,9 +440,9 @@ export default function BillingCheckoutModal({
             {/* Fallback UTR Verification */}
             <form
               onSubmit={handleVerifyUtr}
-              className="pt-3 border-t border-[rgba(255,23,68,0.14)] space-y-2"
+              className="pt-3 border-t border-[rgba(255,45,85,0.14)] space-y-2"
             >
-              <label className="block text-[11px] font-semibold text-[#d4c2c7]">
+              <label className="block text-[11px] font-extrabold text-[#d4c2c7]">
                 Paid but not activated? Enter UTR
               </label>
               <div className="flex gap-2">
@@ -456,17 +456,17 @@ export default function BillingCheckoutModal({
                   }}
                   placeholder="Enter 12-digit UTR"
                   maxLength={30}
-                  className="flex-1 px-3 py-2 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] focus:border-[#ff1744] text-xs font-mono text-white outline-none"
+                  className="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/15 focus:border-[#ff2d55] text-xs font-mono text-white outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isVerifying || utr.trim().length < 6}
-                  className="px-3.5 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-[#f5eef0] disabled:opacity-45 cursor-pointer flex items-center gap-1.5 shrink-0"
+                  className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-black text-white disabled:opacity-45 cursor-pointer flex items-center gap-1.5 shrink-0"
                 >
                   {isVerifying ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#22c55e]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#2bf29a]" />
                   )}
                   <span>Verify</span>
                 </button>

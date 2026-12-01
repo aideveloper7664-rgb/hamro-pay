@@ -81,8 +81,8 @@ export default function StoreCustomizeView({
           <AlertTriangle className="w-7 h-7" />
         </div>
         <div>
-          <h2 className="font-display text-lg font-bold text-[#f5eef0]">Unable to Load Store Customization</h2>
-          <p className="text-xs text-[#a08b92] mt-1 max-w-sm">{loadError}</p>
+          <h2 className="text-lg font-black text-white">Unable to Load Store Customization</h2>
+          <p className="text-xs text-[#b89fa5] mt-1 max-w-sm">{loadError}</p>
         </div>
         <button
           type="button"
@@ -99,20 +99,20 @@ export default function StoreCustomizeView({
   if (!store) {
     return (
       <div className="page-content animate-[fadeInUp_0.3s_cubic-bezier(0.16,1,0.3,1)_both] py-12">
-        <div className="max-w-lg mx-auto rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] p-8 text-center space-y-4 shadow-2xl">
+        <div className="max-w-lg mx-auto rounded-2xl bg-gradient-to-br from-[rgba(28,7,12,0.88)] to-[rgba(12,2,6,0.96)] border border-[rgba(255,45,85,0.22)] p-8 text-center space-y-4 shadow-2xl">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#a78bfa] to-[#7c5cf0] grid place-items-center text-white shadow-[0_0_24px_rgba(167,139,250,0.35)]">
             <Store className="w-7 h-7" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="font-display text-lg font-bold text-[#f5eef0]">Create your store first</h1>
-            <p className="text-xs text-[#a08b92] leading-relaxed">
+            <h1 className="text-lg font-black text-white">Create your store first</h1>
+            <p className="text-xs text-[#b89fa5] leading-relaxed">
               Set up your store name, link slug, and products in My Store before customizing your storefront theme and layout.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onViewChange('store')}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-[0_4px_14px_rgba(255,23,68,0.3)] hover:brightness-110 active:scale-95 transition cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black shadow-[0_8px_24px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-95 transition cursor-pointer"
           >
             <span>Open My Store</span>
             <ArrowRight className="w-4 h-4" />
@@ -131,10 +131,10 @@ export default function StoreCustomizeView({
             <Palette className="w-[22px] h-[22px]" />
           </div>
           <div>
-            <h1 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#f5eef0]">
+            <h1 className="text-[22px] font-black tracking-[-0.6px] text-white">
               Store Customization
             </h1>
-            <p className="text-[13px] text-[#a08b92] font-medium mt-0.5">
+            <p className="text-[13px] text-[#b89fa5] font-medium mt-0.5">
               Design {store.name} with live preview before publishing
             </p>
           </div>
@@ -144,7 +144,7 @@ export default function StoreCustomizeView({
           <button
             type="button"
             onClick={() => onViewChange('store')}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[10px] bg-[#110508] hover:bg-[#1a080d] border border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)] text-[#f5eef0] text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[11px] bg-white/5 hover:bg-white/10 border border-white/12 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap"
           >
             <Store className="w-3.5 h-3.5 text-[#ff4d6d]" />
             <span>My Store</span>
@@ -153,7 +153,7 @@ export default function StoreCustomizeView({
             href={localStorePath || publicStoreUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-[0_4px_14px_rgba(255,23,68,0.3)] hover:brightness-110 active:scale-95 transition whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[11px] bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-xs font-extrabold shadow-[0_8px_24px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-95 transition whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Open my store</span>

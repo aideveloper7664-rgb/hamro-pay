@@ -216,31 +216,31 @@ export default function DashboardView({
     >
       <style>{`
         :root {
-          --bg: #050003;
-          --bg-2: rgba(17, 5, 8, 0.72);
-          --bg-card: #110508;
-          --bg-card-solid: #110508;
-          --card-border: rgba(255, 23, 68, 0.22);
-          --card-border-hover: rgba(255, 23, 68, 0.45);
-          --text: #f5eef0;
-          --muted: #a08b92;
-          --muted-dim: #736067;
-          --red-primary: #ff1744;
+          --bg: #0b0204;
+          --bg-2: rgba(20,5,8,0.65);
+          --bg-card: rgba(22,6,9,0.75);
+          --bg-card-solid: rgba(18,4,7,0.92);
+          --card-border: rgba(255,45,85,0.18);
+          --card-border-hover: rgba(255,60,95,0.45);
+          --text: #fff2f4;
+          --muted: #b89fa5;
+          --muted-dim: #83686e;
+          --red-primary: #ff1e4b;
           --red-light: #ff4d6d;
           --red-dark: #380a13;
-          --gold: #ffb020;
-          --green: #22c55e;
+          --gold: #ffb834;
+          --green: #2bf29a;
           --blue: #5b8dff;
           --purple: #a78bfa;
           --radius: 14px;
         }
 
         .hamropay-dashboard-wrap {
-          font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+          font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
           background:
-            radial-gradient(circle at 88% 8%, rgba(255, 23, 68, 0.08), transparent 34%),
-            radial-gradient(circle at 12% 28%, rgba(160, 10, 38, 0.07), transparent 30%),
-            #050003;
+            radial-gradient(circle at 85% 15%, rgba(255,30,75,0.08), transparent 32%),
+            radial-gradient(circle at 15% 30%, rgba(180,10,40,0.08), transparent 30%),
+            linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
           background-attachment: fixed;
           color: var(--text);
           overflow-x: hidden;
@@ -254,15 +254,15 @@ export default function DashboardView({
           position: sticky;
           top: 0;
           z-index: 50;
-          height: 58px;
+          height: 60px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           padding: 0 22px;
-          background: rgba(10, 2, 4, 0.86);
+          background: rgba(11,2,4,0.88);
           backdrop-filter: blur(18px);
           -webkit-backdrop-filter: blur(18px);
-          border-bottom: 1px solid rgba(255, 23, 68, 0.22);
+          border-bottom: 1px solid rgba(255,45,85,0.14);
         }
         .topbar-left {
           display: flex;
@@ -304,10 +304,9 @@ export default function DashboardView({
         }
 
         .topbar-center {
-          font-family: 'Space Grotesk', 'Inter', sans-serif;
           font-size: 15px;
-          font-weight: 600;
-          letter-spacing: -0.015em;
+          font-weight: 700;
+          letter-spacing: -0.2px;
           color: var(--text);
         }
 
@@ -388,13 +387,12 @@ export default function DashboardView({
           min-width: 0;
         }
         .greet-text h1 {
-          font-family: 'Space Grotesk', 'Inter', sans-serif;
-          font-size: clamp(21px, 2.2vw, 25px);
-          font-weight: 700;
-          letter-spacing: -0.025em;
-          line-height: 1.22;
+          font-size: clamp(20px, 2.2vw, 25px);
+          font-weight: 800;
+          letter-spacing: -0.45px;
+          line-height: 1.25;
           margin-bottom: 4px;
-          color: var(--text);
+          color: #fff2f4;
           word-break: break-word;
           overflow-wrap: break-word;
         }
@@ -436,7 +434,7 @@ export default function DashboardView({
           padding: 9px 15px;
           border-radius: 10px;
           font-size: 13px;
-          font-weight: 600;
+          font-weight: 700;
           transition: all 0.2s ease;
           white-space: nowrap;
           cursor: pointer;
@@ -449,23 +447,23 @@ export default function DashboardView({
 
         .btn-ghost {
           background: rgba(24, 6, 10, 0.78);
-          border: 1px solid rgba(255, 23, 68, 0.22);
-          color: #f5eef0;
+          border: 1px solid rgba(255, 45, 85, 0.22);
+          color: #ffd6dc;
         }
         .btn-ghost:hover {
           background: rgba(42, 10, 17, 0.92);
-          border-color: rgba(255, 23, 68, 0.45);
+          border-color: rgba(255, 60, 95, 0.45);
           transform: translateY(-1px);
         }
         .btn-primary {
-          background: linear-gradient(135deg, #ff1744 0%, #c8102e 100%);
+          background: linear-gradient(135deg, #ff1e4b 0%, #d8002f 100%);
           color: #fff;
           border: none;
-          box-shadow: 0 4px 14px rgba(255, 23, 68, 0.28);
+          box-shadow: 0 6px 18px rgba(255,30,75,0.3);
         }
         .btn-primary:hover {
           transform: translateY(-1px);
-          box-shadow: 0 8px 20px rgba(255, 23, 68, 0.4);
+          box-shadow: 0 10px 24px rgba(255,30,75,0.42);
         }
 
         /* ============ STATS GRID ============ */
@@ -480,9 +478,9 @@ export default function DashboardView({
           position: relative;
           padding: 18px 18px 16px 20px;
           border-radius: var(--radius);
-          background: #110508;
-          border: 1px solid rgba(255, 23, 68, 0.22);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+          background: rgba(18, 4, 8, 0.9);
+          border: 1px solid rgba(255, 45, 85, 0.16);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
           transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
           overflow: hidden;
           min-height: 132px;
@@ -495,14 +493,14 @@ export default function DashboardView({
           top: 0;
           bottom: 0;
           left: 0;
-          width: 3px;
-          background: var(--accent, #ff1744);
+          width: 3.5px;
+          background: var(--accent, #ff1e4b);
           opacity: 0.92;
         }
         .stat-card:hover {
           transform: translateY(-2px);
-          border-color: rgba(255, 23, 68, 0.45);
-          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+          border-color: rgba(255, 60, 95, 0.36);
+          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
         }
 
         .stat-top {
@@ -553,21 +551,19 @@ export default function DashboardView({
         }
 
         .stat-label {
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 0.06em;
+          font-size: 10.5px;
+          font-weight: 700;
+          letter-spacing: 0.8px;
           text-transform: uppercase;
           color: var(--muted);
           margin-bottom: 6px;
         }
         .stat-value {
-          font-family: 'Space Grotesk', 'Inter', sans-serif;
           font-size: 22px;
-          font-weight: 700;
-          font-variant-numeric: tabular-nums;
-          letter-spacing: -0.025em;
+          font-weight: 800;
+          letter-spacing: -0.5px;
           line-height: 1.15;
-          color: var(--text);
+          color: #fff2f4;
           margin-bottom: auto;
         }
         .stat-foot {
@@ -578,17 +574,17 @@ export default function DashboardView({
         }
 
         /* Accent color variants */
-        .stat-card[data-accent="gold"] { --accent: #ffb020; }
+        .stat-card[data-accent="gold"] { --accent: #ffb834; }
         .stat-card[data-accent="gold"] .stat-icon {
-          background: rgba(255,176,32,0.12);
-          border-color: rgba(255,176,32,0.24);
-          color: #ffb020;
+          background: rgba(255,184,52,0.12);
+          border-color: rgba(255,184,52,0.24);
+          color: #ffb834;
         }
-        .stat-card[data-accent="green"] { --accent: #22c55e; }
+        .stat-card[data-accent="green"] { --accent: #2bf29a; }
         .stat-card[data-accent="green"] .stat-icon {
-          background: rgba(34,197,94,0.12);
-          border-color: rgba(34,197,94,0.24);
-          color: #22c55e;
+          background: rgba(43,242,154,0.12);
+          border-color: rgba(43,242,154,0.24);
+          color: #2bf29a;
         }
         .stat-card[data-accent="blue"] { --accent: #5b8dff; }
         .stat-card[data-accent="blue"] .stat-icon {
@@ -613,13 +609,13 @@ export default function DashboardView({
         .dash-panel {
           padding: 18px 20px;
           border-radius: var(--radius);
-          background: #110508;
-          border: 1px solid rgba(255, 23, 68, 0.22);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+          background: rgba(18, 4, 8, 0.9);
+          border: 1px solid rgba(255, 45, 85, 0.16);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
           transition: border-color 0.2s ease;
         }
         .dash-panel:hover {
-          border-color: rgba(255, 23, 68, 0.42);
+          border-color: rgba(255, 60, 95, 0.34);
         }
 
         .panel-head {
@@ -628,18 +624,17 @@ export default function DashboardView({
           justify-content: space-between;
           gap: 12px;
           padding-bottom: 12px;
-          border-bottom: 1px solid rgba(255,23,68,0.12);
+          border-bottom: 1px solid rgba(255,45,85,0.1);
           margin-bottom: 14px;
         }
         .panel-title {
-          font-family: 'Space Grotesk', 'Inter', sans-serif;
           display: flex;
           align-items: center;
           gap: 10px;
           font-size: 14px;
-          font-weight: 600;
-          letter-spacing: -0.015em;
-          color: var(--text);
+          font-weight: 700;
+          letter-spacing: -0.2px;
+          color: #fff2f4;
         }
         .panel-title .t-icon {
           width: 28px;
@@ -647,9 +642,9 @@ export default function DashboardView({
           border-radius: 8px;
           display: grid;
           place-items: center;
-          background: rgba(34,197,94,0.12);
-          color: #22c55e;
-          border: 1px solid rgba(34,197,94,0.25);
+          background: rgba(43,242,154,0.12);
+          color: #2bf29a;
+          border: 1px solid rgba(43,242,154,0.25);
         }
         .panel-title .t-icon.purple {
           background: rgba(167,139,250,0.12);
@@ -657,9 +652,9 @@ export default function DashboardView({
           border-color: rgba(167,139,250,0.25);
         }
         .panel-title .t-icon.gold {
-          background: rgba(255,176,32,0.12);
-          color: #ffb020;
-          border-color: rgba(255,176,32,0.25);
+          background: rgba(255,184,52,0.12);
+          color: #ffb834;
+          border-color: rgba(255,184,52,0.25);
         }
         .panel-title .t-icon svg {
           width: 14px;
@@ -667,13 +662,13 @@ export default function DashboardView({
         }
 
         .panel-action {
-          font-size: 12px;
-          font-weight: 600;
+          font-size: 11.5px;
+          font-weight: 700;
           padding: 6px 12px;
           border-radius: 8px;
-          color: #f5eef0;
+          color: #ffd6dc;
           background: rgba(28,8,12,0.75);
-          border: 1px solid rgba(255,23,68,0.22);
+          border: 1px solid rgba(255,45,85,0.2);
           transition: all 0.2s ease;
           display: inline-flex;
           align-items: center;
@@ -1209,21 +1204,21 @@ export default function DashboardView({
             ) : (
               <div className="py-3">
                 <div className="grid grid-cols-3 gap-3 mb-4">
-                  <div className="p-3 rounded-xl bg-[rgba(34,197,94,0.08)] border border-[rgba(34,197,94,0.22)] text-center">
-                    <div className="text-[10px] uppercase font-semibold text-[#22c55e]">Successful</div>
-                    <div className="text-lg font-display font-bold tabular-nums text-[#f5eef0] mt-1">
+                  <div className="p-3 rounded-xl bg-[rgba(43,242,154,0.08)] border border-[rgba(43,242,154,0.2)] text-center">
+                    <div className="text-[10px] uppercase font-bold text-[#2bf29a]">Successful</div>
+                    <div className="text-lg font-black text-[#fff] mt-1">
                       {transactions.filter(t => t.status === 'Success').length}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[rgba(255,176,32,0.08)] border border-[rgba(255,176,32,0.22)] text-center">
-                    <div className="text-[10px] uppercase font-semibold text-[#ffb020]">Pending</div>
-                    <div className="text-lg font-display font-bold tabular-nums text-[#f5eef0] mt-1">
+                  <div className="p-3 rounded-xl bg-[rgba(255,184,52,0.08)] border border-[rgba(255,184,52,0.2)] text-center">
+                    <div className="text-[10px] uppercase font-bold text-[#ffb834]">Pending</div>
+                    <div className="text-lg font-black text-[#fff] mt-1">
                       {transactions.filter(t => t.status === 'Pending').length}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[rgba(255,23,68,0.08)] border border-[rgba(255,23,68,0.22)] text-center">
-                    <div className="text-[10px] uppercase font-semibold text-[#ff4d6d]">Failed</div>
-                    <div className="text-lg font-display font-bold tabular-nums text-[#f5eef0] mt-1">
+                  <div className="p-3 rounded-xl bg-[rgba(255,30,75,0.08)] border border-[rgba(255,30,75,0.2)] text-center">
+                    <div className="text-[10px] uppercase font-bold text-[#ff4d6d]">Failed</div>
+                    <div className="text-lg font-black text-[#fff] mt-1">
                       {transactions.filter(t => t.status === 'Failed').length}
                     </div>
                   </div>
@@ -1337,7 +1332,7 @@ export default function DashboardView({
                         </div>
                       </div>
                     </div>
-                    <div className="text-xs font-display font-bold tabular-nums text-[#f5eef0]">
+                    <div className="text-xs font-black text-[#fff]">
                       ₹{Number(link.amount).toLocaleString('en-IN')}
                     </div>
                   </div>
@@ -1407,12 +1402,12 @@ export default function DashboardView({
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-xs font-display font-bold tabular-nums ${
-                        tx.type === 'received' ? 'text-[#22c55e]' : 'text-[#f5eef0]'
+                      <div className={`text-xs font-black ${
+                        tx.type === 'received' ? 'text-[#2bf29a]' : 'text-[#fff2f4]'
                       }`}>
                         {tx.type === 'received' ? '+' : '-'}₹{Number(tx.amount).toLocaleString('en-IN')}
                       </div>
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[rgba(255,255,255,0.08)] text-[var(--muted)]">
+                      <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[rgba(255,255,255,0.08)] text-[var(--muted)]">
                         {tx.status}
                       </span>
                     </div>

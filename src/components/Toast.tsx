@@ -78,7 +78,7 @@ function ToastCard({ toast, onRemove }: ToastCardProps) {
               toast.onAction?.();
               onRemove(toast.id);
             }}
-            className="px-2.5 py-1 rounded-lg bg-white text-rose-700 hover:bg-rose-50 text-[11px] font-semibold shadow-sm transition cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-white text-rose-700 hover:bg-rose-50 text-[11px] font-black shadow-sm transition cursor-pointer"
           >
             {toast.actionLabel}
           </button>

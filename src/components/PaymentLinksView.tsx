@@ -222,10 +222,10 @@ export default function PaymentLinksView({
               <LinkIcon className="w-[22px] h-[22px]" />
             </div>
             <div>
-              <h1 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#f5eef0] flex items-center gap-2">
+              <h1 className="text-[22px] font-black tracking-[-0.6px] text-white flex items-center gap-2">
                 My Payment Links
               </h1>
-              <p className="text-[13px] text-[#a08b92] font-medium mt-0.5">
+              <p className="text-[13px] text-[#b89fa5] font-medium mt-0.5">
                 All payment links you've created.
               </p>
             </div>
@@ -234,7 +234,7 @@ export default function PaymentLinksView({
             <button
               type="button"
               onClick={() => onViewChange?.('customize')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#110508] hover:bg-[#1a080d] border border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)] text-[#f5eef0] hover:text-white text-[13px] font-semibold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[11px] bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,30,75,0.12)] border border-[rgba(255,45,85,0.25)] text-[#fff2f4] hover:text-white text-[13px] font-bold transition-all cursor-pointer shadow-sm active:scale-95 whitespace-nowrap"
               title="Customize Checkout Theme & Page"
             >
               <Palette className="w-4 h-4 text-[#ff4d6d]" />
@@ -242,9 +242,9 @@ export default function PaymentLinksView({
             </button>
             <button
               onClick={onCreateNewLink}
-              className="inline-flex items-center justify-center gap-[7px] px-[18px] py-[10px] rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-[13.5px] font-semibold shadow-[0_4px_14px_rgba(255,23,68,0.3)] hover:shadow-[0_8px_20px_rgba(255,23,68,0.45)] active:scale-95 transition-all cursor-pointer relative overflow-hidden whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-[7px] px-[18px] py-[10px] rounded-[11px] bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-[13.5px] font-extrabold shadow-[0_8px_24px_rgba(255,30,75,0.35),inset_0_1px_0_rgba(255,255,255,0.16)] hover:shadow-[0_12px_30px_rgba(255,30,75,0.55)] active:scale-95 transition-all cursor-pointer relative overflow-hidden whitespace-nowrap"
             >
-              <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>
               New Link
@@ -255,72 +255,72 @@ export default function PaymentLinksView({
         {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
           {/* Total Links */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
+          <div className="relative p-[18px_20px_16px] rounded-[18px] bg-gradient-to-br from-[rgba(28,7,12,0.82)] to-[rgba(14,3,7,0.95)] border border-[rgba(255,45,85,0.18)] shadow-lg overflow-hidden flex flex-col min-h-[128px]">
             <div className="absolute top-0 left-0 w-full h-[3px] bg-[#5b8dff]" />
             <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(91,141,255,0.12)] border border-[rgba(91,141,255,0.28)] grid place-items-center text-[#5b8dff] mb-3.5">
               <LinkIcon className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Total Links</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{totalLinks}</div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#83686e] mb-2">Total Links</div>
+            <div className="text-[24px] font-black tracking-[-0.6px] text-white tabular-nums mt-auto">{totalLinks}</div>
           </div>
 
           {/* Active */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#22c55e]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(34,197,94,0.12)] border border-[rgba(34,197,94,0.28)] grid place-items-center text-[#22c55e] mb-3.5">
+          <div className="relative p-[18px_20px_16px] rounded-[18px] bg-gradient-to-br from-[rgba(28,7,12,0.82)] to-[rgba(14,3,7,0.95)] border border-[rgba(255,45,85,0.18)] shadow-lg overflow-hidden flex flex-col min-h-[128px]">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#2bf29a]" />
+            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(43,242,154,0.12)] border border-[rgba(43,242,154,0.28)] grid place-items-center text-[#2bf29a] mb-3.5">
               <CheckCircle2 className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Active</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{activeLinks}</div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#83686e] mb-2">Active</div>
+            <div className="text-[24px] font-black tracking-[-0.6px] text-white tabular-nums mt-auto">{activeLinks}</div>
           </div>
 
           {/* Total Collected */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ffb020]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,176,32,0.12)] border border-[rgba(255,176,32,0.28)] grid place-items-center text-[#ffb020] mb-3.5">
+          <div className="relative p-[18px_20px_16px] rounded-[18px] bg-gradient-to-br from-[rgba(28,7,12,0.82)] to-[rgba(14,3,7,0.95)] border border-[rgba(255,45,85,0.18)] shadow-lg overflow-hidden flex flex-col min-h-[128px]">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ffb834]" />
+            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,184,52,0.12)] border border-[rgba(255,184,52,0.28)] grid place-items-center text-[#ffb834] mb-3.5">
               <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 0M8 21c0-5 8-5 8 0M9 12h6" />
               </svg>
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Total Collected</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">₹{totalCollected.toLocaleString('en-IN')}</div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#83686e] mb-2">Total Collected</div>
+            <div className="text-[24px] font-black tracking-[-0.6px] text-white tabular-nums mt-auto">₹{totalCollected.toLocaleString('en-IN')}</div>
           </div>
 
           {/* Expired */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ff1744]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,23,68,0.12)] border border-[rgba(255,23,68,0.28)] grid place-items-center text-[#ff4d6d] mb-3.5">
+          <div className="relative p-[18px_20px_16px] rounded-[18px] bg-gradient-to-br from-[rgba(28,7,12,0.82)] to-[rgba(14,3,7,0.95)] border border-[rgba(255,45,85,0.18)] shadow-lg overflow-hidden flex flex-col min-h-[128px]">
+            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ff1e4b]" />
+            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,30,75,0.12)] border border-[rgba(255,30,75,0.28)] grid place-items-center text-[#ff4d6d] mb-3.5">
               <Clock className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Expired</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{expiredLinks}</div>
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#83686e] mb-2">Expired</div>
+            <div className="text-[24px] font-black tracking-[-0.6px] text-white tabular-nums mt-auto">{expiredLinks}</div>
           </div>
         </div>
 
         {/* Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 p-[14px_18px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] mb-5">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 p-[14px_18px] rounded-[18px] bg-gradient-to-br from-[rgba(24,6,10,0.82)] to-[rgba(12,2,6,0.95)] border border-[rgba(255,45,85,0.18)] mb-5">
           <div className="relative w-full sm:w-[140px]">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full px-[14px] py-[10px] pr-[34px] rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-[#f5eef0] text-[13px] font-semibold outline-none cursor-pointer appearance-none hover:border-[rgba(255,23,68,0.45)] focus:border-[#ff1744]"
+              className="w-full px-[14px] py-[10px] pr-[34px] rounded-[11px] bg-[rgba(20,5,10,0.85)] border border-[rgba(255,45,85,0.18)] text-white text-[13px] font-bold outline-none cursor-pointer appearance-none hover:border-[rgba(255,60,95,0.4)] focus:border-[rgba(255,60,95,0.7)]"
             >
-              <option value="All" className="bg-[#110508] text-[#f5eef0]">All</option>
-              <option value="Active" className="bg-[#110508] text-[#f5eef0]">Active</option>
-              <option value="Expired" className="bg-[#110508] text-[#f5eef0]">Expired</option>
-              <option value="Disabled" className="bg-[#110508] text-[#f5eef0]">Disabled</option>
+              <option value="All" className="bg-[#120306] text-white">All</option>
+              <option value="Active" className="bg-[#120306] text-white">Active</option>
+              <option value="Expired" className="bg-[#120306] text-white">Expired</option>
+              <option value="Disabled" className="bg-[#120306] text-white">Disabled</option>
             </select>
-            <div className="absolute right-[14px] top-1/2 -translate-y-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-[#a08b92] pointer-events-none" />
+            <div className="absolute right-[14px] top-1/2 -translate-y-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-[#b89fa5] pointer-events-none" />
           </div>
 
           <div className="relative flex-1 w-full max-w-[340px]">
-            <Search className="absolute left-[12px] top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#736067]" />
+            <Search className="absolute left-[12px] top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#83686e]" />
             <input
               type="text"
               placeholder="Search title..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-[38px] pr-[14px] py-[10px] rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-[#f5eef0] text-[13px] font-medium placeholder:text-[#736067] outline-none focus:border-[#ff1744] transition-all"
+              className="w-full pl-[38px] pr-[14px] py-[10px] rounded-[11px] bg-[rgba(20,5,10,0.85)] border border-[rgba(255,45,85,0.18)] text-white text-[13px] font-semibold placeholder:text-[rgba(184,159,165,0.55)] outline-none focus:border-[rgba(255,60,95,0.7)] focus:bg-[rgba(28,8,14,0.9)] transition-all"
             />
           </div>
         </div>
@@ -379,35 +379,35 @@ export default function PaymentLinksView({
               return (
                 <article
                   key={link.id}
-                  className={`relative p-5 rounded-[14px] bg-[#110508] border transition-all flex flex-col gap-4 ${
+                  className={`relative p-5 rounded-[18px] bg-gradient-to-br from-[rgba(24,6,10,0.88)] to-[rgba(12,2,6,0.96)] border transition-all flex flex-col gap-4 ${
                     isMenuOpen ? 'z-30' : 'z-0'
                   } ${
                     expired
-                      ? 'border-[rgba(255,23,68,0.16)] opacity-85'
+                      ? 'border-[rgba(255,45,85,0.14)] opacity-85'
                       : link.active
-                        ? 'border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)]'
+                        ? 'border-[rgba(255,45,85,0.2)] hover:border-[rgba(255,60,95,0.48)]'
                         : 'border-white/10 opacity-75'
                   }`}
                 >
                   {/* Row 1: Title & Status */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="font-display text-[15px] font-bold text-[#f5eef0] tracking-tight truncate">
+                      <h3 className="text-[15px] font-black text-white tracking-tight truncate">
                         {link.title}
                       </h3>
                       {link.is_test && (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-300 uppercase tracking-wider shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-black text-amber-300 uppercase tracking-wider shrink-0">
                           TEST
                         </span>
                       )}
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 border ${
                         expired
-                          ? 'bg-white/5 border-white/10 text-[#a08b92]'
+                          ? 'bg-white/5 border-white/10 text-[#b89fa5]'
                           : link.active
-                            ? 'bg-emerald-500/12 border-emerald-500/25 text-[#22c55e]'
+                            ? 'bg-emerald-500/12 border-emerald-500/25 text-[#2bf29a]'
                             : 'bg-amber-500/12 border-amber-500/25 text-amber-300'
                       }`}
                     >
@@ -433,19 +433,19 @@ export default function PaymentLinksView({
                   {/* Row 2: Amount & Paid Stats */}
                   <div className="flex items-end justify-between gap-3">
                     <div>
-                      <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#736067]">
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#83686e]">
                         Amount
                       </div>
-                      <div className="font-display text-[22px] font-bold tabular-nums text-[#5b8dff] leading-tight mt-0.5">
+                      <div className="text-[22px] font-black font-mono tabular-nums text-[#5b8dff] leading-tight mt-0.5">
                         ₹{link.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#736067] tabular-nums">
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#83686e] tabular-nums">
                         PAID {link.orders}x
                       </div>
-                      <div className="font-display text-[13px] font-bold tabular-nums text-[#22c55e] mt-0.5">
+                      <div className="text-[13px] font-black font-mono tabular-nums text-[#2bf29a] mt-0.5">
                         ₹{calculatedTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
@@ -594,7 +594,7 @@ export default function PaymentLinksView({
                                 type="button"
                                 disabled={deletingId === link.id}
                                 onClick={() => handleDelete(link)}
-                                className="flex-1 py-1.5 rounded-lg bg-[#ff1744] hover:bg-[#c8102e] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="flex-1 py-1.5 rounded-lg bg-[#ff1e4b] hover:bg-[#d8002f] text-white text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                               >
                                 {deletingId === link.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -606,7 +606,7 @@ export default function PaymentLinksView({
                                 type="button"
                                 disabled={deletingId === link.id}
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[#d4c2c7] text-[11px] font-semibold cursor-pointer"
+                                className="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[#d4c2c7] text-[11px] font-bold cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -616,7 +616,7 @@ export default function PaymentLinksView({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(link.id)}
-                            className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-rose-400 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer"
+                            className="w-full px-3 py-2 rounded-lg text-left text-xs font-bold text-rose-400 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Delete Link</span>
@@ -627,7 +627,7 @@ export default function PaymentLinksView({
                   </div>
 
                   {/* Row 5: Footer Expiry / Date */}
-                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#736067] font-medium">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#83686e] font-semibold">
                     <span className="inline-flex items-center gap-1.5 truncate">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>
@@ -644,20 +644,20 @@ export default function PaymentLinksView({
             })}
           </div>
         ) : (
-          <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] py-[64px] px-[24px] pb-[72px] flex flex-col items-center justify-center text-center gap-[14px] min-h-[420px]">
-            <div className="w-[80px] h-[80px] grid place-items-center text-[rgba(255,23,68,0.38)] mb-[6px]">
+          <div className="rounded-[18px] bg-gradient-to-br from-[rgba(24,6,10,0.75)] to-[rgba(12,2,6,0.9)] border border-[rgba(255,45,85,0.18)] py-[64px] px-[24px] pb-[72px] flex flex-col items-center justify-center text-center gap-[14px] min-h-[420px]">
+            <div className="w-[80px] h-[80px] grid place-items-center text-[rgba(255,45,85,0.38)] mb-[6px]">
               <svg className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
             </div>
-            <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">No payment links yet</div>
-            <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
+            <div className="text-[15px] font-extrabold text-[#fff2f4] tracking-[-0.2px]">No payment links yet</div>
+            <div className="text-[12.5px] text-[#b89fa5] max-w-[340px] leading-[1.6] mb-[6px]">
               Create your first payment link to start receiving payments.
             </div>
             <button
               onClick={onCreateNewLink}
-              className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
+              className="py-[11px] px-[22px] rounded-[11px] text-[13px] font-extrabold text-white bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] shadow-[0_10px_26px_rgba(255,30,75,0.4),inset_0_1px_0_rgba(255,255,255,0.18)] hover:shadow-[0_14px_32px_rgba(255,30,75,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all cursor-pointer"
             >
               Create Link
             </button>
@@ -671,30 +671,30 @@ export default function PaymentLinksView({
             onClick={() => setConfirmLiveModal(null)}
           >
             <div
-              className="relative w-full max-w-[420px] rounded-[16px] bg-[#110508] border border-amber-500/35 p-6 space-y-4 shadow-[0_32px_80px_rgba(0,0,0,0.85)] text-[#f5eef0]"
+              className="relative w-full max-w-[420px] rounded-[22px] bg-gradient-to-br from-[rgba(26,6,12,0.98)] to-[rgba(12,2,6,0.99)] border border-amber-500/35 p-6 space-y-4 shadow-[0_40px_90px_rgba(0,0,0,0.85)] text-white"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 grid place-items-center text-amber-400 shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
-                <h3 className="font-display text-sm font-bold text-[#f5eef0]">Switch to Live Mode?</h3>
+                <h3 className="text-sm font-black text-white">Switch to Live Mode?</h3>
               </div>
-              <p className="text-xs text-[#a08b92] leading-relaxed">
+              <p className="text-xs text-[#d8c5ca] leading-relaxed">
                 Live karne par customer ke asli payments is link par lagenge. Continue?
               </p>
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setConfirmLiveModal(null)}
-                  className="px-4 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#f5eef0] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmLiveModal}
-                  className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-md shadow-rose-600/30 hover:shadow-lg transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black shadow-md shadow-rose-600/30 hover:shadow-lg transition cursor-pointer"
                 >
                   Continue
                 </button>

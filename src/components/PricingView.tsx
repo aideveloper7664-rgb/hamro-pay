@@ -285,12 +285,12 @@ export default function PricingView({
     const isNearLimit = !isUnlimited && limit > 0 && pct >= 85;
 
     return (
-      <div className="p-3.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] space-y-2">
+      <div className="p-3.5 rounded-xl bg-black/40 border border-[rgba(255,45,85,0.16)] space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#b89fa5]">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#b89fa5]">
             {label}
           </span>
-          <span className="text-xs font-bold font-display tabular-nums text-white">
+          <span className="text-xs font-black font-mono text-white">
             {used.toLocaleString('en-IN')} / {isUnlimited ? '∞' : limit.toLocaleString('en-IN')}
           </span>
         </div>
@@ -298,10 +298,10 @@ export default function PricingView({
           <div
             className={`h-full rounded-full transition-all duration-500 ${
               isUnlimited
-                ? 'bg-[#22c55e]/75'
+                ? 'bg-emerald-500/70'
                 : isNearLimit
-                  ? 'bg-gradient-to-r from-[#ffb020] to-[#ff1744]'
-                  : 'bg-gradient-to-r from-[#22c55e] to-[#16a34a]'
+                  ? 'bg-gradient-to-r from-amber-500 to-rose-500'
+                  : 'bg-gradient-to-r from-[#2bf29a] to-[#10b673]'
             }`}
             style={{ width: isUnlimited ? '100%' : `${Math.max(used > 0 ? 6 : 0, pct)}%` }}
           />
@@ -356,14 +356,14 @@ export default function PricingView({
           </div>
         </div>
       ) : (
-        <div className="mb-7 p-4 sm:p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[rgba(255,23,68,0.12)]">
+        <div className="mb-7 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[rgba(24,6,10,0.86)] to-[rgba(12,2,6,0.96)] border border-[rgba(255,45,85,0.2)] shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[rgba(255,45,85,0.12)]">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-sm font-bold text-[#f5eef0] tracking-tight">
+                <h2 className="text-sm font-black text-white tracking-tight">
                   Active Plan Usage — {activePlanName}
                 </h2>
-                <span className="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   {activePlan.commission}% Commission
                 </span>
               </div>
@@ -584,17 +584,17 @@ export default function PricingView({
 
       {/* Billing Order History */}
       {billingOrders.length > 0 && (
-        <div className="mt-8 p-4 sm:p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-xl space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,23,68,0.12)]">
+        <div className="mt-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[rgba(24,6,10,0.86)] to-[rgba(12,2,6,0.96)] border border-[rgba(255,45,85,0.2)] shadow-xl space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,45,85,0.12)]">
             <div className="flex items-center gap-2">
               <Receipt className="w-4 h-4 text-[#ff8ca3]" />
-              <h3 className="font-display text-sm font-bold text-[#f5eef0]">Billing Orders History</h3>
+              <h3 className="text-sm font-black text-white">Billing Orders History</h3>
             </div>
             <button
               type="button"
               onClick={loadBillingOrders}
               disabled={loadingOrders}
-              className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-[#d4c2c7] flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-[#d4c2c7] flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className={`w-3 h-3 ${loadingOrders ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -604,7 +604,7 @@ export default function PricingView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-[#a08b92]">
+                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-[#83686e]">
                   <th className="py-2 pr-3">Item</th>
                   <th className="py-2 pr-3">Pay Amount</th>
                   <th className="py-2 pr-3">Status</th>
@@ -620,19 +620,19 @@ export default function PricingView({
                   const isPending = statusLower === 'pending';
                   return (
                     <tr key={ord.order_id} className="border-b border-white/5 last:border-b-0">
-                      <td className="py-2.5 pr-3 font-semibold text-[#f5eef0] whitespace-nowrap">
+                      <td className="py-2.5 pr-3 font-bold text-white whitespace-nowrap">
                         {ord.kind === 'plan'
                           ? `${ord.plan_name || 'Plan'} Plan`
                           : `${(ord.credits ?? ord.base_amount).toLocaleString('en-IN')} Credits`}
                       </td>
-                      <td className="py-2.5 pr-3 font-display font-bold tabular-nums text-[#22c55e] whitespace-nowrap">
+                      <td className="py-2.5 pr-3 font-mono font-black text-[#2bf29a] whitespace-nowrap">
                         ₹{Number(ord.pay_amount ?? ord.base_amount).toFixed(2)}
                       </td>
                       <td className="py-2.5 pr-3 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                             isPaid
-                              ? 'bg-emerald-500/15 text-[#22c55e] border border-emerald-500/30'
+                              ? 'bg-emerald-500/15 text-[#2bf29a] border border-emerald-500/30'
                               : isPending
                                 ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                                 : 'bg-white/5 text-[#b89fa5] border border-white/10'

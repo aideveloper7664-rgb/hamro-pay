@@ -343,24 +343,24 @@ export default function CustomizePageView({
   return (
     <div className="min-h-full pb-28">
       {/* Top Header */}
-      <div className="border-b border-[rgba(255,23,68,0.22)] bg-[#0a0204]/85 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+      <div className="border-b border-[rgba(255,45,85,0.18)] bg-[#070102]/80 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {onOpenSidebar && (
             <button
               onClick={onOpenSidebar}
-              className="w-9 h-9 rounded-[10px] bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#b89fa5] hover:text-white hover:bg-white/[0.08] transition cursor-pointer md:hidden"
+              className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#b89fa5] hover:text-white hover:bg-white/10 transition cursor-pointer md:hidden"
             >
               <PanelLeft className="w-4 h-4" />
             </button>
           )}
-          <div className="w-10 h-10 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] flex items-center justify-center text-white shadow-[0_6px_16px_rgba(255,23,68,0.3)]">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#b8002c] flex items-center justify-center text-white shadow-[0_0_16px_rgba(255,30,75,0.4)]">
             <Palette className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-display text-lg font-bold tracking-tight text-white">Customize Page</h1>
+              <h1 className="text-lg font-black tracking-tight text-white">Customize Page</h1>
               {hasChanges && (
-                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#ffb020]/15 border border-[#ffb020]/35 text-amber-300 animate-pulse">
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 animate-pulse">
                   Unsaved changes
                 </span>
               )}
@@ -370,13 +370,13 @@ export default function CustomizePageView({
         </div>
 
         {/* Mobile View Switcher Tabs */}
-        <div className="flex lg:hidden items-center p-1 bg-[#0a0204] border border-[rgba(255,23,68,0.2)] rounded-[10px]">
+        <div className="flex lg:hidden items-center p-1 bg-black/40 border border-white/10 rounded-xl">
           <button
             type="button"
             onClick={() => setMobileTab('edit')}
-            className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
               mobileTab === 'edit'
-                ? 'bg-[#ff1744]/20 text-white border border-[rgba(255,23,68,0.4)]'
+                ? 'bg-[rgba(255,45,85,0.2)] text-white border border-[rgba(255,45,85,0.4)]'
                 : 'text-[#b89fa5] hover:text-white'
             }`}
           >
@@ -385,14 +385,14 @@ export default function CustomizePageView({
           <button
             type="button"
             onClick={() => setMobileTab('preview')}
-            className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 ${
               mobileTab === 'preview'
-                ? 'bg-[#ff1744]/20 text-white border border-[rgba(255,23,68,0.4)]'
+                ? 'bg-[rgba(255,45,85,0.2)] text-white border border-[rgba(255,45,85,0.4)]'
                 : 'text-[#b89fa5] hover:text-white'
             }`}
           >
             <span>Preview</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2bf29a]" />
           </button>
         </div>
       </div>
@@ -515,7 +515,7 @@ export default function CustomizePageView({
 
                         {/* Mini Accent Button */}
                         <div
-                          className="w-full h-4 rounded-md flex items-center justify-center text-[8px] font-bold tracking-tight shadow-xs"
+                          className="w-full h-4 rounded-md flex items-center justify-center text-[8px] font-black tracking-tight shadow-xs"
                           style={{
                             background: p.accent,
                             color: p.on_accent || '#ffffff'
@@ -528,15 +528,15 @@ export default function CustomizePageView({
                       {/* Theme Name & Tag */}
                       <div className="mt-2 flex items-center justify-between gap-1">
                         <div className="min-w-0">
-                          <div className={`text-xs font-semibold truncate ${isSelected ? 'text-[#ff4d6d]' : 'text-white'}`}>
+                          <div className={`text-xs font-black truncate ${isSelected ? 'text-[#ff4d6d]' : 'text-white'}`}>
                             {item.name}
                           </div>
-                          <span className="text-[9.5px] font-semibold uppercase text-[#83686e]">
+                          <span className="text-[9.5px] font-bold uppercase text-[#83686e]">
                             {item.mode}
                           </span>
                         </div>
                         {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-[#ff1744] flex items-center justify-center text-white shrink-0 shadow-sm">
+                          <div className="w-5 h-5 rounded-full bg-[#ff1e4b] flex items-center justify-center text-white shrink-0 shadow-sm">
                             <Check className="w-3 h-3 stroke-[3]" />
                           </div>
                         )}
@@ -553,7 +553,7 @@ export default function CustomizePageView({
               <div className="panel-head mb-3">
                 <div className="panel-title-wrap">
                   <div className="panel-icon gold">
-                    <span className="font-display text-base font-bold">#</span>
+                    <span className="text-base font-black">#</span>
                   </div>
                   <div className="panel-title-text">
                     <h2>Accent Color</h2>
@@ -609,7 +609,7 @@ export default function CustomizePageView({
                     onChange={e => updateDraft({ color: e.target.value })}
                     className="opacity-0 absolute inset-0 cursor-pointer"
                   />
-                  <span className="text-[10px] font-bold text-white">+</span>
+                  <span className="text-[10px] font-black text-white">+</span>
                 </label>
               </div>
 
@@ -630,12 +630,12 @@ export default function CustomizePageView({
                   />
                 </div>
                 <div
-                  className="w-9 h-9 rounded-[10px] border border-white/20 shrink-0 shadow-sm"
+                  className="w-9 h-9 rounded-xl border border-white/20 shrink-0 shadow-sm"
                   style={{ background: draft.color || activeBranding.vars['--hp-accent'] || '#ff2d55' }}
                 />
               </div>
               {fieldErrors.color && (
-                <p className="text-xs font-semibold text-rose-400 mt-1.5 flex items-center gap-1">
+                <p className="text-xs font-bold text-rose-400 mt-1.5 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   <span>{fieldErrors.color}</span>
                 </p>
@@ -662,9 +662,9 @@ export default function CustomizePageView({
                     <button
                       type="button"
                       onClick={goToPlans}
-                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-200 bg-[#ffb020]/15 border border-[#ffb020]/35 px-2.5 py-1 rounded-full cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-amber-200 bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 rounded-full cursor-pointer"
                     >
-                      <Lock className="w-3 h-3 text-[#ffb020]" />
+                      <Lock className="w-3 h-3 text-amber-400" />
                       <span>Upgrade to {reqThemePlan}</span>
                     </button>
                   )}
@@ -684,18 +684,18 @@ export default function CustomizePageView({
                         onClick={() => updateDraft({ shape: s.id })}
                         className={`p-2.5 flex flex-col items-center gap-2 border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#ff1744]/15 border-[#ff1744] text-white shadow-[0_0_12px_rgba(255,23,68,0.2)]'
-                            : 'bg-[#0a0204] border-[rgba(255,23,68,0.18)] text-[#b89fa5] hover:text-white'
-                        } rounded-[10px]`}
+                            ? 'bg-[rgba(255,45,85,0.15)] border-[#ff2d55] text-white shadow-[0_0_12px_rgba(255,30,75,0.2)]'
+                            : 'bg-black/30 border-white/10 text-[#b89fa5] hover:text-white'
+                        } rounded-xl`}
                       >
                         <div
-                          className={`w-12 h-6 border-2 flex items-center justify-center text-[9px] font-semibold ${s.radiusClass} ${
-                            isSelected ? 'border-[#ff4d6d] bg-[#ff1744]/20 text-white' : 'border-white/30 text-[#83686e]'
+                          className={`w-12 h-6 border-2 flex items-center justify-center text-[9px] font-bold ${s.radiusClass} ${
+                            isSelected ? 'border-[#ff4d6d] bg-[#ff1e4b]/20 text-white' : 'border-white/30 text-[#83686e]'
                           }`}
                         >
                           Button
                         </div>
-                        <span className="text-[11px] font-semibold">{s.name}</span>
+                        <span className="text-[11px] font-black">{s.name}</span>
                       </button>
                     );
                   })}
@@ -892,16 +892,16 @@ export default function CustomizePageView({
             <div className="lg:sticky lg:top-24 space-y-3">
               
               {/* Preview Toolbar */}
-              <div className="p-3 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex items-center justify-between gap-2 shadow-md">
+              <div className="p-3 rounded-2xl bg-[#0f0407] border border-[rgba(255,45,85,0.18)] flex items-center justify-between gap-2 shadow-md">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-display text-xs font-bold text-white px-2">Preview</span>
-                  <div className="flex items-center bg-[#0a0204] rounded-[10px] p-0.5 border border-[rgba(255,23,68,0.2)]">
+                  <span className="text-xs font-black text-white px-2">Preview</span>
+                  <div className="flex items-center bg-black/40 rounded-xl p-0.5 border border-white/10">
                     <button
                       type="button"
                       onClick={() => setPreviewDevice('mobile')}
-                      className={`p-1.5 rounded-[8px] transition cursor-pointer ${
+                      className={`p-1.5 rounded-lg transition cursor-pointer ${
                         previewDevice === 'mobile'
-                          ? 'bg-[#ff1744]/25 text-white shadow-xs'
+                          ? 'bg-[rgba(255,45,85,0.25)] text-white shadow-xs'
                           : 'text-[#83686e] hover:text-white'
                       }`}
                       title="Mobile View (360px)"
@@ -911,9 +911,9 @@ export default function CustomizePageView({
                     <button
                       type="button"
                       onClick={() => setPreviewDevice('desktop')}
-                      className={`p-1.5 rounded-[8px] transition cursor-pointer ${
+                      className={`p-1.5 rounded-lg transition cursor-pointer ${
                         previewDevice === 'desktop'
-                          ? 'bg-[#ff1744]/25 text-white shadow-xs'
+                          ? 'bg-[rgba(255,45,85,0.25)] text-white shadow-xs'
                           : 'text-[#83686e] hover:text-white'
                       }`}
                       title="Desktop View (520px)"
@@ -924,12 +924,12 @@ export default function CustomizePageView({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#b89fa5] cursor-pointer select-none">
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#b89fa5] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={showTestSimulator}
                       onChange={e => setShowTestSimulator(e.target.checked)}
-                      className="accent-[#ff1744] rounded"
+                      className="accent-[#ff2d55] rounded"
                     />
                     <span>Test mode</span>
                   </label>
@@ -937,7 +937,7 @@ export default function CustomizePageView({
                   <button
                     type="button"
                     onClick={() => setIsFullScreenPreview(true)}
-                    className="p-1.5 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] text-[#b89fa5] hover:text-white border border-white/10 transition cursor-pointer"
+                    className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89fa5] hover:text-white border border-white/10 transition cursor-pointer"
                     title="Full Screen Preview"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
@@ -946,7 +946,7 @@ export default function CustomizePageView({
               </div>
 
               {/* Preview Container Frame */}
-              <div className="rounded-[16px] border border-[rgba(255,23,68,0.22)] bg-[#050003] p-2 flex justify-center shadow-2xl overflow-hidden min-h-[560px]">
+              <div className="rounded-3xl border border-[rgba(255,45,85,0.2)] bg-[#070102] p-2 flex justify-center shadow-2xl overflow-hidden min-h-[560px]">
                 <div
                   className="w-full transition-all duration-300 flex justify-center"
                   style={{ maxWidth: previewDevice === 'mobile' ? '360px' : '520px' }}
@@ -973,19 +973,19 @@ export default function CustomizePageView({
       {/* ========================================================
           STICKY SAVE / ACTION BAR AT BOTTOM
          ======================================================== */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#0a0204]/95 backdrop-blur-xl border-t border-[rgba(255,23,68,0.22)] px-4 sm:px-8 py-3.5 shadow-2xl">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#0b0204]/95 backdrop-blur-xl border-t border-[rgba(255,45,85,0.2)] px-4 sm:px-8 py-3.5 shadow-2xl">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setShowResetModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#b89fa5] hover:text-white transition cursor-pointer px-2 py-1"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b89fa5] hover:text-white transition cursor-pointer px-2 py-1"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#ff4d6d]" />
               <span>Reset to default</span>
             </button>
             {hasChanges && (
-              <span className="hidden sm:inline-block text-xs font-semibold text-amber-300">
+              <span className="hidden sm:inline-block text-xs font-bold text-amber-300">
                 You have unsaved changes
               </span>
             )}
@@ -996,7 +996,7 @@ export default function CustomizePageView({
               type="button"
               onClick={handleDiscard}
               disabled={!hasChanges || isSaving}
-              className="px-4 py-2 rounded-[10px] text-xs font-semibold text-[#b89fa5] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-extrabold text-[#b89fa5] hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer flex items-center gap-1.5"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Discard</span>
@@ -1006,7 +1006,7 @@ export default function CustomizePageView({
               type="button"
               onClick={handleSave}
               disabled={!hasChanges || isSaving}
-              className="btn-primary px-5 py-2.5 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg"
+              className="btn-primary px-5 py-2.5 text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg"
             >
               {isSaving ? (
                 <>
@@ -1032,12 +1032,12 @@ export default function CustomizePageView({
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col p-4 sm:p-6 overflow-y-auto">
           <div className="max-w-4xl w-full mx-auto flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <span className="font-display text-sm font-bold text-white">Full Screen Customer View</span>
+              <span className="text-sm font-black text-white">Full Screen Customer View</span>
               <span className="text-xs text-[#83686e]">({activeBranding.theme_name || draft.theme})</span>
             </div>
             <button
               onClick={() => setIsFullScreenPreview(false)}
-              className="p-2 rounded-[10px] bg-white/10 text-white hover:bg-white/20 transition cursor-pointer"
+              className="p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1061,11 +1061,11 @@ export default function CustomizePageView({
          ======================================================== */}
       {showResetModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-6 shadow-2xl text-center">
-            <div className="w-12 h-12 rounded-[12px] bg-[#ffb020]/10 border border-[#ffb020]/30 text-[#ffb020] flex items-center justify-center mx-auto mb-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[#140408] border border-[rgba(255,45,85,0.3)] p-6 shadow-2xl text-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto mb-4">
               <RotateCcw className="w-6 h-6" />
             </div>
-            <h3 className="font-display text-base font-bold text-white mb-2">Reset Checkout Appearance?</h3>
+            <h3 className="text-base font-black text-white mb-2">Reset Checkout Appearance?</h3>
             <p className="text-xs text-[#b89fa5] leading-relaxed mb-6">
               Reset the checkout page to the default look? Any custom colors, theme selection, or overrides will return to the platform default.
             </p>
@@ -1074,7 +1074,7 @@ export default function CustomizePageView({
                 type="button"
                 onClick={() => setShowResetModal(false)}
                 disabled={isResetting}
-                className="flex-1 py-2.5 rounded-[10px] text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-white transition cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -1082,7 +1082,7 @@ export default function CustomizePageView({
                 type="button"
                 onClick={handleReset}
                 disabled={isResetting}
-                className="flex-1 py-2.5 rounded-[10px] text-xs font-semibold bg-gradient-to-r from-[#ff1744] to-[#c8102e] hover:brightness-110 text-white transition cursor-pointer shadow-md"
+                className="flex-1 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white transition cursor-pointer shadow-md"
               >
                 {isResetting ? 'Resetting...' : 'Yes, Reset'}
               </button>

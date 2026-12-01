@@ -397,24 +397,24 @@ export default function CashierHistoryPanel({
   const shownRows = filteredRows.slice(0, visibleCount);
 
   return (
-    <div className="mt-6 p-4 sm:p-6 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
+    <div className="mt-6 p-4 sm:p-6 rounded-[18px] bg-gradient-to-b from-[rgba(24,6,10,0.82)] to-[rgba(12,2,6,0.95)] border border-[rgba(255,45,85,0.18)]">
       {/* CARD HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[rgba(255,23,68,0.12)] mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[rgba(255,45,85,0.12)] mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff1744] to-[#c8102e] flex items-center justify-center text-white shadow-[0_2px_12px_rgba(255,23,68,0.35)] shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#a80024] flex items-center justify-center text-white shadow-[0_0_16px_rgba(255,30,75,0.4)] shrink-0">
             <Mail className="w-4 h-4 stroke-[2.2]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#f5eef0]">
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-[#fff2f4]">
                 Live Email History
               </h2>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#22c55e]/15 text-[#22c55e] text-[10.5px] font-semibold border border-[#22c55e]/30 tracking-wide uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#2bf29a]/15 text-[#2bf29a] text-[10.5px] font-black border border-[#2bf29a]/30 tracking-wide uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2bf29a] animate-pulse" />
                 Live
               </span>
             </div>
-            <p className="text-xs text-[#a08b92] mt-0.5">
+            <p className="text-xs text-[#b89fa5] mt-0.5">
               Transactions from active {providerLabel} Gmail ({activeAccount.gmail_email || activeAccount.gmail || activeAccount.email || activeAccount.upi_id})
             </p>
           </div>
@@ -425,7 +425,7 @@ export default function CashierHistoryPanel({
             type="button"
             onClick={handleSync}
             disabled={syncing || loadingOlder || loadingFirst}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[rgba(255,23,68,0.1)] border border-[rgba(255,23,68,0.22)] text-[#f5eef0] text-xs font-semibold hover:bg-[rgba(255,23,68,0.18)] active:scale-95 disabled:opacity-60 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[rgba(255,45,85,0.1)] border border-[rgba(255,45,85,0.25)] text-[#fff2f4] text-xs font-extrabold hover:bg-[rgba(255,45,85,0.2)] active:scale-95 disabled:opacity-60 transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.1)]"
             title="Sync transactions from Gmail"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#ff4d6d] ${syncing ? 'animate-spin' : ''}`} />
@@ -472,12 +472,12 @@ export default function CashierHistoryPanel({
 
       {/* 4 STAT CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-        <div className="p-3.5 rounded-xl bg-[#0a0204] border border-[rgba(255,23,68,0.16)]">
-          <span className="text-[10px] uppercase font-semibold text-[#a08b92] tracking-wider block mb-1">
+        <div className="p-3.5 rounded-xl bg-black/45 border border-[rgba(255,45,85,0.12)]">
+          <span className="text-[10px] uppercase font-bold text-[#83686e] tracking-wider block mb-1">
             {providerLabel} Balance
           </span>
           <span
-            className="font-display text-base sm:text-lg font-bold tabular-nums text-[#f5eef0] block"
+            className="text-base sm:text-lg font-black text-[#fff2f4] block"
             title={balance === null || balance === undefined ? 'Balance not found in emails' : undefined}
           >
             {balance !== null && balance !== undefined
@@ -486,29 +486,29 @@ export default function CashierHistoryPanel({
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#0a0204] border border-[rgba(255,23,68,0.16)]">
-          <span className="text-[10px] uppercase font-semibold text-[#a08b92] tracking-wider block mb-1">
+        <div className="p-3.5 rounded-xl bg-black/45 border border-[rgba(255,45,85,0.12)]">
+          <span className="text-[10px] uppercase font-bold text-[#83686e] tracking-wider block mb-1">
             Shown Txns
           </span>
-          <span className="font-display text-base sm:text-lg font-bold tabular-nums text-[#f5eef0] block">
+          <span className="text-base sm:text-lg font-black text-[#fff2f4] block font-mono">
             {rows.length}
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#0a0204] border border-[rgba(255,23,68,0.16)]">
-          <span className="text-[10px] uppercase font-semibold text-[#a08b92] tracking-wider block mb-1">
+        <div className="p-3.5 rounded-xl bg-black/45 border border-[rgba(255,45,85,0.12)]">
+          <span className="text-[10px] uppercase font-bold text-[#83686e] tracking-wider block mb-1">
             Total Amount
           </span>
-          <span className="font-display text-base sm:text-lg font-bold tabular-nums text-[#22c55e] block">
+          <span className="text-base sm:text-lg font-black text-[#2bf29a] block">
             ₹{rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#0a0204] border border-[rgba(255,23,68,0.16)]">
-          <span className="text-[10px] uppercase font-semibold text-[#a08b92] tracking-wider block mb-1">
+        <div className="p-3.5 rounded-xl bg-black/45 border border-[rgba(255,45,85,0.12)]">
+          <span className="text-[10px] uppercase font-bold text-[#83686e] tracking-wider block mb-1">
             Last Synced
           </span>
-          <span className="font-display text-xs sm:text-sm font-semibold tabular-nums text-[#f5eef0] block mt-0.5">
+          <span className="text-xs sm:text-sm font-extrabold text-[#fff2f4] block font-mono mt-0.5">
             {formatSyncTime(lastSynced)}
           </span>
         </div>
@@ -601,10 +601,10 @@ export default function CashierHistoryPanel({
                       const amtStr = isDecimal ? amt.toFixed(2) : amt.toString();
                       return (
                         <tr key={tx.reference || tx.message_id || `${tx.date}_${idx}`} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="py-3 px-4 font-medium text-[#f5eef0] whitespace-nowrap">
+                          <td className="py-3 px-4 font-semibold text-[#fff2f4] whitespace-nowrap">
                             {tx.sender || 'NA'}
                           </td>
-                          <td className="py-3 px-4 font-display font-bold tabular-nums text-[#22c55e] whitespace-nowrap">
+                          <td className="py-3 px-4 font-black text-[#2bf29a] whitespace-nowrap">
                             ₹{amtStr}
                           </td>
                           <td className="py-3 px-4 font-mono text-xs text-[#b89fa5] whitespace-nowrap">
@@ -643,10 +643,10 @@ export default function CashierHistoryPanel({
                       className="p-3.5 rounded-xl bg-black/40 border border-[rgba(255,45,85,0.12)] space-y-2 min-w-0 max-w-full overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0">
-                        <span className="text-xs font-semibold text-[#f5eef0] truncate">
+                        <span className="text-xs font-bold text-[#fff2f4] truncate">
                           {tx.sender || 'NA'}
                         </span>
-                        <span className="font-display text-xs font-bold tabular-nums text-[#22c55e] shrink-0">
+                        <span className="text-xs font-black text-[#2bf29a] shrink-0">
                           ₹{amtStr}
                         </span>
                       </div>
