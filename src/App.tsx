@@ -1286,8 +1286,8 @@ export default function App() {
     );
   }
 
-  // If session is restoring and token exists, show loading screen
-  if (isSessionChecking && apiToken) {
+  // If session is restoring without cached login state, show loading screen
+  if (isSessionChecking && apiToken && !isLoggedIn) {
     return (
       <div className="min-h-screen bg-[#070102] text-white flex flex-col justify-center items-center">
         <div className="flex flex-col items-center gap-3">

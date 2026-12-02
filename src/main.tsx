@@ -25,18 +25,22 @@ function RootApp() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        {!splashDone ? (
-          <div className="min-h-screen bg-[#050001]">
-            <SplashScreen onComplete={handleSplashComplete} />
-          </div>
-        ) : (
+        <div
+          aria-hidden={!splashDone}
+          className={
+            splashDone
+              ? 'min-h-screen'
+              : 'fixed inset-0 z-0 opacity-0 pointer-events-none overflow-hidden'
+          }
+        >
           <Routes>
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/login" element={<AuthScreen />} />
             <Route path="/pay/:id" element={<PayPage />} />
             <Route path="*" element={<App />} />
           </Routes>
-        )}
+        </div>
+        {!skipSplash && <SplashScreen onComplete={handleSplashComplete} />}
         <Toaster position="top-right" />
       </AuthProvider>
     </BrowserRouter>

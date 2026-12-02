@@ -8,7 +8,7 @@ import {
 
 const LOGO_SRC = '/assets/aistudio/HamroPay_logo_4K_704df172.png';
 const TOTAL_DURATION_MS = 5000;
-const FADE_START_MS = 4600;
+const FADE_START_MS = 4700;
 
 interface SplashScreenProps {
   onComplete?: () => void;
@@ -49,11 +49,11 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
     const fadeTimer = window.setTimeout(() => {
       setProgress(100);
       setFading(true);
+      onComplete?.();
     }, FADE_START_MS);
 
     const hideTimer = window.setTimeout(() => {
       setVisible(false);
-      onComplete?.();
     }, TOTAL_DURATION_MS);
 
     return () => {

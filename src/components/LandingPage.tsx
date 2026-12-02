@@ -318,7 +318,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
   const [showTopBtn, setShowTopBtn] = useState(false);
 
   // Hero 3D order loop state
-  const [heroReady, setHeroReady] = useState(false);
+  const heroReady = true;
   const [orderIdx, setOrderIdx] = useState(0);
   const [isPaid, setIsPaid] = useState(false);
   const [receivedToday, setReceivedToday] = useState(1499);
@@ -355,7 +355,6 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
   // Intro & live order ticker loop for 3D card
   useEffect(() => {
-    const enterTimer = window.setTimeout(() => setHeroReady(true), 60);
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,7 +362,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     if (reduced) {
       setIsPaid(true);
       setReceivedToday(1499);
-      return () => window.clearTimeout(enterTimer);
+      return;
     }
 
     let idx = 0;
@@ -398,7 +397,6 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     const startTimer = window.setTimeout(runCycle, 1200);
 
     return () => {
-      window.clearTimeout(enterTimer);
       window.clearTimeout(startTimer);
       window.clearTimeout(paidTimer);
       window.clearTimeout(loopTimer);
