@@ -34,6 +34,10 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { PaytmIcon, AmazonPayIcon } from './BrandIcons';
 import Hero3DScene from './Hero3DScene';
+import instantUpiImg from '../assets/images/instant_upi_settlement_1796203252024.jpg';
+import beautifulCheckoutImg from '../assets/images/beautiful_checkout_1796203252240.jpg';
+import builtinStorefrontImg from '../assets/images/builtin_storefront_1796203253654.jpg';
+import secureVaultImg from '../assets/images/secure_upi_vault_1796203254318.jpg';
 
 interface LandingPageProps {
   onOpenAuth: (mode?: 'login' | 'signup') => void;
@@ -1787,39 +1791,80 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           </h2>
 
           <div className="hp-bento">
-            <div className="hp-bc big hp-r" onPointerMove={handleBentoPointerMove}>
-              <div className="hp-bi">
-                <FontAwesomeIcon icon={faBolt} />
-              </div>
-              <h3>Instant UPI settlements</h3>
-              <p>
-                Money lands directly in your UPI account in seconds. No T+1 or T+2 delays — full
-                control anytime.
-              </p>
-              <div className="mt-5 inline-flex items-center gap-2.5 text-xs font-bold text-[#2bf29a]">
-                <span className="w-2 h-2 rounded-full bg-[#2bf29a]" />
-                <span>T+0 Direct Settlement · 0% Wait</span>
+            <div className="hp-bc big hp-r group" onPointerMove={handleBentoPointerMove}>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center h-full">
+                <div className="sm:col-span-6">
+                  <div className="hp-bi">
+                    <FontAwesomeIcon icon={faBolt} />
+                  </div>
+                  <h3>Instant UPI settlements</h3>
+                  <p>
+                    Money lands directly in your UPI account in seconds. No T+1 or T+2 delays — full
+                    control anytime.
+                  </p>
+                  <div className="mt-5 inline-flex items-center gap-2.5 text-xs font-bold text-[#2bf29a]">
+                    <span className="w-2 h-2 rounded-full bg-[#2bf29a]" />
+                    <span>T+0 Direct Settlement · 0% Wait</span>
+                  </div>
+                </div>
+                <div className="sm:col-span-6">
+                  <div className="aspect-video w-full rounded-2xl overflow-hidden border border-[rgba(255,45,85,0.28)] bg-[#090204]">
+                    <img
+                      src={instantUpiImg}
+                      alt="Instant UPI settlement energy rings"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
             <div
-              className="hp-bc hp-r"
+              className="hp-bc hp-r group flex flex-col justify-between"
               style={{ '--d': '.06s' } as React.CSSProperties}
               onPointerMove={handleBentoPointerMove}
             >
-              <div className="hp-bi">
-                <FontAwesomeIcon icon={faPalette} />
+              <div className="aspect-[4/3] max-h-[148px] w-full rounded-2xl overflow-hidden border border-[rgba(255,45,85,0.22)] bg-[#090204] mb-4">
+                <img
+                  src={beautifulCheckoutImg}
+                  alt="Layered frosted glass checkout themes"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3>Beautiful checkout</h3>
-              <p>5+ premium payment page themes that match your brand, included free.</p>
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="hp-bi !mb-0 !w-9 !h-9 !rounded-xl !text-sm shrink-0">
+                    <FontAwesomeIcon icon={faPalette} />
+                  </div>
+                  <h3 className="!mb-0">Beautiful checkout</h3>
+                </div>
+                <p>5+ premium payment page themes that match your brand, included free.</p>
+              </div>
             </div>
 
-            <div className="hp-bc hp-r" onPointerMove={handleBentoPointerMove}>
-              <div className="hp-bi">
-                <FontAwesomeIcon icon={faStore} />
+            <div
+              className="hp-bc hp-r group flex flex-col justify-between"
+              onPointerMove={handleBentoPointerMove}
+            >
+              <div className="aspect-[4/3] max-h-[148px] w-full rounded-2xl overflow-hidden border border-[rgba(255,45,85,0.22)] bg-[#090204] mb-4">
+                <img
+                  src={builtinStorefrontImg}
+                  alt="Digital storefront glass pavilion"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3>Built-in storefront</h3>
-              <p>Open a customizable store on your own link with instant digital delivery.</p>
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="hp-bi !mb-0 !w-9 !h-9 !rounded-xl !text-sm shrink-0">
+                    <FontAwesomeIcon icon={faStore} />
+                  </div>
+                  <h3 className="!mb-0">Built-in storefront</h3>
+                </div>
+                <p>Open a customizable store on your own link with instant digital delivery.</p>
+              </div>
             </div>
 
             <div
@@ -1841,12 +1886,27 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               </pre>
             </div>
 
-            <div className="hp-bc hp-r" onPointerMove={handleBentoPointerMove}>
-              <div className="hp-bi">
-                <FontAwesomeIcon icon={faShieldHalved} />
+            <div
+              className="hp-bc hp-r group flex flex-col justify-between"
+              onPointerMove={handleBentoPointerMove}
+            >
+              <div className="aspect-[4/3] max-h-[148px] w-full rounded-2xl overflow-hidden border border-[rgba(255,45,85,0.22)] bg-[#090204] mb-4">
+                <img
+                  src={secureVaultImg}
+                  alt="Encrypted UPI security shield"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <h3>Secure and reliable</h3>
-              <p>Encrypted UPI transactions, automated UTR checks and a 99.9% uptime SLA.</p>
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="hp-bi !mb-0 !w-9 !h-9 !rounded-xl !text-sm shrink-0">
+                    <FontAwesomeIcon icon={faShieldHalved} />
+                  </div>
+                  <h3 className="!mb-0">Secure and reliable</h3>
+                </div>
+                <p>Encrypted UPI transactions, automated UTR checks and a 99.9% uptime SLA.</p>
+              </div>
             </div>
 
             <div
