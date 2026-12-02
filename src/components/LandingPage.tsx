@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   FontAwesomeIcon,
   faBolt,
@@ -27,8 +27,13 @@ import {
   faGift,
   faMoon,
   faXmark,
+  faCalculator,
+  faCopy,
+  faDownload,
+  faLock,
 } from '@fortawesome/free-solid-svg-icons';
 import { PaytmIcon, AmazonPayIcon } from './BrandIcons';
+import Hero3DScene from './Hero3DScene';
 
 interface LandingPageProps {
   onOpenAuth: (mode?: 'login' | 'signup') => void;
@@ -61,7 +66,7 @@ const PRODUCTS = [
     color: '#2bf29a',
     icon: faBook,
     desc: 'A 120-page guide to launching and pricing your first digital product.',
-    chips: ['PDF', '120 pages', 'Instant download'],
+    meta: 'PDF · 120 pages · Instant download',
   },
   {
     name: 'Reels Masterclass',
@@ -69,7 +74,7 @@ const PRODUCTS = [
     color: '#ff4d6d',
     icon: faCirclePlay,
     desc: '12 video lessons on shooting, editing and selling with short videos.',
-    chips: ['12 videos', 'Lifetime access', 'Certificate'],
+    meta: '12 videos · Lifetime access · Certificate',
   },
   {
     name: 'Notion Business Kit',
@@ -77,7 +82,7 @@ const PRODUCTS = [
     color: '#60a5fa',
     icon: faTableCells,
     desc: 'Ready-to-use dashboards for clients, invoices and content planning.',
-    chips: ['Notion', '20 templates', 'Free updates'],
+    meta: 'Notion · 20 templates · Free updates',
   },
   {
     name: 'Invoice Maker Pro',
@@ -85,7 +90,7 @@ const PRODUCTS = [
     color: '#ffb834',
     icon: faLaptopCode,
     desc: 'Desktop app that turns orders into GST-ready invoices in one click.',
-    chips: ['Windows', 'Mac', '1 year updates'],
+    meta: 'Windows · Mac · 1 year updates',
   },
   {
     name: 'Photo Preset Pack',
@@ -93,7 +98,7 @@ const PRODUCTS = [
     color: '#c084fc',
     icon: faSliders,
     desc: '30 mobile and desktop presets for warm, clean, high-contrast photos.',
-    chips: ['30 presets', 'Mobile', 'Desktop'],
+    meta: '30 presets · Mobile · Desktop',
   },
   {
     name: 'Lo-fi Beat Pack',
@@ -101,182 +106,159 @@ const PRODUCTS = [
     color: '#22d3ee',
     icon: faMusic,
     desc: '25 royalty-free lo-fi loops for reels, streams and podcasts.',
-    chips: ['25 loops', 'WAV', 'Royalty-free'],
+    meta: '25 loops · WAV · Royalty-free',
   },
 ];
 
-const DECK_CARDS = [
+type StudioTabId = 'crimson' | 'obsidian' | 'store' | 'api';
+
+const STUDIO_TABS: Array<{
+  id: StudioTabId;
+  title: string;
+  subtitle: string;
+  badge: string;
+  icon: typeof faPalette;
+  accent: string;
+}> = [
   {
-    title: 'Dashboard analytics',
-    icon: faChartLine,
-    badge: 'Live Overview',
-    metric: '₹84,250.00',
-    sub: '+24.8% settled this week',
+    id: 'crimson',
+    title: 'Checkout · Crimson',
+    subtitle: 'Signature dark-crimson payment link with instant QR & app intent',
+    badge: 'Theme 01',
+    icon: faPalette,
     accent: '#ff1e4b',
   },
   {
-    title: 'Checkout · Crimson',
-    icon: faPalette,
-    badge: 'Theme 01',
-    metric: '₹1,499.00',
-    sub: 'Custom brand checkout link',
-    accent: '#ff4d6d',
-  },
-  {
+    id: 'obsidian',
     title: 'Checkout · Obsidian',
-    icon: faMoon,
+    subtitle: 'Minimal high-contrast glass QR checkout for SaaS & agencies',
     badge: 'Theme 02',
-    metric: '₹2,999.00',
-    sub: 'Dark glass QR experience',
+    icon: faMoon,
     accent: '#ffb834',
   },
   {
+    id: 'store',
     title: 'Store · Boutique',
-    icon: faStore,
+    subtitle: 'Zero-code digital storefront with automatic file delivery',
     badge: 'Storefront',
-    metric: '18 Products',
-    sub: 'Instant digital delivery',
+    icon: faStore,
     accent: '#2bf29a',
   },
   {
-    title: 'Store · Market',
-    icon: faStore,
-    badge: 'Storefront',
-    metric: '42 Orders',
-    sub: 'Zero-code catalog grid',
-    accent: '#60a5fa',
-  },
-  {
-    title: 'Developer portal',
-    icon: faCode,
+    id: 'api',
+    title: 'Developer Portal',
+    subtitle: 'REST endpoints + instant webhook verification for custom apps',
     badge: 'Hamro API',
-    metric: 'POST /orders',
-    sub: 'Webhooks & REST SDKs',
+    icon: faCode,
     accent: '#a78bfa',
   },
 ];
+
+const PLAN_TIERS = [
+  { id: 'free', name: 'Free', monthlyCost: 0, rateLabel: '₹0 / month · Starter limits' },
+  { id: 'starter', name: 'Growth', monthlyCost: 499, rateLabel: '0% per transaction · Flat plan' },
+  { id: 'pro', name: 'Scale', monthlyCost: 1499, rateLabel: '0% per transaction · Priority API' },
+] as const;
 
 const ARTICLES = [
   {
     tag: 'HamroPay Gateway',
     title: 'HamroPay Gateway: The Basics',
-    body: 'The HamroPay gateway is a UPI payment gateway and digital store rolled into one dashboard. Instead of juggling a separate payment processor, storefront, and payout system, you create a payment link inside HamroPay, share it with your customer, and HamroPay handles the UPI charge, the receipt, and instant settlement — all from a single account, free to start.',
+    body: 'The HamroPay gateway is a UPI payment gateway and digital store rolled into one dashboard. Create a payment link inside HamroPay, share it with your customer, and HamroPay handles the UPI charge, receipt, and instant settlement — free to start.',
   },
   {
     tag: 'HamroPay UPI Gateway',
     title: 'How the HamroPay UPI Gateway Handles Payments',
-    body: 'The HamroPay UPI gateway works with every major UPI app — Google Pay, PhonePe, Paytm, BHIM, Amazon Pay, and CRED — so your customer pays with whichever app they already have open. Behind the scenes, HamroPay verifies the payment in real time and updates your order status automatically.',
+    body: 'The HamroPay UPI gateway works with every major UPI app — Google Pay, PhonePe, Paytm, BHIM, Amazon Pay, and CRED — so your customer pays with whichever app they already use. Orders verify in real time automatically.',
   },
   {
     tag: 'HamroPay Payment Gateway',
     title: 'HamroPay Payment Gateway for Digital Products',
-    body: 'Selling an eBook, a course, a template pack, or software? HamroPay lets you attach a product with private delivery links to a payment link or storefront and pick from 5+ premium themes for the checkout page. Share one link on WhatsApp, Instagram, or your website and deliver access automatically.',
+    body: 'Selling an eBook, course, template pack, or software? Attach a private delivery link to any payment link or storefront product and pick from 5+ premium checkout themes. Share anywhere and deliver access automatically.',
   },
   {
     tag: '0 Rupee Gateway',
     title: 'Best Payment Gateway at 0 Rupee',
-    body: "Most payment gateways charge a monthly fee or ask for lengthy business paperwork before you can accept a single rupee. HamroPay flips that: it's usable at ₹0 a month, with no setup cost and no document requirement, making it effortless for creators and small businesses to get started.",
+    body: "Most payment gateways charge a monthly fee or demand lengthy paperwork before accepting a single rupee. HamroPay works at ₹0 a month with zero setup cost and no document hurdle.",
   },
   {
     tag: 'Getting Started',
     title: 'Getting Started with HamroPay',
-    body: 'Getting started with HamroPay takes under five minutes — sign up, connect your cashier UPI, and your dashboard is ready to create payment links or product pages with zero waiting period before accepting your first payment.',
+    body: 'Getting started takes under five minutes — sign up, connect your cashier UPI, and your dashboard is ready to create payment links or storefront pages immediately.',
   },
   {
     tag: 'HamroPay Integration',
     title: 'HamroPay Integration Using the Hamro API',
-    body: 'For developers who want HamroPay integration inside their own website or app, the Hamro API exposes endpoints to create an order, check its status, and receive webhook notifications when a payment completes, complete with ready-to-use guides for HTML, PHP, and Node.js.',
+    body: 'Developers can integrate HamroPay inside any website or app using REST endpoints to create orders, poll status, and verify webhook signatures with guides for HTML, PHP, and Node.js.',
   },
   {
     tag: 'Free Gateway',
     title: 'HamroPay Free Gateway Plan, Explained',
-    body: "The HamroPay free gateway plan includes payment links, all UPI apps support, and premium payment page themes — no forced upgrade. Run a real business from day one and scale smoothly as your transaction volume grows.",
+    body: 'The HamroPay free gateway plan includes payment links, all UPI apps support, and premium checkout page themes with no forced upgrade.',
   },
 ];
 
 const FAQS = [
   {
     q: 'What is HamroPay?',
-    a: 'HamroPay is a UPI payment gateway and digital product selling platform built for businesses and solo creators. You can create payment links, accept UPI payments from any app, and sell digital products online — all without writing a single line of code.',
+    a: 'HamroPay is a UPI payment gateway and digital product selling platform built for businesses and solo creators. Create payment links, accept UPI payments from any app, and sell digital products online without writing code.',
   },
   {
     q: 'Is the HamroPay UPI gateway really free to start?',
-    a: "Yes. You can start using the HamroPay UPI gateway for ₹0 per month. There's no setup fee and no hidden charges — you get payment links, all UPI apps support, and 5+ premium payment page themes right from the free plan.",
+    a: "Yes. You can start using the HamroPay UPI gateway for ₹0 per month with no setup fee and no hidden charges — payment links, all UPI apps, and 5+ checkout themes are included.",
   },
   {
     q: 'Which UPI apps work with the HamroPay payment gateway?',
-    a: 'The HamroPay payment gateway supports every major UPI app, including Google Pay, PhonePe, Paytm, BHIM UPI, Amazon Pay, and CRED. Customers pay using whichever app they already have installed.',
+    a: 'Every major UPI app works seamlessly, including Google Pay, PhonePe, Paytm, BHIM UPI, Amazon Pay, and CRED.',
   },
   {
     q: 'Can I create a payment link for my digital product?',
-    a: 'Yes. HamroPay lets you generate a payment link for any digital product — eBooks, courses, templates, or software — in seconds. Share the link on WhatsApp, Instagram, or your own website and get paid instantly.',
+    a: 'Yes. Generate a payment link for any eBook, course, template, or software in seconds and deliver private access links automatically upon payment.',
   },
   {
     q: 'Do I need documents to start collecting payments?',
-    a: 'No. HamroPay is built for instant onboarding, so you can sign up and start collecting payments without submitting documents — ideal for creators and fast-moving merchants.',
+    a: 'No. HamroPay offers instant onboarding so creators and fast-moving merchants can start collecting payments right away.',
   },
   {
     q: 'Can I use HamroPay as a digital store?',
-    a: "Absolutely. HamroPay's Store Portal gives you a dedicated storefront link — add your products, customize your storefront layout and theme live, and let customers browse and pay seamlessly.",
+    a: "Yes. HamroPay's Store Portal gives you a dedicated storefront link where customers browse products, customize carts, and pay directly via UPI.",
   },
   {
     q: 'Does HamroPay have a Developer Portal or API?',
-    a: 'Yes. The HamroPay Developer Portal gives you the Hamro API to create orders and check payment status directly from your own website or app — with ready-to-use guides for HTML, PHP, and Node.js.',
+    a: 'Yes. The Developer Portal provides REST endpoints to create orders, check payment status, and configure webhooks with examples for HTML, PHP, and Node.js.',
   },
   {
     q: 'How many businesses use HamroPay?',
-    a: 'HamroPay is trusted by 1,000+ businesses across India, processing over ₹1,00,000 in transactions every month through its UPI payment gateway.',
+    a: 'HamroPay is trusted by 1,000+ businesses across India, processing over ₹1,00,000+ monthly through its UPI gateway.',
   },
   {
     q: 'Is the HamroPay payment gateway safe and secure?',
-    a: 'Yes. HamroPay uses secure, encrypted UPI transactions and monitors payment links and orders to prevent fraud. Funds settle directly into your connected UPI account with full history in your dashboard.',
+    a: 'Yes. Encrypted UPI flows and automated UTR verification settle funds directly into your connected UPI account with live history inside your dashboard.',
   },
   {
     q: 'How can I contact HamroPay support?',
-    a: 'You can reach HamroPay support anytime via email or the in-built Support Desk inside your HamroPay dashboard — our team replies quickly without long ticket queues.',
+    a: 'Reach HamroPay support anytime via email or the Support Desk directly inside your dashboard.',
   },
   {
-    q: 'What is the HamroPay gateway used for?',
-    a: 'HamroPay is used to accept UPI payments and sell digital products online. Businesses and solo creators use it to generate payment links, share them anywhere, and get paid instantly without building a custom checkout.',
+    q: 'How fast do payments settle?',
+    a: 'Payments settle in under 2 seconds directly into your connected cashier UPI account with zero T+1 or T+2 payout wait.',
   },
   {
-    q: 'How does the HamroPay UPI gateway work?',
-    a: 'Sign up for free, connect your UPI cashier, create a payment link or store product, and share it with your customer. When they pay via any UPI app, HamroPay confirms the UTR automatically in real time.',
-  },
-  {
-    q: 'Is there really a best payment gateway at 0 rupee?',
-    a: 'Yes — HamroPay is built to be usable at ₹0 per month with no setup fee, letting new creators and businesses start accepting UPI payments with zero upfront cost.',
-  },
-  {
-    q: 'How do I complete HamroPay integration on my website?',
-    a: 'HamroPay integration uses the Hamro API from your Developer Portal. Generate an API key, call the create-order endpoint from your backend, and poll or listen via webhook for instant confirmation.',
-  },
-  {
-    q: 'What makes HamroPay different from other UPI gateways?',
-    a: 'HamroPay combines a direct UPI payment gateway with a customizable digital storefront, instant digital product delivery links, 5+ checkout themes, Hamro Credits, and a referral cashback program in one workspace.',
-  },
-  {
-    q: 'Can I use HamroPay as a free gateway with no charges?',
-    a: 'Yes. The HamroPay free plan has no monthly subscription charge and includes payment links, UPI acceptance, and custom checkout styling from day one.',
+    q: 'What makes HamroPay different from other gateways?',
+    a: 'HamroPay combines a direct 0-paperwork UPI payment gateway, a digital storefront with automatic delivery, 5+ checkout themes, Hamro Credits, and 25% referral cashback in one workspace.',
   },
 ];
 
-const POPULAR_TAGS = [
+const POPULAR_TOPICS = [
   'HamroPay gateway',
   'HamroPay UPI gateway',
-  'HamroPay payment gateway',
-  'Best payment gateway at 0 rupee',
-  'HamroPay',
+  '0 rupee payment gateway',
   'HamroPay integration',
-  'HamroPay free gateway',
-  'HamroPay login',
-  'HamroPay payment link',
   'HamroPay API',
   'Hamro Credits',
-  'UPI payment gateway India',
-  'Free UPI gateway for website',
-  'HamroPay sign up',
-  'Accept UPI payments online',
+  'Instant UPI settlement',
+  'Digital product store',
+  'No-code payment link',
 ];
 
 function OrbitRings({
@@ -331,20 +313,30 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showTopBtn, setShowTopBtn] = useState(false);
 
-  // Hero payment loop state
+  // Hero 3D order loop state
   const [heroReady, setHeroReady] = useState(false);
   const [orderIdx, setOrderIdx] = useState(0);
   const [isPaid, setIsPaid] = useState(false);
-  const [receivedToday, setReceivedToday] = useState(0);
+  const [receivedToday, setReceivedToday] = useState(1499);
+
+  // Interactive Studio state
+  const [studioTab, setStudioTab] = useState<StudioTabId>('crimson');
+  const [studioSimPaid, setStudioSimPaid] = useState(false);
+  const [studioUnlocked, setStudioUnlocked] = useState(false);
+  const [copiedApi, setCopiedApi] = useState(false);
+
+  // Interactive Savings Calculator state
+  const [monthlyVolume, setMonthlyVolume] = useState(150000);
+  const [avgOrderVal, setAvgOrderVal] = useState(499);
+  const [selectedPlan, setSelectedPlan] = useState<(typeof PLAN_TIERS)[number]['id']>('free');
 
   // Selected product dialog
   const [selectedProduct, setSelectedProduct] = useState<(typeof PRODUCTS)[number] | null>(null);
 
   // FAQ state
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Deck scroll state
-  const [deckProgress, setDeckProgress] = useState(0);
+  // Steps progress
   const [stepsProgress, setStepsProgress] = useState(0);
 
   // Counters animation trigger
@@ -353,32 +345,13 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
   const [statVals, setStatVals] = useState({ vol: 0, biz: 0, up: 0, ref: 0 });
   const [refCashVal, setRefCashVal] = useState(0);
 
-  const heroRef = useRef<HTMLElement>(null);
-  const tiltRef = useRef<HTMLDivElement>(null);
-  const deckWrapRef = useRef<HTMLElement>(null);
   const stepsRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLElement>(null);
   const referralCardRef = useRef<HTMLDivElement>(null);
 
-  // Deterministic QR pattern matching reference
-  const qrRects = useMemo(() => {
-    let s = 7;
-    const rects: Array<{ x: number; y: number }> = [];
-    const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const inFinder = (x: number, y: number) =>
-      (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
-    for (let y = 0; y < 25; y++) {
-      for (let x = 0; x < 25; x++) {
-        if (inFinder(x, y)) continue;
-        if (rand() > 0.52) rects.push({ x, y });
-      }
-    }
-    return rects;
-  }, []);
-
-  // Intro & live payment loop
+  // Intro & live order ticker loop for 3D card
   useEffect(() => {
-    const enterTimer = window.setTimeout(() => setHeroReady(true), 80);
+    const enterTimer = window.setTimeout(() => setHeroReady(true), 60);
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -390,7 +363,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     }
 
     let idx = 0;
-    let total = 0;
+    let total = 1499;
     let paidTimer = 0;
     let loopTimer = 0;
 
@@ -407,18 +380,18 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         total = target;
         const t0 = performance.now();
         const anim = (t: number) => {
-          const p = Math.min(1, (t - t0) / 900);
+          const p = Math.min(1, (t - t0) / 850);
           const v = Math.round(start + (target - start) * (1 - Math.pow(1 - p, 3)));
           setReceivedToday(v);
           if (p < 1) requestAnimationFrame(anim);
         };
         requestAnimationFrame(anim);
-      }, 2700);
+      }, 2800);
 
-      loopTimer = window.setTimeout(runCycle, 5800);
+      loopTimer = window.setTimeout(runCycle, 6000);
     };
 
-    const startTimer = window.setTimeout(runCycle, 850);
+    const startTimer = window.setTimeout(runCycle, 1200);
 
     return () => {
       window.clearTimeout(enterTimer);
@@ -428,7 +401,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     };
   }, []);
 
-  // Scroll listeners (progress bar, back-to-top, sticky deck, steps progress)
+  // Scroll listeners (progress bar, back-to-top, steps progress)
   useEffect(() => {
     const onScroll = () => {
       const docHeight = Math.max(
@@ -438,13 +411,6 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
       const p = Math.min(1, Math.max(0, window.scrollY / docHeight));
       setScrollProgress(p);
       setShowTopBtn(window.scrollY > 560);
-
-      if (deckWrapRef.current) {
-        const r = deckWrapRef.current.getBoundingClientRect();
-        const denom = Math.max(1, r.height - window.innerHeight);
-        const dp = Math.min(0.999, Math.max(0, -r.top / denom)) * DECK_CARDS.length;
-        setDeckProgress(dp);
-      }
 
       if (stepsRef.current) {
         const r = stepsRef.current.getBoundingClientRect();
@@ -496,7 +462,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             obs.disconnect();
             const t0 = performance.now();
             const tick = (t: number) => {
-              const p = Math.min(1, (t - t0) / 1400);
+              const p = Math.min(1, (t - t0) / 1300);
               const e = 1 - Math.pow(1 - p, 3);
               setStatVals({
                 vol: Math.round(1 * e),
@@ -523,7 +489,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             obs.disconnect();
             const t0 = performance.now();
             const tick = (t: number) => {
-              const p = Math.min(1, (t - t0) / 1300);
+              const p = Math.min(1, (t - t0) / 1200);
               const e = 1 - Math.pow(1 - p, 3);
               setRefCashVal(Math.round(25 * e));
               if (p < 1) requestAnimationFrame(tick);
@@ -540,23 +506,6 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     return () => obsList.forEach((o) => o.disconnect());
   }, [statsVisible, refVisible]);
 
-  // Hero 3D tilt pointer tracking
-  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (!heroRef.current || !tiltRef.current) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const r = heroRef.current.getBoundingClientRect();
-    const ry = ((e.clientX - r.left) / r.width - 0.6) * 16;
-    const rx = (0.5 - (e.clientY - r.top) / r.height) * 12;
-    tiltRef.current.style.setProperty('--ry', `${ry}deg`);
-    tiltRef.current.style.setProperty('--rx', `${rx}deg`);
-  };
-
-  const handleHeroPointerLeave = () => {
-    if (!tiltRef.current) return;
-    tiltRef.current.style.setProperty('--ry', '0deg');
-    tiltRef.current.style.setProperty('--rx', '0deg');
-  };
-
   // Bento spotlight
   const handleBentoPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -564,8 +513,22 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     e.currentTarget.style.setProperty('--y', `${e.clientY - r.top}px`);
   };
 
+  const handleCopyApi = () => {
+    const payload = `curl -X POST https://api.hamropay.in/v1/orders \\\n  -H "Authorization: Bearer hp_live_9482a1" \\\n  -d '{"amount": 1499, "order_id": "HP-1042"}'`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(payload).catch(() => {});
+    }
+    setCopiedApi(true);
+    window.setTimeout(() => setCopiedApi(false), 1800);
+  };
+
   const currentOrder = HERO_ORDERS[orderIdx];
-  const activeDeckIdx = Math.min(DECK_CARDS.length - 1, Math.floor(deckProgress));
+  const activePlanObj = PLAN_TIERS.find((p) => p.id === selectedPlan) || PLAN_TIERS[0];
+  const legacyGatewayFee = Math.round(monthlyVolume * 0.02); // 2% standard gateway MDR
+  const hamroMonthlyCost = activePlanObj.monthlyCost;
+  const monthlySavings = Math.max(0, legacyGatewayFee - hamroMonthlyCost);
+  const annualSavings = monthlySavings * 12;
+  const estTxCount = Math.max(1, Math.round(monthlyVolume / avgOrderVal));
 
   return (
     <div className={`hp-lp ${heroReady ? 'go' : ''}`}>
@@ -576,8 +539,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           --hp-crimson-deep: #b8002c;
           --hp-bg: #070102;
           --hp-bg-2: #0d0306;
-          --hp-card: rgba(24, 6, 10, 0.82);
-          --hp-card-solid: #140509;
+          --hp-card: rgba(24, 6, 10, 0.85);
           --hp-border: rgba(255, 45, 85, 0.22);
           --hp-border-strong: rgba(255, 65, 100, 0.45);
           --hp-text: #fff2f4;
@@ -603,17 +565,18 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           line-height: 1.08;
           letter-spacing: -0.03em;
           font-weight: 800;
+          text-wrap: balance;
         }
         .hp-lp h2 {
-          font-size: clamp(2rem, 4.1vw, 3.15rem);
-          max-width: 18ch;
+          font-size: clamp(1.95rem, 4vw, 3.05rem);
+          max-width: 19ch;
         }
         .hp-w {
           width: min(1180px, 92vw);
           margin: auto;
         }
         .hp-s {
-          padding: clamp(72px, 10vw, 122px) 0;
+          padding: clamp(68px, 9vw, 112px) 0;
           position: relative;
         }
         .hp-s-alt {
@@ -634,38 +597,35 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           padding: 0 0.1em;
           color: #fff;
         }
-        .hp-tag {
+        .hp-kicker {
           display: inline-flex;
           gap: 8px;
           align-items: center;
           font-weight: 700;
-          font-size: 0.72rem;
+          font-size: 0.74rem;
           letter-spacing: 0.1em;
           text-transform: uppercase;
-          color: #ff8ca3;
-          background: rgba(255, 30, 75, 0.12);
-          border: 1px solid rgba(255, 45, 85, 0.28);
-          padding: 7px 14px;
-          border-radius: 99px;
-          margin-bottom: 16px;
+          color: #ff6b88;
+          margin-bottom: 14px;
         }
         .hp-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
           gap: 10px;
-          padding: 14px 26px;
+          min-height: 44px;
+          padding: 12px 24px;
           border-radius: 99px;
           font-weight: 700;
           font-size: 0.94rem;
           cursor: pointer;
-          transition: transform 0.3s var(--hp-ease), box-shadow 0.3s, background 0.25s;
+          transition: transform 0.25s var(--hp-ease), box-shadow 0.25s, background 0.2s;
           text-decoration: none;
           border: none;
           white-space: nowrap;
         }
         .hp-btn:hover {
-          transform: translateY(-3px);
+          transform: translateY(-2px);
         }
         .hp-btn:active {
           transform: scale(0.97);
@@ -682,7 +642,6 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           background: rgba(255, 255, 255, 0.06);
           color: #fff2f4;
           border: 1px solid rgba(255, 45, 85, 0.3);
-          backdrop-filter: blur(10px);
         }
         .hp-btn-glass:hover {
           background: rgba(255, 30, 75, 0.14);
@@ -708,20 +667,20 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           right: 18px;
           bottom: 18px;
           z-index: 60;
-          width: 52px;
-          height: 52px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
           display: grid;
           place-items: center;
           color: #fff;
           background: #19050a;
-          border: 1px solid rgba(255, 45, 85, 0.3);
+          border: 1px solid rgba(255, 45, 85, 0.32);
           box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.8);
           opacity: 0;
           transform: translateY(20px) scale(0.75);
           pointer-events: none;
           cursor: pointer;
-          transition: opacity 0.35s, transform 0.45s var(--hp-ease);
+          transition: opacity 0.3s, transform 0.4s var(--hp-ease);
         }
         .hp-top-btn.on {
           opacity: 1;
@@ -735,18 +694,15 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           height: 100%;
           transform: rotate(-90deg);
         }
-        .hp-top-btn circle {
-          fill: none;
-          stroke-width: 3;
-        }
+        .hp-top-btn circle { fill: none; stroke-width: 3; }
         .hp-top-btn .t { stroke: rgba(255, 255, 255, 0.14); }
         .hp-top-btn .p { stroke: #ff1e4b; stroke-linecap: round; stroke-dasharray: 151; }
 
         /* Reveal animation */
         .hp-r {
           opacity: 0;
-          transform: translateY(24px);
-          transition: opacity 0.75s var(--hp-ease), transform 0.75s var(--hp-ease);
+          transform: translateY(20px);
+          transition: opacity 0.7s var(--hp-ease), transform 0.7s var(--hp-ease);
           transition-delay: var(--d, 0s);
         }
         .hp-r.in {
@@ -754,21 +710,21 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           transform: none;
         }
 
-        /* Floating pill navbar */
+        /* 3-Zone Top Navigation Bar */
         .hp-nav-pill {
           position: fixed;
           z-index: 70;
-          top: 14px;
+          top: 12px;
           left: 50%;
           transform: translateX(-50%);
-          width: min(1140px, 94vw);
+          width: min(1160px, 94vw);
           display: flex;
           align-items: center;
-          gap: 18px;
-          padding: 8px 12px 8px 16px;
+          gap: 16px;
+          padding: 7px 10px 7px 14px;
           border-radius: 99px;
           color: #fff;
-          background: rgba(16, 4, 8, 0.82);
+          background: rgba(14, 3, 7, 0.88);
           border: 1px solid rgba(255, 45, 85, 0.25);
           backdrop-filter: blur(16px);
           box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.75);
@@ -778,62 +734,69 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           align-items: center;
           gap: 10px;
           font-weight: 800;
-          font-size: 1.15rem;
+          font-size: 1.12rem;
           color: #fff;
           text-decoration: none;
           flex-shrink: 0;
+          white-space: nowrap;
         }
         .hp-nav-logo img {
-          width: 40px;
-          height: 40px;
+          width: 38px;
+          height: 38px;
           border-radius: 10px;
           background: #000;
           object-fit: contain;
           border: 1px solid rgba(255, 45, 85, 0.35);
+          padding: 2px;
         }
         .hp-nav-links {
           display: flex;
-          gap: 24px;
+          gap: 22px;
           margin: 0 auto;
-          font-size: 0.9rem;
+          font-size: 0.88rem;
           font-weight: 600;
           list-style: none;
+          padding: 0;
         }
         .hp-nav-links a {
           color: #dec8cd;
           transition: color 0.2s;
           text-decoration: none;
+          white-space: nowrap;
         }
         .hp-nav-links a:hover {
           color: #ff4d6d;
         }
         .hp-nav-right {
           display: flex;
-          gap: 8px;
+          gap: 6px;
           align-items: center;
           flex-shrink: 0;
         }
         .hp-nav-right .hp-btn {
-          padding: 10px 18px;
-          font-size: 0.86rem;
+          min-height: 38px;
+          padding: 8px 16px;
+          font-size: 0.85rem;
         }
         .hp-login-btn {
-          padding: 9px 14px;
+          min-height: 38px;
+          padding: 8px 14px;
           font-weight: 700;
-          font-size: 0.88rem;
+          font-size: 0.86rem;
           color: #fff2f4;
           background: transparent;
           border: none;
           cursor: pointer;
           transition: color 0.2s;
+          white-space: nowrap;
         }
         .hp-login-btn:hover {
           color: #ff4d6d;
         }
         .hp-mb {
           display: none;
-          width: 38px;
-          height: 38px;
+          width: 40px;
+          height: 40px;
           border-radius: 99px;
           align-items: center;
           justify-content: center;
@@ -850,7 +813,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           display: flex;
           flex-direction: column;
           justify-content: center;
-          padding: 118px 0 96px;
+          padding: 108px 0 88px;
           color: #fff;
           overflow: hidden;
           background: var(--hp-bg);
@@ -859,36 +822,32 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           position: absolute;
           border-radius: 50%;
           filter: blur(95px);
-          opacity: 0.45;
+          opacity: 0.42;
           pointer-events: none;
-          animation: hpDr 16s ease-in-out infinite alternate;
         }
-        .hp-aur i:nth-child(1) { width: 540px; height: 540px; background: #ff1e4b; left: -10%; top: -14%; opacity: 0.34; }
-        .hp-aur i:nth-child(2) { width: 480px; height: 480px; background: #8b0024; right: -8%; top: 8%; opacity: 0.48; animation-delay: -5s; }
-        .hp-aur i:nth-child(3) { width: 400px; height: 400px; background: #ffb834; opacity: 0.14; left: 36%; bottom: -22%; animation-delay: -9s; }
-        @keyframes hpDr {
-          to { transform: translate(55px, 35px) scale(1.12); }
-        }
+        .hp-aur i:nth-child(1) { width: 520px; height: 520px; background: #ff1e4b; left: -12%; top: -16%; opacity: 0.3; }
+        .hp-aur i:nth-child(2) { width: 460px; height: 460px; background: #8b0024; right: -8%; top: 8%; opacity: 0.45; }
+        .hp-aur i:nth-child(3) { width: 380px; height: 380px; background: #ffb834; opacity: 0.12; left: 36%; bottom: -22%; }
         .hp-gr {
           position: absolute;
           inset: 0;
           pointer-events: none;
-          background: linear-gradient(rgba(255, 45, 85, 0.06) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(255, 45, 85, 0.06) 1px, transparent 1px);
+          background: linear-gradient(rgba(255, 45, 85, 0.055) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255, 45, 85, 0.055) 1px, transparent 1px);
           background-size: 56px 56px;
-          -webkit-mask: radial-gradient(70% 70% at 50% 42%, #000, transparent);
-          mask: radial-gradient(70% 70% at 50% 42%, #000, transparent);
+          -webkit-mask: radial-gradient(72% 72% at 50% 42%, #000, transparent);
+          mask: radial-gradient(72% 72% at 50% 42%, #000, transparent);
         }
         .hp-hg {
           position: relative;
           display: grid;
-          grid-template-columns: 1.08fr 0.92fr;
-          gap: 32px;
+          grid-template-columns: 1.04fr 0.96fr;
+          gap: clamp(24px, 4vw, 44px);
           align-items: center;
         }
         .hp-hero h1 {
           color: #fff2f4;
-          font-size: clamp(2.55rem, 5.1vw, 4.45rem);
+          font-size: clamp(2.45rem, 5vw, 4.35rem);
           font-weight: 800;
           line-height: 1.05;
         }
@@ -901,13 +860,13 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           display: block;
           font-weight: inherit;
           transform: translateY(105%);
-          transition: transform 0.95s var(--hp-ease);
+          transition: transform 0.9s var(--hp-ease);
         }
         .go .hp-hero h1 b {
           transform: none;
         }
         .go .hp-hero h1 span + span b {
-          transition-delay: 0.14s;
+          transition-delay: 0.12s;
         }
         .hp-hero h1 span + span b {
           background: linear-gradient(90deg, #fff2f4 0%, #ff4d6d 55%, #ffb834 100%);
@@ -917,8 +876,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         }
         .hp-ia {
           opacity: 0;
-          transform: translateY(16px);
-          transition: opacity 0.85s var(--hp-ease), transform 0.85s var(--hp-ease);
+          transform: translateY(14px);
+          transition: opacity 0.8s var(--hp-ease), transform 0.8s var(--hp-ease);
           transition-delay: var(--d, 0s);
         }
         .go .hp-ia {
@@ -926,10 +885,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           transform: none;
         }
         .hp-lead {
-          max-width: 34em;
-          margin: 22px 0 30px;
-          font-size: 1.08rem;
-          color: rgba(255, 232, 236, 0.82);
+          max-width: 35em;
+          margin: 20px 0 28px;
+          font-size: 1.06rem;
+          color: rgba(255, 232, 236, 0.84);
           line-height: 1.65;
         }
         .hp-cb {
@@ -940,203 +899,15 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-ticks {
           display: flex;
           flex-wrap: wrap;
-          gap: 10px 22px;
-          margin-top: 26px;
+          gap: 10px 20px;
+          margin-top: 24px;
           font-weight: 600;
-          font-size: 0.9rem;
+          font-size: 0.88rem;
           color: #f3dce0;
         }
         .hp-ticks svg {
           color: #2bf29a;
           margin-right: 7px;
-        }
-
-        /* 3D Hero Payment Card Stage */
-        .hp-stage {
-          position: relative;
-          width: min(470px, 92vw);
-          aspect-ratio: 1;
-          margin: 0 auto;
-          perspective: 1200px;
-        }
-        .hp-tilt {
-          position: absolute;
-          inset: 0;
-          transform-style: preserve-3d;
-          transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-          transition: transform 0.25s ease-out;
-        }
-        .hp-pay-card {
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: min(275px, 62%);
-          padding: 18px;
-          border-radius: 26px;
-          background: linear-gradient(160deg, #1b060b 0%, #0e0205 100%);
-          color: #fff2f4;
-          border: 1px solid rgba(255, 45, 85, 0.35);
-          transform: translate(-50%, -50%) translateZ(50px);
-          box-shadow: 0 46px 90px -18px rgba(0, 0, 0, 0.88), 0 0 42px rgba(255, 30, 75, 0.22);
-          overflow: hidden;
-        }
-        .hp-ct {
-          display: flex;
-          justify-content: space-between;
-          font-size: 0.8rem;
-          font-weight: 700;
-          color: #d9bfc4;
-        }
-        .hp-live {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: #2bf29a;
-          font-size: 0.74rem;
-        }
-        .hp-live i, .hp-tk em i {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #2bf29a;
-          display: inline-block;
-          animation: hpPing 1.8s infinite;
-        }
-        @keyframes hpPing {
-          to { box-shadow: 0 0 0 10px rgba(43, 242, 154, 0); }
-        }
-        .hp-amt {
-          font-weight: 800;
-          font-size: 1.95rem;
-          margin-top: 8px;
-          line-height: 1.1;
-          color: #fff;
-          font-variant-numeric: tabular-nums;
-        }
-        .hp-oid {
-          font-size: 0.75rem;
-          color: #a3888e;
-          font-family: 'JetBrains Mono', monospace;
-          margin-top: 2px;
-        }
-        .hp-qr {
-          position: relative;
-          width: 68%;
-          margin: 12px auto;
-          padding: 8px;
-          background: #fff;
-          border-radius: 14px;
-          overflow: hidden;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-        }
-        .hp-qr svg {
-          width: 100%;
-          display: block;
-        }
-        .hp-scan {
-          position: absolute;
-          left: 0;
-          right: 0;
-          height: 3px;
-          background: linear-gradient(90deg, transparent, #ff1e4b, transparent);
-          box-shadow: 0 0 14px #ff1e4b;
-          animation: hpSc 2.4s ease-in-out infinite;
-        }
-        @keyframes hpSc {
-          0%, 100% { top: 6%; }
-          50% { top: 92%; }
-        }
-        .hp-apps-mini {
-          display: flex;
-          gap: 6px;
-          justify-content: center;
-          flex-wrap: wrap;
-        }
-        .hp-apps-mini b {
-          padding: 4px 9px;
-          border-radius: 99px;
-          background: rgba(255, 30, 75, 0.14);
-          border: 1px solid rgba(255, 45, 85, 0.28);
-          font-size: 0.68rem;
-          color: #ff9eb1;
-        }
-        .hp-ok {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(160deg, #16b874, #0a7d4d);
-          color: #fff;
-          display: grid;
-          place-content: center;
-          text-align: center;
-          gap: 4px;
-          clip-path: circle(0% at 50% 62%);
-          transition: clip-path 0.75s var(--hp-ease);
-        }
-        .paid .hp-ok {
-          clip-path: circle(150% at 50% 62%);
-        }
-        .hp-ok svg {
-          width: 58px;
-          margin: 0 auto 4px;
-        }
-        .hp-ok path {
-          stroke-dasharray: 40;
-          stroke-dashoffset: 40;
-          transition: stroke-dashoffset 0.55s ease 0.35s;
-        }
-        .paid .hp-ok path {
-          stroke-dashoffset: 0;
-        }
-        .hp-ok b {
-          font-weight: 800;
-          font-size: 1.18rem;
-        }
-        .hp-ok span {
-          font-size: 0.84rem;
-        }
-        .hp-pill {
-          position: absolute;
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          padding: 10px 15px;
-          border-radius: 16px;
-          font-weight: 700;
-          font-size: 0.82rem;
-          white-space: nowrap;
-          transform: translateZ(105px);
-          animation: hpBob 6s ease-in-out infinite;
-          box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
-        }
-        @keyframes hpBob {
-          50% { transform: translateZ(105px) translateY(-10px); }
-        }
-        .hp-p1 {
-          top: 9%;
-          left: -2%;
-          background: linear-gradient(135deg, #ff1e4b, #c8002c);
-          color: #fff;
-        }
-        .hp-p2 {
-          bottom: 10%;
-          right: -2%;
-          background: #1a060b;
-          color: #fff2f4;
-          border: 1px solid rgba(255, 45, 85, 0.4);
-          animation-delay: -2s;
-          font-variant-numeric: tabular-nums;
-        }
-        .hp-p2 b {
-          color: #2bf29a;
-        }
-        .hp-p3 {
-          bottom: 24%;
-          left: -5%;
-          background: rgba(255, 255, 255, 0.08);
-          border: 1px solid rgba(255, 45, 85, 0.3);
-          backdrop-filter: blur(10px);
-          color: #fff2f4;
-          animation-delay: -4s;
         }
 
         /* Ticker */
@@ -1149,17 +920,16 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           align-items: center;
           overflow: hidden;
           border-top: 1px solid rgba(255, 45, 85, 0.22);
-          background: rgba(12, 3, 6, 0.88);
-          backdrop-filter: blur(10px);
+          background: rgba(12, 3, 6, 0.94);
         }
         .hp-tk em {
           flex: none;
           display: flex;
           align-items: center;
-          gap: 9px;
-          padding: 13px 20px;
+          gap: 8px;
+          padding: 12px 18px;
           font-weight: 700;
-          font-size: 0.8rem;
+          font-size: 0.78rem;
           font-style: normal;
           background: #1b050b;
           border-right: 1px solid rgba(255, 45, 85, 0.2);
@@ -1169,11 +939,11 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         }
         .hp-tm {
           display: flex;
-          gap: 44px;
-          padding-left: 44px;
+          gap: 40px;
+          padding-left: 40px;
           width: max-content;
           white-space: nowrap;
-          font-size: 0.88rem;
+          font-size: 0.86rem;
           animation: hpMq 38s linear infinite;
         }
         .hp-tm b { color: #fff; }
@@ -1186,7 +956,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-two {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: clamp(28px, 5vw, 70px);
+          gap: clamp(28px, 5vw, 68px);
           align-items: center;
         }
 
@@ -1199,12 +969,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           grid-template-columns: repeat(3, 1fr);
           gap: clamp(10px, 3vw, 18px);
           padding: clamp(18px, 4.5vw, 28px);
-          border-radius: 34px;
+          border-radius: 32px;
           background: radial-gradient(120% 90% at 20% 0, #ff4d6d, #d8002f 55%, #4d0012);
-          box-shadow: 0 40px 80px -28px rgba(255, 30, 75, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+          box-shadow: 0 36px 76px -26px rgba(255, 30, 75, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
           opacity: 0;
-          transform: translateY(44px) scale(0.93);
-          transition: opacity 0.75s var(--hp-ease), transform 0.9s var(--hp-ease);
+          transform: translateY(36px) scale(0.94);
+          transition: opacity 0.7s var(--hp-ease), transform 0.85s var(--hp-ease);
         }
         .hp-fold.in {
           opacity: 1;
@@ -1217,36 +987,18 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           align-items: center;
           gap: 10px;
           padding: clamp(12px, 2.8vw, 18px) 6px 12px;
-          border-radius: 22px;
-          background: rgba(14, 2, 6, 0.45);
+          border-radius: 20px;
+          background: rgba(14, 2, 6, 0.5);
           border: 1px solid rgba(255, 255, 255, 0.22);
-          backdrop-filter: blur(10px);
           color: #fff;
           font-weight: 700;
           font-size: clamp(0.7rem, 2.4vw, 0.82rem);
           text-align: center;
-          transition: transform 0.45s var(--hp-ease), background 0.3s, box-shadow 0.4s;
+          transition: transform 0.4s var(--hp-ease), background 0.3s;
         }
         .hp-fold .hp-ic:hover {
-          background: rgba(14, 2, 6, 0.72);
-          transform: translateY(-6px);
-          box-shadow: 0 22px 32px -16px rgba(0, 0, 0, 0.75);
-        }
-        .hp-chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 22px;
-        }
-        .hp-chips i {
-          font-style: normal;
-          padding: 6px 13px;
-          border-radius: 99px;
-          background: rgba(255, 30, 75, 0.12);
-          border: 1px solid rgba(255, 45, 85, 0.25);
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: #ff9eb1;
+          background: rgba(14, 2, 6, 0.78);
+          transform: translateY(-5px);
         }
 
         /* Bento grid */
@@ -1254,59 +1006,58 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 16px;
-          margin-top: 46px;
+          margin-top: 42px;
         }
         .hp-bc {
           position: relative;
-          padding: 28px;
-          border-radius: 26px;
-          background: rgba(24, 6, 10, 0.78);
+          padding: 26px;
+          border-radius: 24px;
+          background: rgba(24, 6, 10, 0.82);
           border: 1px solid var(--hp-border);
           overflow: hidden;
-          min-height: 215px;
-          transition: transform 0.45s var(--hp-ease), box-shadow 0.45s, border-color 0.3s;
+          min-height: 205px;
+          transition: transform 0.4s var(--hp-ease), border-color 0.3s;
         }
         .hp-bc:before {
           content: "";
           position: absolute;
           inset: 0;
-          background: radial-gradient(260px circle at var(--x, 50%) var(--y, 0), rgba(255, 30, 75, 0.18), transparent 70%);
+          background: radial-gradient(260px circle at var(--x, 50%) var(--y, 0), rgba(255, 30, 75, 0.16), transparent 70%);
           opacity: 0;
           transition: opacity 0.35s;
         }
         .hp-bc:hover:before { opacity: 1; }
         .hp-bc:hover {
-          transform: translateY(-6px);
+          transform: translateY(-5px);
           border-color: var(--hp-border-strong);
-          box-shadow: 0 28px 50px -24px rgba(0, 0, 0, 0.85);
         }
         .hp-bc > * { position: relative; }
         .hp-bc.big {
           grid-column: span 2;
-          background: linear-gradient(135deg, rgba(168, 8, 42, 0.42), rgba(20, 4, 9, 0.94));
+          background: linear-gradient(135deg, rgba(168, 8, 42, 0.38), rgba(20, 4, 9, 0.94));
         }
         .hp-bi {
           display: grid;
           place-items: center;
-          width: 48px;
-          height: 48px;
-          border-radius: 15px;
+          width: 46px;
+          height: 46px;
+          border-radius: 14px;
           background: rgba(255, 30, 75, 0.16);
           border: 1px solid rgba(255, 45, 85, 0.35);
           color: #ff4d6d;
-          font-size: 1.1rem;
-          margin-bottom: 18px;
+          font-size: 1.05rem;
+          margin-bottom: 16px;
         }
         .hp-bc.big .hp-bi {
           background: linear-gradient(135deg, #ff1e4b, #c8002c);
           color: #fff;
           border: none;
         }
-        .hp-bc h3 { font-size: 1.32rem; margin-bottom: 8px; }
-        .hp-bc p { font-size: 0.95rem; max-width: 36ch; color: var(--hp-muted); }
+        .hp-bc h3 { font-size: 1.28rem; margin-bottom: 8px; }
+        .hp-bc p { font-size: 0.94rem; max-width: 38ch; color: var(--hp-muted); }
         .hp-bc pre {
-          margin-top: 16px;
-          padding: 14px 16px;
+          margin-top: 14px;
+          padding: 13px 15px;
           border-radius: 14px;
           background: #080103;
           border: 1px solid rgba(255, 45, 85, 0.22);
@@ -1316,16 +1067,46 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         }
         .hp-bc pre b { color: #ff4d6d; font-weight: 700; }
 
+        /* Range input custom crimson thumb */
+        .hp-range {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          height: 8px;
+          border-radius: 99px;
+          background: rgba(255, 45, 85, 0.22);
+          outline: none;
+        }
+        .hp-range::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          background: #ff1e4b;
+          border: 2px solid #fff;
+          cursor: pointer;
+          box-shadow: 0 0 14px rgba(255, 30, 75, 0.75);
+        }
+        .hp-range::-moz-range-thumb {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          background: #ff1e4b;
+          border: 2px solid #fff;
+          cursor: pointer;
+        }
+
         /* Product Rail */
         .hp-rail {
           overflow: hidden;
-          margin-top: 52px;
+          margin-top: 46px;
           -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
           mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
         }
         .hp-belt {
           display: flex;
-          gap: 22px;
+          gap: 20px;
           width: max-content;
           animation: hpMq 44s linear infinite;
         }
@@ -1333,37 +1114,37 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           animation-play-state: paused;
         }
         .hp-pl {
-          width: 220px;
-          padding: 20px 18px;
-          border-radius: 26px;
-          background: rgba(26, 6, 11, 0.85);
-          border: 1px solid rgba(255, 45, 85, 0.2);
+          width: 215px;
+          padding: 20px 16px;
+          border-radius: 24px;
+          background: rgba(26, 6, 11, 0.88);
+          border: 1px solid rgba(255, 45, 85, 0.22);
           text-align: center;
           cursor: pointer;
-          transition: transform 0.45s var(--hp-ease), background 0.3s, border-color 0.3s;
+          transition: transform 0.35s var(--hp-ease), background 0.25s, border-color 0.25s;
         }
         .hp-pl:hover {
-          transform: translateY(-8px);
-          background: rgba(42, 9, 17, 0.95);
+          transform: translateY(-6px);
+          background: rgba(42, 9, 17, 0.96);
           border-color: rgba(255, 77, 109, 0.48);
         }
         .hp-pm {
           position: relative;
           display: grid;
           place-items: center;
-          width: 128px;
-          height: 128px;
+          width: 112px;
+          height: 112px;
           margin: 0 auto 14px;
           border-radius: 50%;
           background: radial-gradient(circle, rgba(255, 255, 255, 0.08), transparent 70%);
-          border: 4px solid var(--c);
-          font-size: 2.35rem;
+          border: 3px solid var(--c);
+          font-size: 2.1rem;
           color: var(--c);
         }
         .hp-pl b {
           display: block;
           color: #fff2f4;
-          font-size: 0.98rem;
+          font-size: 0.96rem;
           font-weight: 700;
         }
         .hp-pl em {
@@ -1373,46 +1154,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           font-size: 0.92rem;
           margin-top: 4px;
           display: inline-block;
-        }
-
-        /* Sticky Deck */
-        .hp-dw { height: 340vh; padding: 0; }
-        .hp-sk {
-          position: sticky;
-          top: 0;
-          height: 100svh;
-          display: grid;
-          align-items: center;
-          overflow: hidden;
-        }
-        .hp-deck {
-          position: relative;
-          width: min(540px, 90vw);
-          aspect-ratio: 1.48;
-          margin: auto;
-          perspective: 1400px;
-        }
-        .hp-dc {
-          position: absolute;
-          inset: 0;
-          border-radius: 24px;
-          transform-origin: 50% 100%;
-          overflow: hidden;
-          background: linear-gradient(155deg, #24070e, #0d0205);
-          border: 1px solid rgba(255, 45, 85, 0.32);
-          box-shadow: 0 40px 80px -26px #000;
-          padding: 24px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          will-change: transform;
-        }
-        .hp-cap {
-          font-weight: 800;
-          font-size: 1.15rem;
-          color: #ff4d6d;
-          margin-top: 22px;
-          min-height: 1.6em;
+          font-variant-numeric: tabular-nums;
         }
 
         /* Steps */
@@ -1420,8 +1162,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           position: relative;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 30px;
-          margin-top: 62px;
+          gap: 28px;
+          margin-top: 54px;
         }
         .hp-tr {
           position: absolute;
@@ -1452,23 +1194,23 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           place-items: center;
           width: 44px;
           height: 44px;
-          margin: 0 auto 18px;
+          margin: 0 auto 16px;
           border-radius: 50%;
           font-weight: 800;
           font-size: 1rem;
           background: #140509;
           border: 2px solid rgba(255, 45, 85, 0.25);
           color: #a3888e;
-          transition: 0.45s var(--hp-ease);
+          transition: 0.4s var(--hp-ease);
         }
         .hp-step.on .n {
           background: linear-gradient(135deg, #ff1e4b, #c8002c);
           border-color: #ff4d6d;
           color: #fff;
-          transform: scale(1.12);
-          box-shadow: 0 0 22px rgba(255, 30, 75, 0.55);
+          transform: scale(1.1);
+          box-shadow: 0 0 20px rgba(255, 30, 75, 0.55);
         }
-        .hp-step h3 { font-size: 1.2rem; margin-bottom: 6px; }
+        .hp-step h3 { font-size: 1.15rem; margin-bottom: 6px; }
 
         /* Stats Band */
         .hp-st {
@@ -1482,12 +1224,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           position: relative;
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 30px;
+          gap: 28px;
         }
         .hp-sg b {
           display: block;
           font-weight: 800;
-          font-size: clamp(2.2rem, 5vw, 4rem);
+          font-size: clamp(2.1rem, 4.8vw, 3.8rem);
           letter-spacing: -0.04em;
           line-height: 1;
           font-variant-numeric: tabular-nums;
@@ -1517,8 +1259,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         /* Referral Card */
         .hp-rc {
           position: relative;
-          padding: 38px;
-          border-radius: 32px;
+          padding: 36px;
+          border-radius: 30px;
           background: linear-gradient(160deg, #21060d, #0a0204);
           border: 1px solid rgba(255, 45, 85, 0.26);
           color: #d4b8be;
@@ -1529,7 +1271,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           content: "";
           position: absolute;
           inset: -60%;
-          background: conic-gradient(from 0deg, transparent, rgba(255, 30, 75, 0.65), transparent 30%);
+          background: conic-gradient(from 0deg, transparent, rgba(255, 30, 75, 0.6), transparent 30%);
           animation: hpSpin 8s linear infinite;
           z-index: -2;
         }
@@ -1537,14 +1279,14 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           content: "";
           position: absolute;
           inset: 2px;
-          border-radius: 30px;
+          border-radius: 28px;
           background: linear-gradient(160deg, #1d050b, #0a0204);
           z-index: -1;
         }
         .hp-rn {
           display: block;
           font-weight: 800;
-          font-size: clamp(3.8rem, 9vw, 6.4rem);
+          font-size: clamp(3.6rem, 8.5vw, 6rem);
           line-height: 1;
           color: #ffb834;
           font-variant-numeric: tabular-nums;
@@ -1554,7 +1296,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           inset: 0;
           width: 100%;
           height: 100%;
-          opacity: 0.4;
+          opacity: 0.36;
           fill: rgba(255, 77, 109, 0.35);
           z-index: -1;
           pointer-events: none;
@@ -1567,12 +1309,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-ar {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 0 clamp(24px, 5vw, 70px);
-          margin-top: 44px;
+          gap: 0 clamp(24px, 5vw, 68px);
+          margin-top: 40px;
         }
         .hp-ar article {
           position: relative;
-          padding: 28px 0;
+          padding: 24px 0;
           border-top: 1px solid rgba(255, 45, 85, 0.18);
         }
         .hp-ar article:before {
@@ -1585,7 +1327,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           background: #ff1e4b;
           transform: scaleX(0);
           transform-origin: left;
-          transition: transform 0.55s var(--hp-ease);
+          transition: transform 0.5s var(--hp-ease);
         }
         .hp-ar article:hover:before {
           transform: scaleX(1);
@@ -1593,22 +1335,22 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-ar small {
           font-weight: 700;
           color: #ff4d6d;
-          font-size: 0.82rem;
+          font-size: 0.8rem;
         }
         .hp-ar h3 {
-          font-size: 1.28rem;
-          margin: 6px 0 10px;
+          font-size: 1.22rem;
+          margin: 6px 0 8px;
         }
         .hp-ar p {
-          font-size: 0.95rem;
+          font-size: 0.94rem;
           max-width: 62ch;
           color: var(--hp-muted);
           line-height: 1.65;
         }
         .hp-fq {
           columns: 2;
-          column-gap: clamp(24px, 5vw, 70px);
-          margin-top: 44px;
+          column-gap: clamp(24px, 5vw, 68px);
+          margin-top: 40px;
         }
         .hp-q {
           break-inside: avoid;
@@ -1619,10 +1361,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           width: 100%;
           justify-content: space-between;
           align-items: center;
-          gap: 20px;
-          padding: 20px 0;
+          gap: 18px;
+          padding: 18px 0;
           font-weight: 700;
-          font-size: 1.04rem;
+          font-size: 1.02rem;
           color: #fff2f4;
           background: none;
           border: none;
@@ -1639,7 +1381,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           background: rgba(255, 30, 75, 0.14);
           color: #ff4d6d;
           font-size: 0.78rem;
-          transition: transform 0.45s var(--hp-ease), background 0.3s, color 0.3s;
+          transition: transform 0.4s var(--hp-ease), background 0.25s, color 0.25s;
         }
         .hp-q.open .hp-qi {
           transform: rotate(45deg);
@@ -1649,7 +1391,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-q .hp-qa {
           display: grid;
           grid-template-rows: 0fr;
-          transition: grid-template-rows 0.45s var(--hp-ease);
+          transition: grid-template-rows 0.4s var(--hp-ease);
         }
         .hp-q.open .hp-qa {
           grid-template-rows: 1fr;
@@ -1657,27 +1399,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hp-q .hp-qa p {
           min-height: 0;
           overflow: hidden;
-          font-size: 0.95rem;
+          font-size: 0.94rem;
           color: var(--hp-muted);
           line-height: 1.65;
         }
         .hp-q.open .hp-qa p {
-          padding-bottom: 20px;
-        }
-        .hp-qs {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          justify-content: center;
-          padding: 46px 0 0;
-        }
-        .hp-qs span {
-          padding: 7px 14px;
-          border-radius: 99px;
-          border: 1px solid rgba(255, 45, 85, 0.22);
-          background: rgba(255, 30, 75, 0.06);
-          font-size: 0.8rem;
-          color: #cfaab2;
+          padding-bottom: 18px;
         }
 
         /* CTA Band */
@@ -1686,7 +1413,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           overflow: hidden;
           text-align: center;
           color: #fff;
-          padding: clamp(88px, 12vw, 150px) 0;
+          padding: clamp(82px, 11vw, 138px) 0;
           background: radial-gradient(60% 90% at 50% 0, #c8002c, #4f0315 52%, #0a0104);
         }
         .hp-cta h2 {
@@ -1696,8 +1423,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         }
         .hp-cta p {
           max-width: 36em;
-          margin: 0 auto 30px;
-          font-size: 1.08rem;
+          margin: 0 auto 28px;
+          font-size: 1.06rem;
           color: rgba(255, 242, 244, 0.86);
         }
         .hp-cta .hp-cb {
@@ -1714,12 +1441,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           background: #050001;
           border-top: 1px solid rgba(255, 45, 85, 0.2);
           color: #b89fa5;
-          padding: 68px 0 32px;
+          padding: 64px 0 32px;
         }
         .hp-fg {
           display: grid;
           grid-template-columns: 1.6fr 1fr 1fr 1fr;
-          gap: 38px;
+          gap: 36px;
         }
         .hp-footer h4 {
           font-size: 0.95rem;
@@ -1746,13 +1473,13 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 10px;
-          margin-top: 44px;
+          margin-top: 42px;
           padding-top: 22px;
           border-top: 1px solid rgba(255, 45, 85, 0.16);
           font-size: 0.86rem;
         }
 
-        @media (max-width: 900px) {
+        @media (max-width: 960px) {
           .hp-nav-links {
             position: absolute;
             top: calc(100% + 10px);
@@ -1768,7 +1495,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.85);
           }
           .hp-nav-links.open { display: flex; }
-          .hp-nav-links a { padding: 13px 16px; display: block; }
+          .hp-nav-links a { padding: 12px 16px; display: block; }
           .hp-mb { display: flex; }
           .hp-login-btn { display: none; }
           .hp-nav-right { margin-left: auto; }
@@ -1778,13 +1505,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           .hp-ar { grid-template-columns: 1fr; }
           .hp-fq { columns: 1; }
           .hp-sg, .hp-fg { grid-template-columns: 1fr 1fr; }
-          .hp-p3 { display: none; }
         }
         @media (max-width: 760px) {
-          .hp-steps { grid-template-columns: 1fr; gap: 32px; }
+          .hp-steps { grid-template-columns: 1fr; gap: 30px; }
           .hp-tr { top: 22px; bottom: 22px; left: 21px; right: auto; width: 3px; height: auto; }
           .hp-tr i { transform: scaleY(var(--p, 0)); transform-origin: top; }
-          .hp-step { text-align: left; padding-left: 68px; }
+          .hp-step { text-align: left; padding-left: 64px; }
           .hp-step .n { position: absolute; left: 0; top: 0; margin: 0; }
         }
       `}</style>
@@ -1812,8 +1538,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         <FontAwesomeIcon icon={faArrowUp} className="relative z-10 text-sm" />
       </button>
 
-      {/* Floating Pill Navigation */}
-      <nav className="hp-nav-pill">
+      {/* 3-Zone Floating Pill Navigation */}
+      <nav className="hp-nav-pill" aria-label="Main navigation">
         <a href="#home" className="hp-nav-logo">
           <img src={LOGO_SRC} alt="HamroPay logo" />
           <span>
@@ -1823,9 +1549,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
         <ul className={`hp-nav-links ${mobileMenuOpen ? 'open' : ''}`}>
           <li><a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a></li>
+          <li><a href="#dashboard" onClick={() => setMobileMenuOpen(false)}>Studio</a></li>
+          <li><a href="#calculator" onClick={() => setMobileMenuOpen(false)}>Calculator</a></li>
           <li><a href="#products" onClick={() => setMobileMenuOpen(false)}>Products</a></li>
-          <li><a href="#dashboard" onClick={() => setMobileMenuOpen(false)}>Dashboard</a></li>
-          <li><a href="#how" onClick={() => setMobileMenuOpen(false)}>How it works</a></li>
           <li><a href="#articles" onClick={() => setMobileMenuOpen(false)}>Developers</a></li>
           <li><a href="#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</a></li>
         </ul>
@@ -1858,14 +1584,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         </button>
       </nav>
 
-      {/* HERO SECTION */}
-      <header
-        id="home"
-        ref={heroRef}
-        className="hp-hero"
-        onPointerMove={handleHeroPointerMove}
-        onPointerLeave={handleHeroPointerLeave}
-      >
+      {/* HERO SECTION WITH INTERACTIVE 3D WEBGL CARD & ORBITAL NETWORK */}
+      <header id="home" className="hp-hero">
         <div className="hp-aur" aria-hidden="true">
           <i />
           <i />
@@ -1884,12 +1604,13 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               </span>
             </h1>
 
-            <p className="hp-lead hp-ia" style={{ '--d': '.28s' } as React.CSSProperties}>
+            <p className="hp-lead hp-ia" style={{ '--d': '.24s' } as React.CSSProperties}>
               HamroPay is India&apos;s fastest UPI payment gateway and digital store. Create a
-              payment link, open a storefront and settle instantly — free to start, no documents.
+              payment link, launch a storefront and settle in under 2 seconds — free to start, zero
+              paperwork.
             </p>
 
-            <div className="hp-cb hp-ia" style={{ '--d': '.42s' } as React.CSSProperties}>
+            <div className="hp-cb hp-ia" style={{ '--d': '.36s' } as React.CSSProperties}>
               <button
                 type="button"
                 className="hp-btn hp-btn-primary"
@@ -1898,13 +1619,13 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
                 <FontAwesomeIcon icon={faPaperPlane} />
                 <span>Start free</span>
               </button>
-              <a className="hp-btn hp-btn-glass" href="#features">
+              <a className="hp-btn hp-btn-glass" href="#dashboard">
                 <FontAwesomeIcon icon={faRocket} />
-                <span>Explore features</span>
+                <span>Try interactive studio</span>
               </a>
             </div>
 
-            <div className="hp-ticks hp-ia" style={{ '--d': '.55s' } as React.CSSProperties}>
+            <div className="hp-ticks hp-ia" style={{ '--d': '.48s' } as React.CSSProperties}>
               <span>
                 <FontAwesomeIcon icon={faCheck} />₹0 a month
               </span>
@@ -1920,91 +1641,22 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             </div>
           </div>
 
-          {/* 3D Interactive Stage */}
-          <div className="hp-stage">
-            <div ref={tiltRef} className="hp-tilt">
-              <div className={`hp-pay-card ${isPaid ? 'paid' : ''}`}>
-                <div className="hp-ct">
-                  <span>Payment request</span>
-                  <span className="hp-live">
-                    <i />
-                    Live
-                  </span>
-                </div>
-                <div className="hp-amt">
-                  ₹{currentOrder.amount.toLocaleString('en-IN')}.00
-                </div>
-                <div className="hp-oid">Order ID: {currentOrder.oid}</div>
-
-                <div className="hp-qr">
-                  <svg viewBox="0 0 25 25" shapeRendering="crispEdges" role="img" aria-label="UPI QR code">
-                    <rect width="25" height="25" fill="#fff" />
-                    <g fill="#0e0205">
-                      {qrRects.map((pt, i) => (
-                        <rect key={i} x={pt.x} y={pt.y} width="1" height="1" />
-                      ))}
-                      {[
-                        [0, 0],
-                        [18, 0],
-                        [0, 18],
-                      ].map(([fx, fy], idx) => (
-                        <path
-                          key={idx}
-                          fillRule="evenodd"
-                          d={`M${fx} ${fy}h7v7h-7zM${fx + 1} ${fy + 1}v5h5v-5zM${fx + 2} ${fy + 2}h3v3h-3z`}
-                        />
-                      ))}
-                    </g>
-                  </svg>
-                  <span className="hp-scan" />
-                </div>
-
-                <div className="hp-apps-mini">
-                  <b>GPay</b>
-                  <b>PhonePe</b>
-                  <b>Paytm</b>
-                  <b>BHIM</b>
-                </div>
-
-                <div className="hp-ok">
-                  <svg
-                    viewBox="0 0 64 64"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="32" cy="32" r="28" opacity=".35" />
-                    <path d="M19 33l9 9 17-19" />
-                  </svg>
-                  <b>Payment successful</b>
-                  <span>₹{currentOrder.amount.toLocaleString('en-IN')} received</span>
-                  <span>Settled in 2 sec</span>
-                </div>
-              </div>
-
-              <div className="hp-pill hp-p1">
-                <FontAwesomeIcon icon={faBolt} />
-                <span>Settled in 2 sec</span>
-              </div>
-              <div className="hp-pill hp-p2">
-                <span>Received today</span>
-                <b>₹{receivedToday.toLocaleString('en-IN')}</b>
-              </div>
-              <div className="hp-pill hp-p3">
-                <FontAwesomeIcon icon={faShieldHalved} className="text-[#ff4d6d]" />
-                <span>No documents needed</span>
-              </div>
-            </div>
+          {/* Interactive Three.js 3D Hero Stage */}
+          <div className="hp-ia" style={{ '--d': '.3s' } as React.CSSProperties}>
+            <Hero3DScene
+              orderAmount={currentOrder.amount}
+              orderId={currentOrder.oid}
+              receivedToday={receivedToday}
+              externalPaid={isPaid}
+            />
           </div>
         </div>
 
         {/* Live Payments Marquee Ticker */}
         <div className="hp-tk" aria-label="Live recent payments">
           <em>
-            <i />
-            Live payments
+            <span className="w-2 h-2 rounded-full bg-[#2bf29a]" />
+            Live settlements
           </em>
           <div className="hp-tm">
             {[...TICKER_ITEMS, ...TICKER_ITEMS].map(([name, amount], idx) => (
@@ -2021,7 +1673,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
       <section className="hp-s" id="apps">
         <div className="hp-w hp-two">
           <div>
-            <span className="hp-tag hp-r">
+            <span className="hp-kicker hp-r">
               <FontAwesomeIcon icon={faMobileScreen} />
               <span>UPI apps</span>
             </span>
@@ -2030,16 +1682,11 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             </h2>
             <p className="hp-sub hp-r">
               Your customer pays with the app already on their phone. Nothing to install, nothing to
-              set up on your side.
+              configure on your side.
             </p>
-            <div className="hp-chips hp-r">
-              <i>Google Pay</i>
-              <i>PhonePe</i>
-              <i>Paytm</i>
-              <i>BHIM</i>
-              <i>Amazon Pay</i>
-              <i>CRED</i>
-            </div>
+            <p className="mt-5 text-sm font-semibold text-[#ff9eb1] hp-r">
+              Google Pay · PhonePe · Paytm · BHIM · Amazon Pay · CRED
+            </p>
           </div>
 
           {/* 3x2 Crimson Glass UPI Apps Folder */}
@@ -2100,7 +1747,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
       {/* FEATURES BENTO GRID */}
       <section className="hp-s hp-s-alt" id="features">
         <div className="hp-w">
-          <span className="hp-tag hp-r">
+          <span className="hp-kicker hp-r">
             <FontAwesomeIcon icon={faBolt} />
             <span>Features</span>
           </span>
@@ -2118,15 +1765,15 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
                 Money lands directly in your UPI account in seconds. No T+1 or T+2 delays — full
                 control anytime.
               </p>
-              <div className="mt-5 inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-black/40 border border-[rgba(255,45,85,0.28)] text-xs font-bold text-[#fff2f4]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#2bf29a] shadow-[0_0_8px_#2bf29a]" />
+              <div className="mt-5 inline-flex items-center gap-2.5 text-xs font-bold text-[#2bf29a]">
+                <span className="w-2 h-2 rounded-full bg-[#2bf29a]" />
                 <span>T+0 Direct Settlement · 0% Wait</span>
               </div>
             </div>
 
             <div
               className="hp-bc hp-r"
-              style={{ '--d': '.08s' } as React.CSSProperties}
+              style={{ '--d': '.06s' } as React.CSSProperties}
               onPointerMove={handleBentoPointerMove}
             >
               <div className="hp-bi">
@@ -2146,7 +1793,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
             <div
               className="hp-bc big hp-r"
-              style={{ '--d': '.08s' } as React.CSSProperties}
+              style={{ '--d': '.06s' } as React.CSSProperties}
               onPointerMove={handleBentoPointerMove}
             >
               <div className="hp-bi">
@@ -2173,7 +1820,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
             <div
               className="hp-bc hp-r"
-              style={{ '--d': '.08s' } as React.CSSProperties}
+              style={{ '--d': '.06s' } as React.CSSProperties}
               onPointerMove={handleBentoPointerMove}
             >
               <div className="hp-bi">
@@ -2181,6 +1828,414 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               </div>
               <h3>Payment links</h3>
               <p>Share on WhatsApp, Instagram or your website and get paid in seconds.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* INTERACTIVE WORKSPACE & CHECKOUT STUDIO */}
+      <section className="hp-s" id="dashboard">
+        <div className="hp-w">
+          <div className="mb-10">
+            <span className="hp-kicker hp-r">
+              <FontAwesomeIcon icon={faChartLine} />
+              <span>Interactive studio</span>
+            </span>
+            <h2 className="hp-r">
+              Preview every surface <span className="hp-se">live</span>
+            </h2>
+            <p className="hp-sub hp-r">
+              Switch between checkout themes, digital product delivery, and developer API orders —
+              test a simulated UPI payment right here.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Left Tab Switcher */}
+            <div className="lg:col-span-5 flex flex-col gap-3">
+              {STUDIO_TABS.map((tab) => {
+                const isActive = studioTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setStudioTab(tab.id);
+                      setStudioSimPaid(false);
+                      setStudioUnlocked(false);
+                    }}
+                    className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                      isActive
+                        ? 'bg-[#19050a] border-[#ff1e4b] shadow-[0_14px_34px_-16px_rgba(255,30,75,0.65)]'
+                        : 'bg-[#0e0306] border-[rgba(255,45,85,0.18)] hover:border-[rgba(255,45,85,0.38)]'
+                    }`}
+                  >
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-base"
+                      style={{
+                        background: `${tab.accent}22`,
+                        color: tab.accent,
+                        border: `1px solid ${tab.accent}44`,
+                      }}
+                    >
+                      <FontAwesomeIcon icon={tab.icon} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-white text-sm sm:text-base">{tab.title}</span>
+                        <span className="text-[11px] font-bold text-[#c2a7ad]">{tab.badge}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#a98c93] mt-1 leading-relaxed">
+                        {tab.subtitle}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Interactive Live Device Preview */}
+            <div className="lg:col-span-7 rounded-3xl bg-[#110307] border border-[rgba(255,45,85,0.28)] p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+              {(studioTab === 'crimson' || studioTab === 'obsidian') && (
+                <div className="h-full flex flex-col justify-between gap-6">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm text-white"
+                        style={{
+                          background:
+                            studioTab === 'crimson'
+                              ? 'linear-gradient(135deg,#ff1e4b,#a80028)'
+                              : '#1e2028',
+                        }}
+                      >
+                        HP
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold text-white">HamroPay Merchant</div>
+                        <div className="text-xs text-[#a98c93]">Order HP-89420</div>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-xs font-bold ${
+                        studioSimPaid ? 'text-[#2bf29a]' : 'text-[#ffb834]'
+                      }`}
+                    >
+                      {studioSimPaid ? 'Settled · UTR Verified' : 'Awaiting UPI'}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`rounded-2xl p-6 border ${
+                      studioTab === 'crimson'
+                        ? 'bg-gradient-to-br from-[#2d0611] to-[#0f0206] border-[rgba(255,45,85,0.35)]'
+                        : 'bg-[#09090d] border-white/15'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[#c2a7ad]">Amount payable</div>
+                    <div className="text-3xl sm:text-4xl font-extrabold text-white mt-1 tabular-nums">
+                      ₹1,499.00
+                    </div>
+
+                    {studioSimPaid ? (
+                      <div className="mt-5 p-4 rounded-xl bg-[#09291b] border border-[#2bf29a]/40 flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#2bf29a] text-[#041b11] flex items-center justify-center shrink-0">
+                          <FontAwesomeIcon icon={faCheck} />
+                        </div>
+                        <div>
+                          <div className="text-sm font-extrabold text-white">
+                            Payment verified in 1.8s
+                          </div>
+                          <div className="text-xs text-[#a7f3d0] font-mono">
+                            UTR 432910948211 · T+0 Settled
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl bg-black/40 border border-white/10">
+                        <div>
+                          <div className="text-sm font-bold text-white">Instant UPI Checkout</div>
+                          <div className="text-xs text-[#a98c93] mt-0.5">
+                            Works with GPay, PhonePe, Paytm, BHIM &amp; CRED
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setStudioSimPaid(true)}
+                          className="hp-btn hp-btn-primary text-xs px-4 py-2 min-h-[40px]"
+                        >
+                          <FontAwesomeIcon icon={faBolt} />
+                          <span>Simulate UPI Pay</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-[#a98c93]">
+                    <span>
+                      Theme: {studioTab === 'crimson' ? 'Crimson Signature' : 'Obsidian Dark'}
+                    </span>
+                    {studioSimPaid && (
+                      <button
+                        type="button"
+                        onClick={() => setStudioSimPaid(false)}
+                        className="text-[#ff6b88] font-bold hover:underline cursor-pointer"
+                      >
+                        Reset demo
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {studioTab === 'store' && (
+                <div className="h-full flex flex-col justify-between gap-6">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div>
+                      <div className="text-sm font-bold text-white">hamropay.in/s/arjun-studio</div>
+                      <div className="text-xs text-[#a98c93]">Digital Storefront Preview</div>
+                    </div>
+                    <span className="text-xs font-bold text-[#2bf29a]">Auto Delivery On</span>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#18050b] border border-[rgba(255,45,85,0.28)] p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ff1e4b] to-[#7c0622] flex items-center justify-center text-white text-2xl shrink-0">
+                        <FontAwesomeIcon icon={faBook} />
+                      </div>
+                      <div>
+                        <div className="text-base font-extrabold text-white">
+                          Growth Playbook eBook
+                        </div>
+                        <div className="text-xs text-[#c2a7ad] mt-1">
+                          PDF · 120 pages · Instant private file link
+                        </div>
+                        <div className="text-lg font-extrabold text-[#2bf29a] mt-1 tabular-nums">
+                          ₹199.00
+                        </div>
+                      </div>
+                    </div>
+
+                    {studioUnlocked ? (
+                      <button
+                        type="button"
+                        onClick={() => setStudioUnlocked(false)}
+                        className="hp-btn bg-[#2bf29a] text-[#052014] text-xs px-4 py-2 min-h-[42px]"
+                      >
+                        <FontAwesomeIcon icon={faDownload} />
+                        <span>Download Unlocked</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setStudioUnlocked(true)}
+                        className="hp-btn hp-btn-primary text-xs px-4 py-2 min-h-[42px]"
+                      >
+                        <FontAwesomeIcon icon={faLock} />
+                        <span>Unlock Demo File</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="text-xs text-[#a98c93]">
+                    Customers receive the private download link immediately after UPI verification.
+                  </div>
+                </div>
+              )}
+
+              {studioTab === 'api' && (
+                <div className="h-full flex flex-col justify-between gap-5">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div>
+                      <div className="text-sm font-bold text-white">Hamro API · Order Endpoint</div>
+                      <div className="text-xs text-[#a98c93]">Node.js · PHP · HTML · Python</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyApi}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <FontAwesomeIcon icon={copiedApi ? faCheck : faCopy} />
+                      <span>{copiedApi ? 'Copied' : 'Copy cURL'}</span>
+                    </button>
+                  </div>
+
+                  <pre className="p-4 rounded-2xl bg-[#070103] border border-[rgba(255,45,85,0.24)] text-xs leading-relaxed text-[#ffd6de] font-mono overflow-x-auto">
+{`POST https://api.hamropay.in/v1/orders
+{
+  "amount": 1499,
+  "order_id": "HP-1042",
+  "customer_email": "buyer@example.com"
+}
+
+// 200 OK (18ms)
+{
+  "status": "created",
+  "payment_url": "https://hamropay.in/pay/HP-1042"
+}`}
+                  </pre>
+
+                  <div className="flex items-center justify-between text-xs text-[#a98c93]">
+                    <span>HMAC-SHA256 webhook verification built in</span>
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuth('signup')}
+                      className="text-[#ff4d6d] font-bold hover:underline cursor-pointer"
+                    >
+                      Get API Key →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* NEW INTERACTIVE SAVINGS & PAYOUT CALCULATOR */}
+      <section className="hp-s hp-s-alt" id="calculator">
+        <div className="hp-w">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <div>
+                <span className="hp-kicker hp-r">
+                  <FontAwesomeIcon icon={faCalculator} />
+                  <span>Savings calculator</span>
+                </span>
+                <h2 className="hp-r">
+                  Keep more of every <span className="hp-se">rupee</span>
+                </h2>
+                <p className="hp-sub hp-r">
+                  Estimate how much you save every month by switching from 2% MDR payment gateways
+                  to HamroPay&apos;s direct UPI architecture.
+                </p>
+              </div>
+
+              {/* Volume Slider */}
+              <div className="p-5 rounded-2xl bg-[#130408] border border-[rgba(255,45,85,0.22)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="hp-vol-range" className="text-sm font-bold text-white">
+                    Monthly UPI Volume
+                  </label>
+                  <span className="text-xl font-extrabold text-[#ff4d6d] tabular-nums">
+                    ₹{monthlyVolume.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <input
+                  id="hp-vol-range"
+                  type="range"
+                  min={10000}
+                  max={1000000}
+                  step={10000}
+                  value={monthlyVolume}
+                  onChange={(e) => setMonthlyVolume(Number(e.target.value))}
+                  className="hp-range"
+                />
+                <div className="flex justify-between text-[11px] font-semibold text-[#a3888e] tabular-nums">
+                  <span>₹10,000</span>
+                  <span>₹5,00,000</span>
+                  <span>₹10,00,000</span>
+                </div>
+              </div>
+
+              {/* Avg Ticket + Plan Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-[#130408] border border-[rgba(255,45,85,0.22)]">
+                  <div className="text-xs font-bold text-[#c2a7ad] mb-2.5">Average Order Value</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[199, 499, 999, 2499].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setAvgOrderVal(val)}
+                        className={`py-2 rounded-xl text-xs font-bold tabular-nums cursor-pointer transition-colors ${
+                          avgOrderVal === val
+                            ? 'bg-[#ff1e4b] text-white'
+                            : 'bg-white/5 text-[#d4b8be] hover:bg-white/10'
+                        }`}
+                      >
+                        ₹{val.toLocaleString('en-IN')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#130408] border border-[rgba(255,45,85,0.22)]">
+                  <div className="text-xs font-bold text-[#c2a7ad] mb-2.5">HamroPay Plan</div>
+                  <div className="flex flex-col gap-1.5">
+                    {PLAN_TIERS.map((tier) => (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => setSelectedPlan(tier.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold text-left flex items-center justify-between cursor-pointer transition-colors ${
+                          selectedPlan === tier.id
+                            ? 'bg-[#ff1e4b] text-white'
+                            : 'bg-white/5 text-[#d4b8be] hover:bg-white/10'
+                        }`}
+                      >
+                        <span>{tier.name}</span>
+                        <span className="tabular-nums">
+                          {tier.monthlyCost === 0 ? '₹0' : `₹${tier.monthlyCost}/mo`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Results Card */}
+            <div className="lg:col-span-6">
+              <div className="rounded-3xl bg-gradient-to-br from-[#23060e] to-[#0a0204] border border-[rgba(255,45,85,0.34)] p-7 sm:p-8 shadow-2xl space-y-6">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#ff8ca3]">
+                    Estimated Annual Savings
+                  </span>
+                  <span className="text-xs font-semibold text-[#c2a7ad]">vs 2% MDR gateways</span>
+                </div>
+
+                <div className="text-4xl sm:text-5xl font-extrabold text-[#2bf29a] tabular-nums tracking-tight">
+                  ₹{annualSavings.toLocaleString('en-IN')}
+                  <span className="text-base font-bold text-[#a7f3d0] ml-2">/ year</span>
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-white/10 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-[#c2a7ad]">Estimated monthly orders</span>
+                    <span className="font-bold text-white tabular-nums">
+                      ~{estTxCount.toLocaleString('en-IN')} txns
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#c2a7ad]">Typical 2% gateway fees</span>
+                    <span className="font-bold text-[#ff6b88] tabular-nums">
+                      ₹{legacyGatewayFee.toLocaleString('en-IN')}/mo
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#c2a7ad]">HamroPay ({activePlanObj.name})</span>
+                    <span className="font-bold text-[#2bf29a] tabular-nums">
+                      ₹{hamroMonthlyCost.toLocaleString('en-IN')}/mo
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-white/10">
+                    <span className="font-bold text-white">Net monthly savings</span>
+                    <span className="font-extrabold text-[#ffb834] tabular-nums">
+                      ₹{monthlySavings.toLocaleString('en-IN')}/mo
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="w-full hp-btn hp-btn-primary"
+                >
+                  <FontAwesomeIcon icon={faBolt} />
+                  <span>Start with {activePlanObj.name} Plan</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2235,15 +2290,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               <p className="mt-2 text-sm text-[#c2a7ad] leading-relaxed">{selectedProduct.desc}</p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {selectedProduct.chips.map((chip) => (
-                <span
-                  key={chip}
-                  className="px-3 py-1 rounded-full bg-[rgba(255,30,75,0.14)] border border-[rgba(255,45,85,0.25)] text-xs font-semibold text-[#ff9eb1]"
-                >
-                  {chip}
-                </span>
-              ))}
+            <div className="text-xs font-semibold text-[#ff9eb1] border-t border-white/10 pt-3">
+              {selectedProduct.meta}
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -2269,101 +2317,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         </div>
       )}
 
-      {/* STICKY DASHBOARD DECK */}
-      <section ref={deckWrapRef} className="hp-s hp-s-alt hp-dw" id="dashboard">
-        <div className="hp-sk">
-          <div className="hp-w hp-two">
-            <div>
-              <span className="hp-tag hp-r">
-                <FontAwesomeIcon icon={faChartLine} />
-                <span>Dashboard</span>
-              </span>
-              <h2 className="hp-r">
-                Your whole business in <span className="hp-se">one dashboard</span>
-              </h2>
-              <p className="hp-sub hp-r">
-                Scroll to flip through checkout themes, storefronts and the developer portal.
-              </p>
-              <div className="hp-cap">{DECK_CARDS[activeDeckIdx]?.title}</div>
-            </div>
-
-            <div className="hp-deck">
-              {DECK_CARDS.map((card, i) => {
-                const d = i - deckProgress;
-                let transform = '';
-                let opacity = 1;
-                if (d < 0) {
-                  const t = Math.min(1, -d);
-                  transform = `translate3d(0, ${t * 18}%, ${t * 120}px) rotateX(${-t * 78}deg)`;
-                  opacity = 1 - t;
-                } else {
-                  transform = `translate3d(0, ${-d * 7}%, ${-d * 90}px) scale(${1 - d * 0.03})`;
-                  opacity = Math.max(0, 1 - d * 0.22);
-                }
-
-                return (
-                  <div
-                    key={card.title}
-                    className="hp-dc"
-                    style={{
-                      transform,
-                      opacity,
-                      zIndex: 99 - i,
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-white text-xs font-bold">
-                        {card.title}
-                      </span>
-                      <span
-                        className="px-2.5 py-1 rounded-full text-[11px] font-bold"
-                        style={{
-                          background: `${card.accent}22`,
-                          color: card.accent,
-                          border: `1px solid ${card.accent}55`,
-                        }}
-                      >
-                        {card.badge}
-                      </span>
-                    </div>
-
-                    <div className="my-auto rounded-2xl bg-black/45 border border-white/10 p-5 flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-xs uppercase tracking-wider font-bold text-[#b89fa5]">
-                          {card.sub}
-                        </div>
-                        <div className="text-2xl sm:text-3xl font-extrabold text-white mt-1 tabular-nums">
-                          {card.metric}
-                        </div>
-                      </div>
-                      <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0"
-                        style={{
-                          background: `${card.accent}24`,
-                          color: card.accent,
-                          border: `1px solid ${card.accent}55`,
-                        }}
-                      >
-                        <FontAwesomeIcon icon={card.icon} />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-[#a3888e]">
-                      <span>HamroPay Workspace</span>
-                      <span className="text-[#2bf29a] font-semibold">● Synced Live</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* HOW IT WORKS */}
-      <section className="hp-s" id="how">
+      <section className="hp-s hp-s-alt" id="how">
         <div className="hp-w">
-          <span className="hp-tag hp-r">
+          <span className="hp-kicker hp-r">
             <FontAwesomeIcon icon={faRocket} />
             <span>How it works</span>
           </span>
@@ -2439,7 +2396,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               Every business you refer to HamroPay earns you 25% cashback. Share your referral link
               from the dashboard and watch your Hamro Credits grow.
             </p>
-            <div className="hp-cb hp-r" style={{ marginTop: '26px' }}>
+            <div className="hp-cb hp-r" style={{ marginTop: '24px' }}>
               <button
                 type="button"
                 className="hp-btn hp-btn-primary"
@@ -2486,10 +2443,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         </div>
       </section>
 
-      {/* FAQ + TAGS */}
+      {/* FAQ + CLEAN TEXT TOPICS */}
       <section className="hp-s" id="faq">
         <div className="hp-w">
-          <span className="hp-tag hp-r">
+          <span className="hp-kicker hp-r">
             <FontAwesomeIcon icon={faCircleQuestion} />
             <span>FAQ</span>
           </span>
@@ -2520,11 +2477,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             })}
           </div>
 
-          <div className="hp-qs" aria-label="Popular searches">
-            {POPULAR_TAGS.map((tag) => (
-              <span key={tag}>{tag}</span>
-            ))}
-          </div>
+          <p className="mt-10 text-center text-xs text-[#9c7e85] max-w-3xl mx-auto leading-relaxed">
+            {POPULAR_TOPICS.join(' · ')}
+          </p>
         </div>
       </section>
 
@@ -2586,8 +2541,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
               <h4>Product</h4>
               <ul>
                 <li><a href="#features">Features</a></li>
+                <li><a href="#dashboard">Interactive Studio</a></li>
+                <li><a href="#calculator">Calculator</a></li>
                 <li><a href="#products">Products</a></li>
-                <li><a href="#how">How it works</a></li>
               </ul>
             </div>
 
