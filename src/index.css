@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
 /* Hide scrollbars globally while preserving scroll functionality */
 *,
 *::before,
@@ -32,9 +38,30 @@ body,
 html, body {
   background-color: #070102;
   color: #fff2f4;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   margin: 0;
   padding: 0;
   min-height: 100%;
+}
+
+h1, h2, h3,
+.hp-user-name,
+.plan-page-title,
+.hero-title,
+.agentic-title {
+  font-family: var(--font-display);
+}
+
+.hp-page h1,
+.hp-page h2,
+.hp-page h3,
+.hp-storefront h1,
+.hp-storefront h2,
+.hp-storefront h3 {
+  font-family: inherit;
 }
 
 /* ============================================
@@ -186,6 +213,7 @@ html, body {
 }
 .hp-balance-pill .hp-balance-amount {
   letter-spacing: -0.1px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Nav Item */
@@ -853,7 +881,7 @@ html, body {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 2px;
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   outline: none;
   transition: all 0.22s ease;
 }
@@ -1018,7 +1046,7 @@ html, body {
   border-radius: 8px;
   background: rgba(8, 1, 4, 0.85);
   border: 1px solid rgba(255, 45, 85, 0.16);
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   color: #ffd6dc;
@@ -1038,7 +1066,7 @@ html, body {
   line-height: 1.55;
 }
 .step-desc code {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 2px 6px;
   border-radius: 5px;
@@ -1090,7 +1118,7 @@ html, body {
   line-height: 1.55;
 }
 .empty-sub code {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 2px 6px;
   border-radius: 5px;
@@ -1118,7 +1146,7 @@ html, body {
   margin-bottom: 16px;
 }
 .wh-desc code {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 2px 6px;
   border-radius: 5px;
@@ -1160,7 +1188,7 @@ html, body {
   font-weight: 600;
   outline: none;
   transition: all 0.22s ease;
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 .wh-input::placeholder {
   color: rgba(184, 159, 165, 0.5);
@@ -1233,7 +1261,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.6px;
@@ -1246,7 +1274,7 @@ html, body {
   font-weight: 900;
 }
 .payload-code {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   color: #e8d8dc;
   font-weight: 600;
@@ -1357,7 +1385,7 @@ html, body {
   margin-bottom: 18px;
 }
 .gateway-desc code {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 2px 6px;
   border-radius: 5px;
@@ -2109,6 +2137,7 @@ html, body {
 .hp-w-balance-badge b {
   color: #fff;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   margin-left: 3px;
 }
 
@@ -2458,7 +2487,7 @@ html, body {
 }
 
 .hp-w-input-field.mono {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 
 .hp-w-input-field.uppercase {
@@ -3837,7 +3866,7 @@ html, body {
 }
 
 .hp-ref-code-value {
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 26px;
   font-weight: 900;
   letter-spacing: 3px;
@@ -4399,8 +4428,9 @@ html, body {
 }
 
 .plan-name-title {
+  font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.3px;
   color: #fff;
   text-align: center;
@@ -4431,9 +4461,11 @@ html, body {
   gap: 2px;
 }
 .plan-price-box .amount {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
   font-size: 32px;
-  font-weight: 900;
-  letter-spacing: -1.4px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
   color: #fff;
   line-height: 1;
 }
@@ -4771,7 +4803,7 @@ html, body {
   text-transform: uppercase;
   outline: none;
   transition: all 0.22s ease;
-  font-family: 'SF Mono', 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-mono);
   caret-color: #ff4d6d;
 }
 
@@ -4780,7 +4812,7 @@ html, body {
   font-weight: 700;
   letter-spacing: 2.5px;
   text-transform: uppercase;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .code-input:hover {
@@ -4920,9 +4952,11 @@ html, body {
 }
 
 .bonus-amount {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
   font-size: 44px;
-  font-weight: 900;
-  letter-spacing: -1.6px;
+  font-weight: 800;
+  letter-spacing: -1.4px;
   line-height: 1;
   color: #fff;
   margin-bottom: 12px;

@@ -342,11 +342,11 @@ export default function StoreDesignTab({
         className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-white/[0.03] transition"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[rgba(255,30,75,0.12)] border border-[rgba(255,45,85,0.22)] grid place-items-center text-[#ff4d6d] shrink-0">
+          <div className="w-8 h-8 rounded-[10px] bg-[#ff1744]/15 border border-[rgba(255,23,68,0.25)] grid place-items-center text-[#ff4d6d] shrink-0">
             {icon}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-black text-white">{title}</div>
+            <div className="font-display text-xs font-bold text-white">{title}</div>
             <div className="text-[11px] text-[#9b7e85] truncate">{subtitle}</div>
           </div>
         </div>
@@ -364,24 +364,24 @@ export default function StoreDesignTab({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 animate-pulse">
         <div className="xl:col-span-6 space-y-3">
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 rounded-2xl bg-white/5" />
+            <div key={i} className="h-16 rounded-[14px] bg-white/5" />
           ))}
         </div>
-        <div className="xl:col-span-6 h-[560px] rounded-3xl bg-white/5" />
+        <div className="xl:col-span-6 h-[560px] rounded-[16px] bg-white/5" />
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="rounded-2xl bg-[rgba(18,4,8,0.85)] border border-rose-500/30 p-8 text-center space-y-3">
+      <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-8 text-center space-y-3">
         <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
-        <div className="text-sm font-black text-white">Could not load Design studio</div>
+        <div className="font-display text-sm font-bold text-white">Could not load Design studio</div>
         <p className="text-xs text-[#b89fa5]">{loadError}</p>
         <button
           type="button"
           onClick={loadCustomization}
-          className="px-4 py-2 rounded-xl bg-[#ff1e4b] text-white text-xs font-bold cursor-pointer"
+          className="px-4 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold cursor-pointer"
         >
           Retry
         </button>
@@ -392,11 +392,11 @@ export default function StoreDesignTab({
   return (
     <div className="space-y-4">
       {/* Top Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[rgba(20,5,10,0.85)] border border-[rgba(255,45,85,0.18)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4 text-[#ff4d6d] shrink-0" />
           <div>
-            <div className="text-xs font-black text-white">Storefront Designer</div>
+            <div className="font-display text-xs font-bold text-white">Storefront Designer</div>
             <p className="text-[11px] text-[#b89fa5]">
               Customize colors, layout, policies, and SEO with instant live preview
             </p>
@@ -406,7 +406,7 @@ export default function StoreDesignTab({
         <button
           type="button"
           onClick={() => setIsResetModalOpen(true)}
-          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-[#d4c2c7] hover:text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto whitespace-nowrap"
+          className="px-3.5 py-2 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-[#d4c2c7] hover:text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto whitespace-nowrap"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset design</span>
@@ -414,7 +414,7 @@ export default function StoreDesignTab({
       </div>
 
       {inlineError && (
-        <div className="p-3.5 rounded-2xl bg-rose-500/12 border border-rose-500/35 flex items-start gap-2.5 text-xs font-semibold text-rose-200">
+        <div className="p-3.5 rounded-[12px] bg-[#ff1744]/12 border border-[rgba(255,23,68,0.35)] flex items-start gap-2.5 text-xs font-semibold text-rose-200">
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <span>{inlineError}</span>
         </div>
@@ -425,7 +425,7 @@ export default function StoreDesignTab({
         {/* LEFT COLUMN: Controls + Sticky Save Bar */}
         <div className="xl:col-span-6 space-y-3">
           {/* 1. THEME */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'theme',
               'Theme & Colors',
@@ -658,7 +658,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 2. LAYOUT */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'layout',
               'Layout & Catalog Grid',
@@ -751,7 +751,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 3. HEADER & BANNER */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'header',
               'Header & Banner',
@@ -872,7 +872,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 4. PRODUCTS & VISIBILITY */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'products',
               'Products & Store Toggles',
@@ -942,7 +942,7 @@ export default function StoreDesignTab({
                           Hide &ldquo;Powered by HamroPay&rdquo;
                         </span>
                         {!canHideBranding && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-black inline-flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-[6px] bg-[#ffb020]/15 border border-[#ffb020]/30 text-amber-300 text-[10px] font-semibold inline-flex items-center gap-1">
                             <Lock className="w-2.5 h-2.5" />
                             ADVANCE+
                           </span>
@@ -964,7 +964,7 @@ export default function StoreDesignTab({
                       >
                         <div
                           className={`w-10 h-5.5 rounded-full p-0.5 transition-colors ${
-                            draft.hide_branding ? 'bg-emerald-500' : 'bg-white/15'
+                            draft.hide_branding ? 'bg-[#22c55e]' : 'bg-white/15'
                           }`}
                         >
                           <div
@@ -978,7 +978,7 @@ export default function StoreDesignTab({
                       <button
                         type="button"
                         onClick={() => onViewChange('pricing')}
-                        className="px-3 py-1.5 rounded-lg bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-[11px] font-black flex items-center gap-1 cursor-pointer shrink-0"
+                        className="px-3 py-1.5 rounded-[8px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0"
                       >
                         <span>Upgrade</span>
                         <ArrowUpRight className="w-3 h-3" />
@@ -987,12 +987,12 @@ export default function StoreDesignTab({
                   </div>
 
                   {brandingLockedError && (
-                    <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-[11px] text-amber-200">
+                    <div className="p-2.5 rounded-[8px] bg-[#ffb020]/10 border border-[#ffb020]/30 flex items-center justify-between gap-2 text-[11px] text-amber-200">
                       <span>{brandingLockedError}</span>
                       <button
                         type="button"
                         onClick={() => onViewChange('pricing')}
-                        className="font-black text-amber-300 underline cursor-pointer shrink-0"
+                        className="font-semibold text-amber-300 underline cursor-pointer shrink-0"
                       >
                         View Plans
                       </button>
@@ -1004,7 +1004,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 5. CONTACT & SOCIAL */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'social',
               'Contact & Social Links',
@@ -1098,7 +1098,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 6. POLICIES & FOOTER */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'policies',
               'Policies & Footer',
@@ -1177,7 +1177,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* 7. SEO */}
-          <section className="rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] overflow-hidden">
+          <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
               'seo',
               'SEO & Link Preview',
@@ -1237,7 +1237,7 @@ export default function StoreDesignTab({
                   <div className="text-xs font-bold text-[#60a5fa] truncate">
                     {draft.meta_title?.trim() || store.name}
                   </div>
-                  <div className="text-[11px] text-[#2bf29a] font-mono truncate">
+                  <div className="text-[11px] text-[#22c55e] font-mono truncate">
                     /store/{store.slug}
                   </div>
                   <div className="text-[11px] text-[#b89fa5] line-clamp-2">
@@ -1251,19 +1251,19 @@ export default function StoreDesignTab({
           </section>
 
           {/* Sticky Save Changes Bar */}
-          <div className="sticky bottom-3 z-20 p-3.5 rounded-2xl bg-[#160409]/95 backdrop-blur-md border border-[rgba(255,45,85,0.3)] shadow-2xl flex items-center justify-between gap-3">
+          <div className="sticky bottom-3 z-20 p-3.5 rounded-[14px] bg-[#110508]/95 backdrop-blur-md border border-[rgba(255,23,68,0.28)] shadow-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {isDirty ? (
                 <>
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                  <span className="text-xs font-bold text-white truncate">
+                  <span className="w-2 h-2 rounded-full bg-[#ffb020] shrink-0" />
+                  <span className="text-xs font-semibold text-white truncate">
                     {dirtyCount} unsaved change{dirtyCount === 1 ? '' : 's'}
                   </span>
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4 text-[#2bf29a] shrink-0" />
-                  <span className="text-xs font-semibold text-[#b89fa5] truncate">
+                  <Check className="w-4 h-4 text-[#22c55e] shrink-0" />
+                  <span className="text-xs font-medium text-[#b89fa5] truncate">
                     All changes saved
                   </span>
                 </>
@@ -1279,7 +1279,7 @@ export default function StoreDesignTab({
                     setDraft(saved);
                     setInlineError(null);
                   }}
-                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
                   <span>Discard</span>
@@ -1290,7 +1290,7 @@ export default function StoreDesignTab({
                 type="button"
                 disabled={!isDirty || isSaving}
                 onClick={handleSave}
-                className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-xs font-black text-white shadow-lg shadow-rose-600/30 hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white shadow-[0_6px_16px_rgba(255,23,68,0.28)] hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {isSaving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1305,12 +1305,12 @@ export default function StoreDesignTab({
 
         {/* RIGHT COLUMN: Sticky Live Preview */}
         <div className="xl:col-span-6 xl:sticky xl:top-6 space-y-3">
-          <div className="p-3.5 rounded-2xl bg-[rgba(20,5,10,0.88)] border border-[rgba(255,45,85,0.18)] flex items-center justify-between gap-2">
+          <div className="p-3.5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-black text-white flex items-center gap-2">
+              <div className="font-display text-xs font-bold text-white flex items-center gap-2">
                 <span>Live Store Preview</span>
                 {usingSampleProducts && (
-                  <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-[#d4c2c7]">
+                  <span className="px-2 py-0.5 rounded-[6px] bg-white/10 text-[10px] font-semibold text-[#d4c2c7]">
                     Sample items
                   </span>
                 )}
@@ -1320,13 +1320,13 @@ export default function StoreDesignTab({
               </div>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl bg-black/50 border border-white/10 gap-1">
+            <div className="inline-flex p-1 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.2)] gap-1">
               <button
                 type="button"
                 onClick={() => setPreviewDevice('mobile')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === 'mobile'
-                    ? 'bg-[#ff1e4b] text-white'
+                    ? 'bg-[#ff1744] text-white'
                     : 'text-[#9b7e85] hover:text-white'
                 }`}
               >
@@ -1336,9 +1336,9 @@ export default function StoreDesignTab({
               <button
                 type="button"
                 onClick={() => setPreviewDevice('desktop')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === 'desktop'
-                    ? 'bg-[#ff1e4b] text-white'
+                    ? 'bg-[#ff1744] text-white'
                     : 'text-[#9b7e85] hover:text-white'
                 }`}
               >
@@ -1398,10 +1398,10 @@ export default function StoreDesignTab({
           onClick={() => !isResetting && setIsResetModalOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-[#160409] border border-rose-500/35 p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-sm rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-6 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-black text-white">Reset store design?</h3>
+            <h3 className="font-display text-sm font-bold text-white">Reset store design?</h3>
             <p className="text-xs text-[#d4c2c7] leading-relaxed">
               This will restore all colors, layout, banners, social links, policies, and SEO fields back to their defaults.
             </p>
@@ -1410,7 +1410,7 @@ export default function StoreDesignTab({
                 type="button"
                 disabled={isResetting}
                 onClick={() => setIsResetModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white cursor-pointer"
               >
                 Cancel
               </button>
@@ -1418,7 +1418,7 @@ export default function StoreDesignTab({
                 type="button"
                 disabled={isResetting}
                 onClick={handleResetConfirm}
-                className="px-4 py-2 rounded-xl bg-[#ff1e4b] text-xs font-black text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isResetting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Reset Design</span>

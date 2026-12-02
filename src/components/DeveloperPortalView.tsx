@@ -558,7 +558,7 @@ export default function DeveloperPortalView({
                     }
                     onViewChange?.('api-docs');
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#b80028] text-white text-xs font-black tracking-wide flex items-center gap-1.5 shadow-[0_4px_14px_rgba(255,30,75,0.3)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer shrink-0"
+                  className="px-3.5 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(255,23,68,0.28)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer shrink-0"
                   title="Open API Integration Docs"
                 >
                   <span>API Integration Docs</span>
@@ -569,7 +569,7 @@ export default function DeveloperPortalView({
               <button
                 type="button"
                 onClick={goToPlans}
-                className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                className="px-3.5 py-2 rounded-[10px] bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0"
                 title={`API Docs require ${reqDocsPlan}`}
               >
                 <Lock className="w-3.5 h-3.5 text-amber-400" />
@@ -595,7 +595,7 @@ export default function DeveloperPortalView({
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-black text-white">
+                <div className="font-display text-xs font-bold text-[#f5eef0]">
                   Developer API &amp; Orders Locked on {activePlan?.name || 'FREE'}
                 </div>
                 <p className="text-[11.5px] text-[#e5b8c4] mt-0.5">
@@ -606,7 +606,7 @@ export default function DeveloperPortalView({
             <button
               type="button"
               onClick={goToPlans}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/30 hover:brightness-110 cursor-pointer shrink-0"
+              className="px-4 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25 hover:brightness-110 cursor-pointer shrink-0"
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
               <span>Upgrade to {reqApiPlan}</span>
@@ -692,8 +692,8 @@ export default function DeveloperPortalView({
           ) : !isGenerated || !realKey ? (
             <div className="p-5 rounded-2xl bg-black/45 border border-[rgba(255,45,85,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="text-sm font-extrabold text-white">No Developer API key generated yet</div>
-                <p className="text-xs text-[#b89fa5]">
+                <div className="font-display text-sm font-bold text-[#f5eef0]">No Developer API key generated yet</div>
+                <p className="text-xs text-[#a08b92]">
                   Generate your secret key to authenticate Developer API calls.
                 </p>
               </div>
@@ -701,7 +701,7 @@ export default function DeveloperPortalView({
                 type="button"
                 onClick={handleGenerate}
                 disabled={regenerating || !apiOrdersEnabled}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 hover:brightness-110 active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-rose-600/25 hover:brightness-110 active:scale-95 transition cursor-pointer shrink-0 disabled:opacity-50"
               >
                 {regenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
                 <span>{regenerating ? 'Generating...' : 'Generate my API key'}</span>
@@ -790,13 +790,13 @@ export default function DeveloperPortalView({
                 <button
                   type="button"
                   onClick={goToPlans}
-                  className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 cursor-pointer"
                 >
                   <Lock className="w-3 h-3" />
                   <span>Upgrade to {reqApiPlan}</span>
                 </button>
               )}
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
                 gatewayMode === 'live'
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                   : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
@@ -935,7 +935,7 @@ export default function DeveloperPortalView({
                 <button
                   type="button"
                   onClick={goToPlans}
-                  className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 cursor-pointer"
                 >
                   <Lock className="w-3 h-3" />
                   <span>Upgrade to {reqWebhookPlan}</span>
@@ -963,7 +963,7 @@ export default function DeveloperPortalView({
               <button
                 type="button"
                 onClick={goToPlans}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="px-3.5 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span>Upgrade to {reqWebhookPlan}</span>
@@ -1133,30 +1133,30 @@ export default function DeveloperPortalView({
           onClick={() => setConfirmRegenOpen(false)}
         >
           <div
-            className="relative w-full max-w-[420px] rounded-[22px] bg-gradient-to-br from-[rgba(26,6,12,0.98)] to-[rgba(12,2,6,0.99)] border border-rose-500/35 p-6 space-y-4 shadow-[0_40px_90px_rgba(0,0,0,0.85)] text-white"
+            className="relative w-full max-w-[420px] rounded-[16px] bg-[#110508] border border-rose-500/35 p-6 space-y-4 shadow-[0_32px_80px_rgba(0,0,0,0.85)] text-[#f5eef0]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/35 grid place-items-center text-rose-400 shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <h3 className="text-sm font-black text-white">Regenerate API Key?</h3>
+              <h3 className="font-display text-sm font-bold text-[#f5eef0]">Regenerate API Key?</h3>
             </div>
-            <p className="text-xs text-[#d8c5ca] leading-relaxed">
+            <p className="text-xs text-[#a08b92] leading-relaxed">
               Your old key stops working immediately. Update all your websites and servers that use it.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmRegenOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#f5eef0] transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmRegenerate}
-                className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black shadow-md shadow-rose-600/30 hover:brightness-110 transition cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-md shadow-rose-600/25 hover:brightness-110 transition cursor-pointer"
               >
                 Regenerate
               </button>
@@ -1172,18 +1172,18 @@ export default function DeveloperPortalView({
           onClick={() => setConfirmModeSwitch(null)}
         >
           <div
-            className="relative w-full max-w-[420px] rounded-[22px] bg-gradient-to-br from-[rgba(26,6,12,0.98)] to-[rgba(12,2,6,0.99)] border border-amber-500/35 p-6 space-y-4 shadow-[0_40px_90px_rgba(0,0,0,0.85)] text-white"
+            className="relative w-full max-w-[420px] rounded-[16px] bg-[#110508] border border-amber-500/35 p-6 space-y-4 shadow-[0_32px_80px_rgba(0,0,0,0.85)] text-[#f5eef0]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 grid place-items-center text-amber-400 shrink-0">
                 <Radio className="w-5 h-5" />
               </div>
-              <h3 className="text-sm font-black text-white">
+              <h3 className="font-display text-sm font-bold text-[#f5eef0]">
                 Switch to {confirmModeSwitch.toUpperCase()} mode?
               </h3>
             </div>
-            <p className="text-xs text-[#d8c5ca] leading-relaxed">
+            <p className="text-xs text-[#a08b92] leading-relaxed">
               {confirmModeSwitch === 'live'
                 ? `Customers will make real UPI payments directly into your ${activeAccountLabel}.`
                 : 'Real payments will stop for API orders. Customers will see a test simulator instead.'}
@@ -1192,14 +1192,14 @@ export default function DeveloperPortalView({
               <button
                 type="button"
                 onClick={() => setConfirmModeSwitch(null)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#f5eef0] transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmModeSwitch}
-                className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] text-white text-xs font-black shadow-md shadow-rose-600/30 hover:brightness-110 transition cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-md shadow-rose-600/25 hover:brightness-110 transition cursor-pointer"
               >
                 Switch to {confirmModeSwitch.toUpperCase()}
               </button>

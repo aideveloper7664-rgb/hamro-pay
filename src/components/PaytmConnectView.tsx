@@ -236,24 +236,24 @@ export default function PaytmConnectView({
     : 'another provider';
 
   return (
-    <div className="min-h-screen bg-[#070102] text-[#fff2f4] font-sans antialiased selection:bg-rose-500 selection:text-white">
+    <div className="min-h-screen bg-[#050003] text-[#f5eef0] font-sans antialiased selection:bg-rose-500 selection:text-white">
       <main className="max-w-[1300px] mx-auto px-4 sm:px-6 py-6 pb-20">
         {/* PAGE HEADER */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3.5">
-            <div className="w-[46px] h-[46px] rounded-[13px] bg-white border border-sky-400/50 flex items-center justify-center shrink-0 shadow-[0_0_22px_rgba(0,186,242,0.35)]">
+            <div className="w-[46px] h-[46px] rounded-[13px] bg-white border border-sky-400/50 flex items-center justify-center shrink-0 shadow-[0_0_22px_rgba(0,186,242,0.3)]">
               <PaytmIcon className="w-[24px] h-[24px]" />
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#fff2f4]">
+                <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#f5eef0]">
                   Paytm Connect
                 </h1>
-                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 tracking-wider">
+                <span className="text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 tracking-wider">
                   Business MID API
                 </span>
               </div>
-              <p className="text-xs text-[#b89fa5] leading-relaxed mt-0.5">
+              <p className="text-xs text-[#a08b92] leading-relaxed mt-0.5">
                 Connect your Paytm Business MID and Merchant Key for instant UPI payment routing and status verification.
               </p>
             </div>
@@ -312,18 +312,18 @@ export default function PaytmConnectView({
         {/* MAIN GRID */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5 items-start">
           {/* LEFT PANEL: CONNECTED ACCOUNTS */}
-          <div className="p-4 sm:p-6 rounded-[18px] bg-gradient-to-b from-[rgba(24,6,10,0.82)] to-[rgba(12,2,6,0.95)] border border-[rgba(255,45,85,0.18)] transition-colors hover:border-[rgba(255,60,95,0.45)] space-y-5">
+          <div className="p-4 sm:p-6 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] transition-colors hover:border-[rgba(255,23,68,0.45)] space-y-5">
             <div>
-              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[rgba(255,45,85,0.12)] mb-4">
+              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[rgba(255,23,68,0.12)] mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-[14.5px] font-extrabold tracking-tight text-[#fff2f4]">
+                  <span className="font-display text-[14.5px] font-bold tracking-tight text-[#f5eef0]">
                     Connected Paytm (MID) Accounts
                   </span>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#ff1e4b]/15 text-[#ff8ca3] border border-[#ff1e4b]/30">
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#ff1744]/15 text-[#ff8ca3] border border-[#ff1744]/30">
                     {midAccounts.length}
                   </span>
                 </div>
-                <span className="text-[11.5px] font-extrabold px-3 py-1 rounded-full bg-[rgba(255,30,75,0.08)] border border-[rgba(255,45,85,0.28)] text-[#b89fa5] tracking-wide">
+                <span className="text-[11.5px] font-semibold px-3 py-1 rounded-full bg-[rgba(255,23,68,0.08)] border border-[rgba(255,23,68,0.25)] text-[#a08b92] tracking-wide">
                   {maxAccounts === null ? 'Unlimited accounts' : `${midAccounts.length} of ${maxAccounts} account${maxAccounts === 1 ? '' : 's'}`}
                 </span>
               </div>
@@ -377,10 +377,10 @@ export default function PaytmConnectView({
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-extrabold text-[#fff2f4] font-mono truncate">
+                                <span className="text-sm font-semibold text-[#f5eef0] font-mono truncate">
                                   {upi}
                                 </span>
-                                <span className="text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full border bg-sky-500/15 text-sky-300 border-sky-500/30">
+                                <span className="text-[9.5px] font-semibold uppercase px-2 py-0.5 rounded-full border bg-sky-500/15 text-sky-300 border-sky-500/30">
                                   MID API
                                 </span>
                               </div>
@@ -498,35 +498,35 @@ export default function PaytmConnectView({
 
           {/* RIGHT SIDE INSTRUCTIONS */}
           <div className="space-y-4">
-            <div className="p-5 sm:p-6 rounded-[18px] bg-gradient-to-b from-[rgba(24,6,10,0.82)] to-[rgba(12,2,6,0.95)] border border-[rgba(255,45,85,0.18)]">
+            <div className="p-5 sm:p-6 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
               <div className="flex items-center gap-2.5 pb-3.5 border-b border-sky-500/20 mb-4">
                 <div className="w-[30px] h-[30px] rounded-[9px] bg-sky-500/15 border border-sky-500/35 text-sky-400 flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-[16px] h-[16px] stroke-[2.2]" />
                 </div>
-                <div className="text-[14.5px] font-black text-sky-400 tracking-tight">
+                <div className="font-display text-[14.5px] font-bold text-sky-400 tracking-tight">
                   Paytm MID Guide
                 </div>
               </div>
 
-              <div className="space-y-3.5 text-xs text-[#b89fa5]">
+              <div className="space-y-3.5 text-xs text-[#a08b92]">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">1</span>
+                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
                   <span>
                     Enter your <strong className="text-white">Paytm UPI ID</strong> and registered 10-digit Indian mobile number.
                   </span>
                 </div>
 
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">2</span>
+                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
                   <span>
                     Find MID and Merchant Key in <strong className="text-white">Paytm Business dashboard → Developer Settings → API Keys</strong>. The key is stored encrypted and only used to check payment status.
                   </span>
                 </div>
 
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">3</span>
+                  <span className="w-5 h-5 rounded-full bg-sky-500/15 text-sky-300 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
                   <span>
-                    Click <strong className="text-[#2bf29a]">Set active</strong> to route customer checkouts directly to your Paytm MID account.
+                    Click <strong className="text-[#22c55e]">Set active</strong> to route customer checkouts directly to your Paytm MID account.
                   </span>
                 </div>
               </div>

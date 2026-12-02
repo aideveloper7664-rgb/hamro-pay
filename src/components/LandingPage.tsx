@@ -46,7 +46,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     pathEl.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(pathEl);
 
-    const textStyleStr = 'font-size:42px;font-weight:800;letter-spacing:5px;word-spacing:8px;font-family:Inter,system-ui,-apple-system,sans-serif;';
+    const textStyleStr = "font-size:42px;font-weight:800;letter-spacing:5px;word-spacing:8px;font-family:'Outfit','Plus Jakarta Sans',system-ui,sans-serif;";
     const measureEl = document.createElementNS(SVG_NS, 'text');
     measureEl.setAttribute('class', 'text-loop-measure');
     measureEl.setAttribute('aria-hidden', 'true');
@@ -121,6 +121,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
     layout();
     const timer = setTimeout(layout, 150);
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(layout).catch(() => {});
+    }
     window.addEventListener('resize', layout);
 
     return () => {
@@ -277,9 +280,27 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
           color: var(--text);
           min-height: 100vh;
-          font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+          -webkit-font-smoothing: antialiased;
           position: relative;
           overflow-x: hidden;
+        }
+        .hamropay-landing-wrapper h1,
+        .hamropay-landing-wrapper h2,
+        .hamropay-landing-wrapper h3,
+        .hamropay-landing-wrapper .brand-text strong,
+        .hamropay-landing-wrapper .balance,
+        .hamropay-landing-wrapper .stat-value,
+        .hamropay-landing-wrapper .stat-pre,
+        .hamropay-landing-wrapper .stat-post,
+        .hamropay-landing-wrapper .pill-link {
+          font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        .hamropay-landing-wrapper .balance,
+        .hamropay-landing-wrapper .stat-value,
+        .hamropay-landing-wrapper .tx,
+        .hamropay-landing-wrapper .success-card {
+          font-variant-numeric: tabular-nums;
         }
 
         .container { width: min(1200px, 92%); margin: auto; }
@@ -407,11 +428,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
         .hero h1 {
           font-size: clamp(38px, 5.2vw, 68px);
-          line-height: 1.15;
+          line-height: 1.12;
           letter-spacing: -1.5px;
-          font-weight: 900;
+          font-weight: 800;
           margin-bottom: 20px;
           color: #fff;
+          text-wrap: balance;
         }
         .hero h1 .grad {
           background: linear-gradient(90deg, #ff2e59 0%, #ff7350 50%, #ffa463 100%);
@@ -432,7 +454,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .actions { display: flex; gap: 15px; flex-wrap: wrap; }
         .btn {
           display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-          padding: 15px 26px; border-radius: 14px; font-weight: 800; font-size: 14px;
+          padding: 15px 26px; border-radius: 14px; font-weight: 700; font-size: 14px;
+          line-height: 1.2; white-space: nowrap;
           transition: all .25s ease; cursor: pointer; border: none; text-decoration: none;
         }
         .btn.primary {
@@ -573,8 +596,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         /* Sections Headings */
         section { padding: 80px 0; }
         .section-head { text-align: center; max-width: 700px; margin: 0 auto 45px; }
-        .kicker { color: var(--red-primary); font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; font-weight: 900; }
-        .section-head h2 { font-size: clamp(30px,4vw,44px); margin-top: 12px; letter-spacing: -1px; line-height: 1.2; color: #fff; }
+        .kicker { color: var(--red-primary); font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; font-weight: 800; }
+        .section-head h2 { font-size: clamp(30px,4vw,44px); font-weight: 800; margin-top: 12px; letter-spacing: -1px; line-height: 1.2; color: #fff; text-wrap: balance; }
         .section-head p { color: var(--muted); line-height: 1.7; margin-top: 14px; font-size: 15px; }
 
         /* Feature Cards */
@@ -956,21 +979,21 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
           {/* Mobile dropdown drawer */}
           {mobileMenuOpen && (
-            <div className="md:hidden py-4 border-t border-rose-900/30 bg-slate-950/95 px-2 flex flex-col gap-3 text-sm">
-              <a href="#home" onClick={() => setMobileMenuOpen(false)} className="py-1 text-slate-200">Home</a>
-              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-1 text-slate-200">Features</a>
-              <a href="#stats" onClick={() => setMobileMenuOpen(false)} className="py-1 text-slate-200">Pricing</a>
-              <a href="#developers" onClick={() => setMobileMenuOpen(false)} className="py-1 text-slate-200">Developers</a>
+            <div className="md:hidden py-4 border-t border-[rgba(255,45,85,0.2)] bg-[#0d0205]/95 backdrop-blur-xl px-2 flex flex-col gap-3 text-sm">
+              <a href="#home" onClick={() => setMobileMenuOpen(false)} className="py-1.5 px-2 rounded-lg text-[#f3e5e8] hover:bg-white/5 font-semibold">Home</a>
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-1.5 px-2 rounded-lg text-[#f3e5e8] hover:bg-white/5 font-semibold">Features</a>
+              <a href="#stats" onClick={() => setMobileMenuOpen(false)} className="py-1.5 px-2 rounded-lg text-[#f3e5e8] hover:bg-white/5 font-semibold">Pricing</a>
+              <a href="#developers" onClick={() => setMobileMenuOpen(false)} className="py-1.5 px-2 rounded-lg text-[#f3e5e8] hover:bg-white/5 font-semibold">Developers</a>
               <div className="pt-2 flex gap-2">
                 <button
                   onClick={() => { setMobileMenuOpen(false); onOpenAuth('login'); }}
-                  className="flex-1 py-2 text-center text-xs font-bold rounded-lg border border-rose-500/40 text-white"
+                  className="flex-1 py-2.5 text-center text-xs font-bold rounded-xl border border-rose-500/40 bg-white/5 text-white cursor-pointer"
                 >
                   Sign In
                 </button>
                 <button
                   onClick={() => { setMobileMenuOpen(false); onOpenAuth('signup'); }}
-                  className="flex-1 py-2 text-center text-xs font-bold rounded-lg bg-rose-600 text-white"
+                  className="flex-1 py-2.5 text-center text-xs font-bold rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white cursor-pointer"
                 >
                   Register
                 </button>

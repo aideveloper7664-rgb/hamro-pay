@@ -71,15 +71,19 @@ export default function Header({
         >
           <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
         </button>
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff1e4b] to-[#d8002f] flex items-center justify-center shadow-[0_0_12px_rgba(255,30,75,0.4)]">
-            <Zap className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <span className="text-sm font-black text-[#fff2f4] tracking-tight">HamroPay</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src="/logo-icon.png"
+            alt="HamroPay"
+            className="w-7 h-7 rounded-lg object-contain bg-white/[0.04] p-0.5 border border-[rgba(255,45,85,0.3)] shadow-[0_0_12px_rgba(255,30,75,0.3)] shrink-0"
+          />
+          <span className="font-display text-sm font-extrabold text-[#fff2f4] tracking-tight whitespace-nowrap">
+            Hamro<span className="text-[#ff4d6d]">Pay</span>
+          </span>
           {pageTitle && (
             <>
               <span className="text-xs text-[#83686e] font-semibold">/</span>
-              <span className="text-xs sm:text-sm font-extrabold text-white truncate max-w-[150px] sm:max-w-none">
+              <span className="text-xs sm:text-sm font-bold text-white truncate max-w-[150px] sm:max-w-none">
                 {pageTitle}
               </span>
             </>
@@ -88,16 +92,17 @@ export default function Header({
       </div>
 
       {/* Right-aligned Stats and Quick controls */}
-      <div className="flex items-center gap-2 md:gap-3">
+      <div className="flex items-center gap-2 md:gap-3 shrink-0">
         {/* Mobile quick-credits pill */}
-        <div 
+        <button
+          type="button"
           onClick={() => onViewChange('wallet')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-black/40 border border-[rgba(255,45,85,0.2)] hover:border-[rgba(255,45,85,0.4)] rounded-xl text-[11px] font-extrabold text-[#fff2f4] cursor-pointer transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-black/45 border border-[rgba(255,45,85,0.22)] hover:border-[rgba(255,45,85,0.45)] hover:bg-[rgba(255,30,75,0.08)] rounded-xl text-[11px] font-extrabold text-[#fff2f4] tabular-nums whitespace-nowrap cursor-pointer transition active:scale-95"
           title="Hamro Credits"
         >
           <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0 fill-amber-400" />
           <span>₹ {displayCredits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-        </div>
+        </button>
 
         {/* Notifications Icon (Clickable to change view) */}
         <button

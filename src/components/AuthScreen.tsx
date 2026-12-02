@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Wallet,
   ArrowLeft,
   Loader2,
   Zap,
@@ -453,11 +452,13 @@ export default function AuthScreen({
 
         {/* Brand Header */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-600 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-950/50">
-            <Wallet className="w-5 h-5 stroke-[2.5]" />
-          </div>
+          <img
+            src="/logo-icon.png"
+            alt="HamroPay"
+            className="w-10 h-10 rounded-xl object-contain bg-white/[0.04] p-0.5 border border-rose-500/30 shadow-lg shadow-rose-950/50"
+          />
           <div className="flex items-center gap-2">
-            <span className="text-xl font-black tracking-tight text-white">
+            <span className="font-display text-xl font-extrabold tracking-tight text-white">
               Hamro<span className="text-rose-500">Pay</span>
             </span>
             <span className="text-[10px] font-bold bg-rose-500/20 px-2 py-0.5 rounded-full border border-rose-500/30 uppercase tracking-widest text-rose-300">
@@ -473,7 +474,7 @@ export default function AuthScreen({
             <span>Instant UPI Settlements</span>
           </div>
 
-          <h1 className="text-4xl xl:text-5xl font-black tracking-tight leading-[1.1]">
+          <h1 className="font-display text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.1]">
             Accept UPI Payments{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-rose-200">
               Instantly
@@ -536,18 +537,20 @@ export default function AuthScreen({
           {/* Logo & Header */}
           <div className="space-y-3 text-center lg:text-left">
             <div className="flex items-center justify-center lg:justify-start gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-600 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-950/60">
-                <Wallet className="w-6 h-6 stroke-[2.5]" />
-              </div>
-              <span className="text-2xl font-black tracking-tight text-white">
+              <img
+                src="/logo-icon.png"
+                alt="HamroPay"
+                className="w-11 h-11 rounded-2xl object-contain bg-white/[0.04] p-1 border border-rose-500/30 shadow-lg shadow-rose-950/60"
+              />
+              <span className="font-display text-2xl font-extrabold tracking-tight text-white">
                 Hamro<span className="text-rose-500">Pay</span>
               </span>
             </div>
 
             <div className="space-y-1 pt-1">
-              <h2 className="text-2xl font-black text-white tracking-tight">{title}</h2>
+              <h2 className="font-display text-2xl font-extrabold text-white tracking-tight">{title}</h2>
               {subStep === 'form' && (
-                <p className="text-xs text-slate-400 leading-relaxed">{subtitle}</p>
+                <p className="text-xs text-[#b89fa5] leading-relaxed">{subtitle}</p>
               )}
             </div>
           </div>
@@ -696,7 +699,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="Aarav Sharma"
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -719,7 +722,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="you@company.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -741,7 +744,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="At least 8 characters"
-                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -774,7 +777,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="Re-enter your password"
-                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -862,7 +865,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="you@company.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -894,7 +897,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="Enter your password"
-                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -978,7 +981,7 @@ export default function AuthScreen({
                       if (errorMsg) clearFeedback();
                     }}
                     placeholder="you@company.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition disabled:opacity-60"
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -1045,7 +1048,7 @@ export default function AuthScreen({
                       value={resetPassword}
                       onChange={(e) => setResetPassword(e.target.value)}
                       placeholder="At least 8 characters"
-                      className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition"
+                      className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition"
                     />
                     <button
                       type="button"
@@ -1074,7 +1077,7 @@ export default function AuthScreen({
                       value={resetConfirmPassword}
                       onChange={(e) => setResetConfirmPassword(e.target.value)}
                       placeholder="Re-enter new password"
-                      className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-slate-500 outline-none transition"
+                      className="w-full pl-10 pr-11 py-3 rounded-2xl bg-[#140408] border border-rose-900/50 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm text-white placeholder:text-[#83686e] outline-none transition"
                     />
                     <button
                       type="button"

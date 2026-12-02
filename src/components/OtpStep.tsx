@@ -403,8 +403,8 @@ export default function OtpStep({
         </div>
 
         {/* Expiry & Change email */}
-        <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-          <span className="inline-flex items-center gap-1">
+        <div className="flex items-center justify-between text-[11px] text-[#b89fa5] pt-1">
+          <span className="inline-flex items-center gap-1 tabular-nums">
             <Clock className="w-3 h-3 text-rose-400" />
             Code expires in {expiryMinutes} min
           </span>
@@ -449,10 +449,10 @@ export default function OtpStep({
           type="button"
           onClick={handleResendClick}
           disabled={isBusy || resendSeconds > 0}
-          className={`inline-flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer py-1 disabled:cursor-not-allowed ${
+          className={`inline-flex items-center gap-1.5 text-xs font-bold tabular-nums transition-colors cursor-pointer py-1 disabled:cursor-not-allowed ${
             (isExpired || isLocked) && resendSeconds === 0
               ? 'text-rose-300 hover:text-white'
-              : 'text-slate-300 hover:text-white disabled:text-slate-500'
+              : 'text-[#d4c2c7] hover:text-white disabled:text-[#83686e]'
           }`}
         >
           {isResending ? (
