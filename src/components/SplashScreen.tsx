@@ -307,21 +307,21 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
       </svg>
 
       {/* ============ CENTER CONTENT ============ */}
-      <div className="relative z-10 w-full max-w-3xl px-6 flex flex-col items-center text-center hp-splash-enter -mt-8 md:-mt-4">
+      <div className="relative z-10 w-full max-w-3xl px-5 sm:px-6 flex flex-col items-center text-center hp-splash-enter -mt-12 md:-mt-4">
         {/* MOBILE HERO LOCKUP */}
-        <div className="flex md:hidden flex-col items-center">
-          <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+        <div className="flex md:hidden flex-col items-center w-full">
+          <div className="w-48 h-48 sm:w-60 sm:h-60 flex items-center justify-center">
             <img
               src={LOGO_SRC}
               alt="Hamro Pay"
               className="w-full h-full object-contain mix-blend-screen drop-shadow-[0_0_26px_rgba(255,28,58,0.45)]"
             />
           </div>
-          <p className="-mt-3 text-[13px] font-medium tracking-[0.14em] text-[#f3e5e8]/90 flex items-center gap-2.5">
+          <p className="mt-2 w-full text-[11.5px] sm:text-[13px] font-semibold tracking-[0.08em] sm:tracking-[0.14em] text-[#f3e5e8]/90 flex items-center justify-center gap-2 sm:gap-2.5 whitespace-nowrap">
             <span>Fast</span>
-            <span className="w-1 h-1 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b]" />
+            <span className="w-1 h-1 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b] shrink-0" />
             <span>Secure</span>
-            <span className="w-1 h-1 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b]" />
+            <span className="w-1 h-1 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b] shrink-0" />
             <span>Reliable</span>
           </p>
         </div>
@@ -329,35 +329,35 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
         {/* DESKTOP HERO LOCKUP */}
         <div className="hidden md:flex flex-col items-center">
           <div className="flex items-center justify-center gap-8">
-            {/* HP Emblem from user's uploaded logo */}
-            <div className="relative w-48 h-[108px] overflow-hidden flex items-start justify-center shrink-0">
+            {/* Full uncropped HamroPay logo */}
+            <div className="w-44 h-44 lg:w-48 lg:h-48 flex items-center justify-center shrink-0">
               <img
                 src={LOGO_SRC}
-                alt="HP"
-                className="w-48 h-48 max-w-none -mt-3 object-contain object-top mix-blend-screen drop-shadow-[0_0_26px_rgba(255,28,58,0.45)]"
+                alt="Hamro Pay"
+                className="w-full h-full object-contain mix-blend-screen drop-shadow-[0_0_26px_rgba(255,28,58,0.45)]"
               />
             </div>
 
             {/* Thin glowing vertical divider */}
-            <div className="w-[1.5px] h-28 bg-gradient-to-b from-transparent via-[#ff2442] to-transparent shadow-[0_0_12px_rgba(255,36,66,0.75)] shrink-0" />
+            <div className="w-[1.5px] h-32 bg-gradient-to-b from-transparent via-[#ff2442] to-transparent shadow-[0_0_12px_rgba(255,36,66,0.75)] shrink-0" />
 
             {/* Brand Title + Tagline */}
             <div className="flex flex-col items-start text-left">
               <h1 className="font-display text-5xl lg:text-[54px] font-extrabold tracking-tight leading-none text-white">
                 Hamro <span className="text-[#ff1633]">Pay</span>
               </h1>
-              <p className="mt-3 text-sm font-medium tracking-[0.16em] text-[#e8d5d9]/90 flex items-center gap-3">
+              <p className="mt-3 text-sm font-medium tracking-[0.14em] text-[#e8d5d9]/90 flex items-center gap-3 whitespace-nowrap">
                 <span>Fast</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b] shrink-0" />
                 <span>Secure</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#ff1e3b] shadow-[0_0_6px_#ff1e3b] shrink-0" />
                 <span>Reliable</span>
               </p>
             </div>
           </div>
 
           {/* Subtitle with subtle side lines */}
-          <div className="mt-7 flex items-center justify-center gap-4 w-full max-w-md">
+          <div className="mt-6 flex items-center justify-center gap-4 w-full max-w-md">
             <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-white/25" />
             <span className="text-sm italic font-medium text-[#e9d8dc]/90 tracking-wide whitespace-nowrap">
               Your Trusted Payment Gateway
@@ -367,7 +367,7 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
         </div>
 
         {/* PROGRESS BAR */}
-        <div className="mt-8 md:mt-7 w-full max-w-[260px] md:max-w-[430px] flex flex-col items-center">
+        <div className="mt-6 md:mt-7 w-full max-w-[240px] md:max-w-[430px] flex flex-col items-center">
           <div className="w-full h-2.5 rounded-full bg-white/[0.06] border border-white/15 p-[1.5px] overflow-hidden shadow-inner">
             <div
               className="hp-splash-fill h-full rounded-full bg-gradient-to-r from-[#ff2a46] via-[#ff102e] to-[#ff4761] transition-[width] duration-75 ease-linear"
