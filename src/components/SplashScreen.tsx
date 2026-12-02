@@ -10,7 +10,11 @@ const LOGO_SRC = '/assets/aistudio/HamroPay_logo_4K_704df172.png';
 const TOTAL_DURATION_MS = 5000;
 const FADE_START_MS = 4600;
 
-export default function SplashScreen() {
+interface SplashScreenProps {
+  onComplete?: () => void;
+}
+
+export default function SplashScreen({ onComplete }: SplashScreenProps) {
   const shouldSkip =
     typeof window !== 'undefined' &&
     (window.location.pathname.startsWith('/pay/') ||
@@ -21,7 +25,10 @@ export default function SplashScreen() {
   const [progress, setProgress] = useState<number>(0);
 
   useEffect(() => {
-    if (shouldSkip) return;
+    if (shouldSkip) {
+      onComplete?.();
+      return;
+    }
 
     const startTime = performance.now();
     let rafId = 0;
@@ -46,6 +53,7 @@ export default function SplashScreen() {
 
     const hideTimer = window.setTimeout(() => {
       setVisible(false);
+      onComplete?.();
     }, TOTAL_DURATION_MS);
 
     return () => {
@@ -53,19 +61,20 @@ export default function SplashScreen() {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
     };
-  }, [shouldSkip]);
+  }, [shouldSkip, onComplete]);
 
   if (!visible) return null;
 
   return (
     <div
       aria-label="Loading HamroPay"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#060102] select-none transition-all duration-400 ease-out ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-[#050001] select-none transition-all duration-400 ease-out ${
         fading ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{
-        background:
-          'radial-gradient(ellipse at 50% 42%, rgba(165, 8, 28, 0.18) 0%, rgba(18, 2, 5, 0.96) 52%, #050001 100%)',
+        backgroundColor: '#050001',
+        backgroundImage:
+          'radial-gradient(ellipse at 50% 42%, rgba(165, 8, 28, 0.22) 0%, rgba(18, 2, 5, 0.96) 52%, #050001 100%)',
       }}
     >
       <style>{`

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App.tsx';
@@ -11,19 +11,40 @@ import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
 import SplashScreen from './components/SplashScreen';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+function RootApp() {
+  const skipSplash =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/pay/') ||
+      window.location.pathname.startsWith('/auth/callback'));
+
+  const [splashDone, setSplashDone] = useState<boolean>(skipSplash);
+  const handleSplashComplete = useCallback(() => {
+    setSplashDone(true);
+  }, []);
+
+  return (
     <BrowserRouter>
       <AuthProvider>
-        <SplashScreen />
-        <Routes>
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/login" element={<AuthScreen />} />
-          <Route path="/pay/:id" element={<PayPage />} />
-          <Route path="*" element={<App />} />
-        </Routes>
+        {!splashDone ? (
+          <div className="min-h-screen bg-[#050001]">
+            <SplashScreen onComplete={handleSplashComplete} />
+          </div>
+        ) : (
+          <Routes>
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/login" element={<AuthScreen />} />
+            <Route path="/pay/:id" element={<PayPage />} />
+            <Route path="*" element={<App />} />
+          </Routes>
+        )}
         <Toaster position="top-right" />
       </AuthProvider>
     </BrowserRouter>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <RootApp />
   </StrictMode>,
 );
