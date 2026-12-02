@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CurrentPlanState, PlanType } from '../types';
 import { hasDeveloperPortalAccess, hasApiDocsAccess } from '../services/plans.service';
-import { X, User, LogOut, Wallet, Lock, Store, Palette } from 'lucide-react';
+import { X, User, LogOut, Wallet, Lock, Palette } from 'lucide-react';
+import { FontAwesomeIcon, faBolt, faBagShopping, faBell, faGift } from '../lib/fontawesome';
 import { FamPayIcon, PaytmIcon, AmazonPayIcon } from './BrandIcons';
 
 interface SidebarProps {
@@ -144,7 +145,7 @@ export default function Sidebar({
             title="Open Hamro Credits"
           >
             <span className="hp-wallet-icon">
-              <span style={{ fontSize: '12px' }}>⚡</span>
+              <FontAwesomeIcon icon={faBolt} className="text-[11px]" />
             </span>
             <span className="hp-balance-amount">
               ₹ {displayCredits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -225,7 +226,7 @@ export default function Sidebar({
                     boxShadow: '0 4px 14px rgba(255,30,75,0.35)',
                   }}
                 >
-                  <Store className="w-4 h-4" />
+                  <FontAwesomeIcon icon={faBagShopping} className="text-[14px]" />
                 </span>
                 <span className="flex-1 min-w-0 truncate">Store Portal</span>
                 <span className="hp-new-badge">New</span>
@@ -255,7 +256,7 @@ export default function Sidebar({
                           background: 'linear-gradient(135deg, #ff1e4b, #b8002c)',
                         }}
                       >
-                        <Store className="w-3.5 h-3.5" />
+                        <FontAwesomeIcon icon={faBagShopping} className="text-[12px]" />
                       </span>
                       <span className="flex-1 min-w-0 truncate">My Store</span>
                     </div>
@@ -481,17 +482,7 @@ export default function Sidebar({
                   boxShadow: '0 4px 14px rgba(43,242,154,0.35)',
                 }}
               >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                </svg>
+                <FontAwesomeIcon icon={faBolt} className="text-[14px]" />
               </span>
               <span className="flex-1 min-w-0 truncate">Hamro Credits</span>
             </div>
@@ -536,18 +527,7 @@ export default function Sidebar({
                   boxShadow: '0 4px 14px rgba(255,77,142,0.35)',
                 }}
               >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                </svg>
+                <FontAwesomeIcon icon={faBell} className="text-[14px]" />
               </span>
               <span className="flex-1 min-w-0 truncate">Notifications</span>
             </div>
@@ -625,19 +605,7 @@ export default function Sidebar({
                   boxShadow: '0 4px 14px rgba(167,139,250,0.35)',
                 }}
               >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
-                  <path d="M2 7h20v5H2z" />
-                  <path d="M12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z" />
-                </svg>
+                <FontAwesomeIcon icon={faGift} className="text-[14px]" />
               </span>
               <span className="flex-1 min-w-0 truncate">Apply Promo</span>
             </div>

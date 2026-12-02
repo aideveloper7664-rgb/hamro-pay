@@ -6,6 +6,7 @@ import { PayPage } from './pages/pay/PayPage';
 import AuthCallback from './pages/AuthCallback';
 import AuthScreen from './components/AuthScreen';
 import './index.css';
+import './lib/fontawesome';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
 

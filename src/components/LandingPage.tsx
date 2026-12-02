@@ -46,7 +46,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     pathEl.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(pathEl);
 
-    const textStyleStr = "font-size:42px;font-weight:800;letter-spacing:5px;word-spacing:8px;font-family:'Outfit','Plus Jakarta Sans',system-ui,sans-serif;";
+    const textStyleStr = "font-size:42px;font-weight:800;letter-spacing:5px;word-spacing:8px;font-family:'Inter',system-ui,-apple-system,sans-serif;";
     const measureEl = document.createElementNS(SVG_NS, 'text');
     measureEl.setAttribute('class', 'text-loop-measure');
     measureEl.setAttribute('aria-hidden', 'true');
@@ -280,7 +280,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
           color: var(--text);
           min-height: 100vh;
-          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
           position: relative;
           overflow-x: hidden;
@@ -294,7 +294,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         .hamropay-landing-wrapper .stat-pre,
         .hamropay-landing-wrapper .stat-post,
         .hamropay-landing-wrapper .pill-link {
-          font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+          font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
         .hamropay-landing-wrapper .balance,
         .hamropay-landing-wrapper .stat-value,

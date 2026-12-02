@@ -1,5 +1,4 @@
-import { PanelLeft, Bell, Zap } from 'lucide-react';
-import { PlanType } from '../types';
+import { FontAwesomeIcon, faBars, faBolt, faBell } from '../lib/fontawesome';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -69,7 +68,7 @@ export default function Header({
           className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95"
           aria-label="Open navigation menu"
         >
-          <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+          <FontAwesomeIcon icon={faBars} className="text-[15px]" />
         </button>
         <div className="flex items-center gap-2.5 min-w-0">
           <img
@@ -100,7 +99,7 @@ export default function Header({
           className="flex items-center gap-1.5 px-3 py-1.5 bg-black/45 border border-[rgba(255,45,85,0.22)] hover:border-[rgba(255,45,85,0.45)] hover:bg-[rgba(255,30,75,0.08)] rounded-xl text-[11px] font-extrabold text-[#fff2f4] tabular-nums whitespace-nowrap cursor-pointer transition active:scale-95"
           title="Hamro Credits"
         >
-          <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0 fill-amber-400" />
+          <FontAwesomeIcon icon={faBolt} className="text-[12px] text-amber-400 shrink-0" />
           <span>₹ {displayCredits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </button>
 
@@ -110,7 +109,7 @@ export default function Header({
           className="relative p-2 rounded-xl text-[#b89fa5] hover:text-[#ff94a7] hover:bg-[rgba(255,30,75,0.08)] border border-[rgba(255,45,85,0.2)] transition-all active:scale-95 cursor-pointer"
           aria-label="View notifications"
         >
-          <Bell className="w-4.5 h-4.5" />
+          <FontAwesomeIcon icon={faBell} className="text-[15px]" />
           {unreadNotifications > 0 && (
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ff1e4b] shadow-[0_0_8px_#ff1e4b] ring-2 ring-[#0b0204]" />
           )}

@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { PanelLeft, RefreshCw } from 'lucide-react';
+import {
+  FontAwesomeIcon,
+  faBars,
+  faBell,
+  faBolt,
+  faRotateRight,
+  faArrowTrendUp,
+  faReceipt,
+} from '../lib/fontawesome';
 import { CurrentPlanState, PaymentLink, Transaction } from '../types';
 import { getPayments } from '../services/wallet.service';
 import { getCreditBalance } from '../services/credits.service';
@@ -1004,7 +1012,7 @@ export default function DashboardView({
             aria-label="Open navigation menu"
             onClick={onOpenSidebar}
           >
-            <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+            <FontAwesomeIcon icon={faBars} className="text-[15px]" />
           </button>
         </div>
 
@@ -1031,10 +1039,7 @@ export default function DashboardView({
             aria-label="Notifications"
             onClick={() => onViewChange('notifications')}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/>
-              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-            </svg>
+            <FontAwesomeIcon icon={faBell} />
             {unreadNotifications > 0 && <span className="badge-dot" />}
           </button>
           <button 
@@ -1057,7 +1062,7 @@ export default function DashboardView({
             className="flex items-center justify-center gap-2 text-xs font-bold text-[#ff8ca3] pb-3 transition-all"
             style={{ opacity: Math.min(1, pullOffset / 56) }}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${pullOffset >= 56 ? 'animate-spin text-[#2bf29a]' : ''}`} />
+            <FontAwesomeIcon icon={faRotateRight} className={`text-[13px] ${pullOffset >= 56 ? 'animate-spin text-[#2bf29a]' : ''}`} />
             <span>{pullOffset >= 56 ? 'Release to refresh' : 'Pull down to refresh'}</span>
           </div>
         )}
@@ -1080,7 +1085,7 @@ export default function DashboardView({
               disabled={isRefreshing}
               title="Refresh data from server"
             >
-              <RefreshCw className={isRefreshing ? 'animate-spin' : ''} />
+              <FontAwesomeIcon icon={faRotateRight} className={isRefreshing ? 'animate-spin' : ''} />
               <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
             </button>
             <button 
@@ -1109,9 +1114,7 @@ export default function DashboardView({
         <div className="plan-banner">
           <div className="plan-left">
             <div className="plan-banner-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
-              </svg>
+              <FontAwesomeIcon icon={faBolt} />
             </div>
             {planUnknown || !planBaseName ? (
               <div className="plan-info space-y-2">
@@ -1197,9 +1200,7 @@ export default function DashboardView({
           >
             <div className="stat-top">
               <div className="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                </svg>
+                <FontAwesomeIcon icon={faBolt} />
               </div>
               <button
                 type="button"
@@ -1288,10 +1289,7 @@ export default function DashboardView({
           >
             <div className="stat-top">
               <div className="stat-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="4" y="3" width="16" height="18" rx="2"/>
-                  <path d="M9 8h6M9 12h6M9 16h4"/>
-                </svg>
+                <FontAwesomeIcon icon={faReceipt} />
               </div>
             </div>
             <div className="stat-label">Avg. Order Value</div>
@@ -1449,10 +1447,7 @@ export default function DashboardView({
             <div className="panel-head">
               <div className="panel-title">
                 <span className="t-icon purple">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 17l5-6 4 4 8-10"/>
-                    <path d="M15 5h5v5"/>
-                  </svg>
+                  <FontAwesomeIcon icon={faArrowTrendUp} />
                 </span>
                 Last 7 Days
               </div>

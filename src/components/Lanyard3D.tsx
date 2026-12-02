@@ -126,7 +126,7 @@ export default function Lanyard3D() {
       ctx.lineWidth = 5;
       ctx.strokeRect(3, 3, 634, 914);
 
-      ctx.font = '800 40px "Outfit", "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '800 40px "Inter", system-ui, sans-serif';
       ctx.fillStyle = '#fff2f4';
       ctx.fillText('Hamro', 48, 90);
       const w1 = ctx.measureText('Hamro').width;
@@ -180,7 +180,7 @@ export default function Lanyard3D() {
       ctx.shadowBlur = 0;
 
       ctx.textAlign = 'center';
-      ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '700 22px "Inter", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255, 180, 200, 0.8)';
       if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '9px';
       ctx.fillText('MERCHANT ID', bx, 520);
@@ -193,7 +193,7 @@ export default function Lanyard3D() {
       ctx.fillText('HP-2026-8824', bx, 596);
       ctx.shadowBlur = 0;
 
-      ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '700 16px "Inter", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(43, 242, 154, 0.85)';
       if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '5px';
       ctx.fillText('\u2713  VERIFIED MERCHANT', bx, 646);
@@ -203,7 +203,7 @@ export default function Lanyard3D() {
       drawChip(ctx, 48, 700, 100, 74);
       drawHologram(ctx, 480, 702, 112, 76);
 
-      ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '700 14px "Inter", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255, 180, 200, 0.55)';
       if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '4px';
       ctx.fillText('HAMROPAY MERCHANT SERVICES', 48, 856);
@@ -234,7 +234,7 @@ export default function Lanyard3D() {
       ctx.font = 'italic 700 40px "Brush Script MT", cursive, serif';
       ctx.fillText('HamroPay Merchant', 76, 380);
 
-      ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '700 14px "Inter", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,200,210,0.7)';
       if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '3px';
       ctx.fillText('CVV', 470, 470);
@@ -243,7 +243,7 @@ export default function Lanyard3D() {
       ctx.fillStyle = '#fff2f4';
       ctx.fillText('824', 470, 508);
 
-      ctx.font = '500 13px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '500 13px "Inter", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,200,210,0.6)';
       [
         'This merchant card is issued by HamroPay Inc.',
@@ -254,7 +254,7 @@ export default function Lanyard3D() {
         ctx.fillText(line, 50, 590 + i * 24);
       });
 
-      ctx.font = '800 30px "Outfit", "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '800 30px "Inter", system-ui, sans-serif';
       ctx.fillStyle = '#fff2f4';
       ctx.fillText('Hamro', 50, 800);
       const w = ctx.measureText('Hamro').width;
