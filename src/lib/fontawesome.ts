@@ -17,6 +17,7 @@ import {
   faVideo,
   faMicrophone,
   faGear,
+  faHandshake,
 } from '@fortawesome/free-solid-svg-icons';
 import { faBell as faBellRegular } from '@fortawesome/free-regular-svg-icons';
 
@@ -40,7 +41,8 @@ library.add(
   faCamera,
   faVideo,
   faMicrophone,
-  faGear
+  faGear,
+  faHandshake
 );
 
 export {
@@ -62,4 +64,5 @@ export {
   faVideo,
   faMicrophone,
   faGear,
+  faHandshake,
 };
