@@ -157,119 +157,332 @@ export default function SplashScreen({ onComplete }: SplashScreenProps) {
         }}
       />
 
-      {/* Desktop Bottom Left Mountain Silhouette */}
+      {/* Desktop Bottom Left Detailed Himalayan Mountain Range */}
       <svg
-        className="pointer-events-none hidden md:block absolute bottom-6 left-0 w-[440px] lg:w-[540px] h-auto opacity-90"
-        viewBox="0 0 540 210"
+        className="pointer-events-none hidden md:block absolute bottom-6 left-0 w-[480px] lg:w-[600px] h-auto opacity-95"
+        viewBox="0 0 600 240"
         fill="none"
       >
         <defs>
-          <linearGradient id="hpMtnFill" x1="180" y1="20" x2="260" y2="210" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#6c0614" />
-            <stop offset="55%" stopColor="#290208" />
+          <linearGradient id="hpMtnFar" x1="180" y1="30" x2="220" y2="230" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#4c030e" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#0b0103" stopOpacity="0.95" />
+          </linearGradient>
+          <linearGradient id="hpMtnLit" x1="120" y1="20" x2="290" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#bd0a24" />
+            <stop offset="45%" stopColor="#5e0412" />
+            <stop offset="100%" stopColor="#140104" />
+          </linearGradient>
+          <linearGradient id="hpMtnShade" x1="280" y1="25" x2="420" y2="230" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#260208" />
+            <stop offset="65%" stopColor="#100103" />
+            <stop offset="100%" stopColor="#060001" />
+          </linearGradient>
+          <linearGradient id="hpMtnRidgeGlow" x1="40" y1="150" x2="480" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ff3b5c" stopOpacity="0.2" />
+            <stop offset="42%" stopColor="#ff2e52" stopOpacity="0.85" />
+            <stop offset="75%" stopColor="#ff1e42" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#ff1e42" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Distant Misty Himalayan Ridge */}
+        <path
+          d="M0 210 L42 152 L88 164 L138 110 L176 134 L218 76 L262 114 L322 52 L374 102 L426 122 L488 158 L560 198 L600 220 L600 240 L0 240 Z"
+          fill="url(#hpMtnFar)"
+        />
+
+        {/* Primary Jagged Himalayan Massif - Left Sunlit Crimson Facets */}
+        <path
+          d="M0 222 L52 156 L84 168 L138 102 L166 124 L208 62 L238 96 L284 26 L268 92 L286 128 L254 176 L276 226 L0 240 Z"
+          fill="url(#hpMtnLit)"
+        />
+        {/* Secondary Left Lit Sub-Faces */}
+        <path d="M138 102 L122 146 L142 174 L110 218 L156 218 L166 124 Z" fill="#820619" opacity="0.62" />
+        <path d="M208 62 L188 118 L206 146 L184 198 L224 198 L238 96 Z" fill="#9c081e" opacity="0.58" />
+        <path d="M284 26 L264 78 L280 112 L248 168 L272 195 L286 128 L268 92 Z" fill="#c90c28" opacity="0.52" />
+
+        {/* Right Deep Obsidian Shadow Facets */}
+        <path
+          d="M284 26 L334 94 L358 84 L406 138 L442 132 L498 182 L578 220 L600 240 L274 240 L254 176 L286 128 L268 92 Z"
+          fill="url(#hpMtnShade)"
+        />
+        {/* Crisp Shadow Catch & Crag Ribs */}
+        <path d="M284 26 L312 108 L294 148 L328 205 L274 218 L254 176 L286 128 L268 92 Z" fill="#180105" opacity="0.88" />
+        <path d="M358 84 L374 136 L354 172 L388 214 L340 214 Z" fill="#2b0209" opacity="0.65" />
+
+        {/* Glowing Ridge Crests & Couloir Etchings */}
+        <path
+          d="M12 206 L52 156 L84 168 L138 102 L166 124 L208 62 L238 96 L284 26 L334 94 L358 84 L406 138 L442 132 L498 182 L568 216"
+          stroke="url(#hpMtnRidgeGlow)"
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+        <g stroke="rgba(255, 72, 102, 0.42)" strokeWidth="1" strokeLinecap="round">
+          <path d="M284 26 L268 92 L286 128 L254 176" />
+          <path d="M284 26 L296 76 L282 102" />
+          <path d="M208 62 L196 106 L212 136 L192 178" />
+          <path d="M138 102 L128 144 L144 168" />
+          <path d="M358 84 L344 128 L362 158" />
+          <path d="M442 132 L426 168" />
+        </g>
+
+        {/* Subtle Foothill Ridge & Alpine Pine Silhouettes */}
+        <path
+          d="M0 226 Q110 198 220 212 Q345 224 475 208 L555 232 L0 240 Z"
+          fill="#0c0103"
+        />
+        <g fill="#1d0206" stroke="rgba(255, 36, 68, 0.35)" strokeWidth="0.7">
+          <path d="M38 222 L44 202 L50 222 Z" />
+          <path d="M54 220 L61 196 L68 220 Z" />
+          <path d="M72 224 L78 205 L84 224 Z" />
+          <path d="M116 218 L122 198 L128 218 Z" />
+          <path d="M132 220 L139 194 L146 220 Z" />
+          <path d="M312 222 L318 202 L324 222 Z" />
+          <path d="M328 220 L335 196 L342 220 Z" />
+        </g>
+      </svg>
+
+      {/* Desktop Bottom Right Intricate Nepali Pagoda Temple Complex */}
+      <svg
+        className="pointer-events-none hidden md:block absolute bottom-6 right-2 w-[400px] lg:w-[490px] h-auto opacity-95"
+        viewBox="0 0 490 260"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="hpPagodaRoof" x1="315" y1="30" x2="315" y2="230" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#8e071b" />
+            <stop offset="55%" stopColor="#42030d" />
+            <stop offset="100%" stopColor="#140104" />
+          </linearGradient>
+          <linearGradient id="hpPagodaWall" x1="315" y1="60" x2="315" y2="245" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#320209" />
             <stop offset="100%" stopColor="#090102" />
           </linearGradient>
-        </defs>
-        <path
-          d="M0 195 L65 130 L105 148 L175 68 L222 108 L268 38 L322 106 L372 135 L430 165 L510 198 L540 210 L0 210 Z"
-          fill="url(#hpMtnFill)"
-        />
-        <path
-          d="M65 130 L105 148 L175 68 L222 108 L268 38 L322 106 L372 135 L430 165"
-          stroke="rgba(255, 42, 72, 0.55)"
-          strokeWidth="1.6"
-          fill="none"
-        />
-        <path
-          d="M268 38 L248 92 L274 128 L255 168"
-          stroke="rgba(255, 65, 92, 0.35)"
-          strokeWidth="1.2"
-          fill="none"
-        />
-        <path
-          d="M175 68 L160 118 L184 146"
-          stroke="rgba(255, 65, 92, 0.3)"
-          strokeWidth="1.1"
-          fill="none"
-        />
-      </svg>
-
-      {/* Desktop Bottom Right Pagoda Temple Silhouette */}
-      <svg
-        className="pointer-events-none hidden md:block absolute bottom-6 right-4 w-[360px] lg:w-[430px] h-auto opacity-90"
-        viewBox="0 0 420 230"
-        fill="none"
-      >
-        <defs>
-          <linearGradient id="hpTempleFill" x1="260" y1="20" x2="260" y2="230" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#560410" />
-            <stop offset="100%" stopColor="#120104" />
+          <linearGradient id="hpShrineWall" x1="110" y1="120" x2="110" y2="245" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#4a030f" />
+            <stop offset="100%" stopColor="#0a0102" />
           </linearGradient>
+          <radialGradient id="hpTempleAura" cx="50%" cy="55%" r="50%">
+            <stop offset="0%" stopColor="#ff1e45" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#ff1e45" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        {/* Smaller side shrine */}
-        <g stroke="rgba(255, 38, 66, 0.5)" strokeWidth="1.2" fill="url(#hpTempleFill)">
-          <path d="M98 128 L104 140 H92 Z" />
-          <path d="M62 152 Q98 144 134 152 L124 160 H72 Z" />
-          <path d="M52 174 Q98 164 144 174 L134 182 H62 Z" />
-          <rect x="68" y="182" width="60" height="32" />
+
+        {/* Soft Crimson Temple Halo */}
+        <ellipse cx="315" cy="148" rx="145" ry="105" fill="url(#hpTempleAura)" />
+
+        {/* Distant Hill & Tree Line Behind Complex */}
+        <path
+          d="M18 242 Q115 194 215 218 Q330 185 475 232 L490 260 L0 260 Z"
+          fill="#110104"
+        />
+
+        {/* LEFT COMPANION 2-TIER SHRINE + STUPA CHAITYA */}
+        <g stroke="rgba(255, 52, 82, 0.55)" strokeWidth="1.15" strokeLinejoin="round">
+          {/* Small Stupa Dome on Far Left */}
+          <path d="M50 228 H76 L73 216 H53 Z" fill="#180105" />
+          <path d="M55 216 C55 202 71 202 71 216 Z" fill="#3a030c" />
+          <rect x="60" y="200" width="6" height="4" fill="#6b0616" />
+          <path d="M61 200 L63 191 L65 200 Z" fill="#ff3b5c" />
+
+          {/* Companion 2-Tier Shrine */}
+          <line x1="126" y1="120" x2="126" y2="136" stroke="rgba(255, 92, 118, 0.85)" strokeWidth="1.5" />
+          <circle cx="126" cy="133" r="2.2" fill="#ff4766" />
+          <path d="M120 144 L126 135 L132 144 Z" fill="url(#hpPagodaRoof)" />
+          {/* Shrine Roof 1 */}
+          <path d="M88 158 Q126 146 164 158 L170 155 Q154 164 148 166 H104 Q98 164 82 155 Z" fill="url(#hpPagodaRoof)" />
+          <rect x="106" y="166" width="40" height="14" fill="url(#hpShrineWall)" />
+          <rect x="120" y="169" width="12" height="8" fill="#070001" strokeWidth="0.9" />
+          {/* Shrine Roof 2 */}
+          <path d="M74 188 Q126 174 178 188 L185 184 Q166 195 160 197 H92 Q86 195 67 184 Z" fill="url(#hpPagodaRoof)" />
+          {/* Roof Tile Ribs */}
+          <path d="M98 182 L94 196 M112 180 L110 196 M126 179 L126 196 M140 180 L142 196 M154 182 L158 196" stroke="rgba(255, 90, 115, 0.3)" strokeWidth="0.8" />
+          {/* Shrine Base & Plinth */}
+          <rect x="96" y="197" width="60" height="33" fill="url(#hpShrineWall)" />
+          <rect x="117" y="206" width="18" height="24" fill="#060001" />
+          <rect x="88" y="230" width="76" height="8" fill="#180105" />
         </g>
-        {/* Main 4-tier Nepali Pagoda */}
-        <g stroke="rgba(255, 42, 72, 0.65)" strokeWidth="1.35" fill="url(#hpTempleFill)">
-          {/* Spire */}
-          <line x1="270" y1="18" x2="270" y2="38" stroke="rgba(255, 80, 105, 0.85)" strokeWidth="1.8" />
-          <path d="M262 46 L270 32 L278 46 Z" />
-          {/* Tier 1 */}
-          <path d="M224 64 Q270 54 316 64 L303 73 H237 Z" />
-          <rect x="242" y="73" width="56" height="14" />
-          {/* Tier 2 */}
-          <path d="M204 94 Q270 81 336 94 L320 105 H220 Z" />
-          <rect x="228" y="105" width="84" height="17" />
-          {/* Tier 3 */}
-          <path d="M184 130 Q270 115 356 130 L338 142 H202 Z" />
-          <rect x="212" y="142" width="116" height="20" />
-          {/* Tier 4 */}
-          <path d="M164 170 Q270 154 376 170 L356 183 H184 Z" />
-          {/* Base Plinth & Pillars */}
-          <rect x="196" y="183" width="148" height="34" />
-          <rect x="256" y="191" width="28" height="26" fill="#080102" />
-          <line x1="220" y1="183" x2="220" y2="217" />
-          <line x1="240" y1="183" x2="240" y2="217" />
-          <line x1="300" y1="183" x2="300" y2="217" />
-          <line x1="320" y1="183" x2="320" y2="217" />
+
+        {/* MAIN GRAND 4-TIER NEPALI PAGODA TEMPLE */}
+        <g stroke="rgba(255, 58, 88, 0.72)" strokeWidth="1.25" strokeLinejoin="round">
+          {/* Ornate Gajur Spire Finial */}
+          <line x1="315" y1="14" x2="315" y2="38" stroke="#ff5c77" strokeWidth="1.8" />
+          <circle cx="315" cy="20" r="2.2" fill="#ff6680" />
+          <ellipse cx="315" cy="28" rx="4.2" ry="2.6" fill="#9c0820" />
+          <path d="M304 42 Q315 35 326 42 L322 47 H308 Z" fill="url(#hpPagodaRoof)" />
+
+          {/* TIER 1 (Top Roof & Lattice Sanctuary) */}
+          <path
+            d="M256 64 Q315 48 374 64 L382 59 Q362 72 354 74 H276 Q268 72 248 59 Z"
+            fill="url(#hpPagodaRoof)"
+          />
+          {/* Tier 1 Roof Tile Ribs */}
+          <path
+            d="M276 58 L272 73 M292 55 L290 73 M315 53 L315 73 M338 55 L340 73 M354 58 L358 73"
+            stroke="rgba(255, 110, 130, 0.35)"
+            strokeWidth="0.8"
+          />
+          <rect x="278" y="74" width="74" height="17" fill="url(#hpPagodaWall)" />
+          {/* Carved Windows Tier 1 */}
+          <rect x="292" y="78" width="12" height="9" fill="#070001" strokeWidth="0.9" />
+          <rect x="309" y="77" width="12" height="10" fill="#070001" strokeWidth="0.9" />
+          <rect x="326" y="78" width="12" height="9" fill="#070001" strokeWidth="0.9" />
+
+          {/* TIER 2 Roof & Carved Struts */}
+          <path
+            d="M232 100 Q315 80 398 100 L407 94 Q385 110 376 112 H254 Q245 110 223 94 Z"
+            fill="url(#hpPagodaRoof)"
+          />
+          <path
+            d="M252 94 L247 111 M272 90 L269 111 M294 87 L292 111 M315 86 L315 111 M336 87 L338 111 M358 90 L361 111 M378 94 L383 111"
+            stroke="rgba(255, 110, 130, 0.32)"
+            strokeWidth="0.85"
+          />
+          {/* Diagonal Wooden Tundal Struts */}
+          <path d="M248 112 L259 124 M382 112 L371 124" stroke="rgba(255, 85, 110, 0.65)" strokeWidth="1.2" />
+          <rect x="259" y="112" width="112" height="21" fill="url(#hpPagodaWall)" />
+          {/* Lattice Ankhi Jhyal Windows Tier 2 */}
+          <rect x="273" y="117" width="16" height="11" fill="#070001" />
+          <rect x="304" y="116" width="22" height="13" fill="#070001" />
+          <rect x="341" y="117" width="16" height="11" fill="#070001" />
+          <line x1="315" y1="116" x2="315" y2="129" strokeWidth="0.8" />
+
+          {/* TIER 3 Roof & Struts */}
+          <path
+            d="M206 144 Q315 121 424 144 L434 137 Q408 155 398 157 H232 Q222 155 196 137 Z"
+            fill="url(#hpPagodaRoof)"
+          />
+          <path
+            d="M230 137 L224 156 M256 132 L252 156 M284 128 L282 156 M315 127 L315 156 M346 128 L348 156 M374 132 L378 156 M400 137 L406 156"
+            stroke="rgba(255, 110, 130, 0.3)"
+            strokeWidth="0.85"
+          />
+          <path d="M224 157 L238 172 M406 157 L392 172" stroke="rgba(255, 85, 110, 0.65)" strokeWidth="1.2" />
+          <rect x="238" y="157" width="154" height="23" fill="url(#hpPagodaWall)" />
+          {/* Decorative Gallery Windows Tier 3 */}
+          <rect x="254" y="162" width="18" height="13" fill="#070001" />
+          <rect x="284" y="162" width="18" height="13" fill="#070001" />
+          <rect x="310" y="161" width="10" height="14" fill="#1b0206" />
+          <rect x="328" y="162" width="18" height="13" fill="#070001" />
+          <rect x="358" y="162" width="18" height="13" fill="#070001" />
+
+          {/* TIER 4 Grand Sweeping Base Roof */}
+          <path
+            d="M178 192 Q315 167 452 192 L463 184 Q434 205 422 207 H208 Q196 205 167 184 Z"
+            fill="url(#hpPagodaRoof)"
+          />
+          <path
+            d="M204 185 L198 206 M230 180 L226 206 M258 176 L255 206 M286 173 L284 206 M315 172 L315 206 M344 173 L346 206 M372 176 L375 206 M400 180 L404 206 M426 185 L432 206"
+            stroke="rgba(255, 110, 130, 0.32)"
+            strokeWidth="0.9"
+          />
+          {/* Corner Hanging Temple Bells */}
+          <path d="M174 189 V198 M456 189 V198" stroke="#ff5c77" strokeWidth="1" />
+          <circle cx="174" cy="199" r="2" fill="#ff5c77" />
+          <circle cx="456" cy="199" r="2" fill="#ff5c77" />
+
+          {/* Carved Timber Colonade & Sanctum Entrance */}
+          <rect x="218" y="207" width="194" height="31" fill="url(#hpPagodaWall)" />
+          {/* Wooden Pillars */}
+          <line x1="234" y1="207" x2="234" y2="238" />
+          <line x1="254" y1="207" x2="254" y2="238" />
+          <line x1="274" y1="207" x2="274" y2="238" />
+          <line x1="356" y1="207" x2="356" y2="238" />
+          <line x1="376" y1="207" x2="376" y2="238" />
+          <line x1="396" y1="207" x2="396" y2="238" />
+          {/* Ornate Torana Arch & Inner Sanctum Door */}
+          <path d="M294 214 Q315 203 336 214 L331 219 H299 Z" fill="#630515" />
+          <rect x="299" y="219" width="32" height="19" fill="#050001" />
+
+          {/* Multi-Stepped Stone Plinth (Peeth) */}
+          <rect x="206" y="238" width="218" height="7" fill="#240208" />
+          <rect x="192" y="245" width="246" height="8" fill="#160104" />
         </g>
       </svg>
 
-      {/* Mobile Bottom Mountains & Pagoda Silhouette */}
+      {/* Mobile Bottom Detailed Himalayan Peaks & Nepali Pagoda Silhouette */}
       <svg
-        className="pointer-events-none md:hidden absolute bottom-8 inset-x-0 w-full h-auto opacity-90"
-        viewBox="0 0 430 175"
+        className="pointer-events-none md:hidden absolute bottom-8 inset-x-0 w-full h-auto opacity-95"
+        viewBox="0 0 430 195"
         fill="none"
         preserveAspectRatio="xMidYMax slice"
       >
         <defs>
-          <linearGradient id="hpMobTemple" x1="215" y1="20" x2="215" y2="175" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#650513" />
-            <stop offset="100%" stopColor="#140104" />
+          <linearGradient id="hpMobMtnLit" x1="120" y1="45" x2="240" y2="195" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#9c081e" />
+            <stop offset="60%" stopColor="#35020a" />
+            <stop offset="100%" stopColor="#0a0102" />
+          </linearGradient>
+          <linearGradient id="hpMobTempleRoof" x1="175" y1="25" x2="175" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#91071c" />
+            <stop offset="100%" stopColor="#260208" />
+          </linearGradient>
+          <linearGradient id="hpMobTempleWall" x1="175" y1="60" x2="175" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#320209" />
+            <stop offset="100%" stopColor="#090102" />
           </linearGradient>
         </defs>
-        {/* Background Mountain Peaks */}
+
+        {/* Distant Himalayan Peaks Behind Temple */}
         <path
-          d="M0 155 L58 102 L115 128 L185 88 L265 118 L345 64 L430 120 L430 175 L0 175 Z"
-          fill="#1b0206"
-          stroke="rgba(255, 36, 66, 0.35)"
-          strokeWidth="1.2"
+          d="M0 164 L44 114 L82 132 L134 86 L186 118 L242 94 L302 122 L358 58 L398 96 L430 116 L430 195 L0 195 Z"
+          fill="#1a0206"
         />
-        {/* Foreground Pagoda */}
-        <g stroke="rgba(255, 48, 76, 0.65)" strokeWidth="1.25" fill="url(#hpMobTemple)">
-          <line x1="175" y1="30" x2="175" y2="46" stroke="rgba(255, 85, 110, 0.85)" strokeWidth="1.6" />
-          <path d="M169 52 L175 41 L181 52 Z" />
-          <path d="M142 66 Q175 58 208 66 L198 74 H152 Z" />
-          <rect x="155" y="74" width="40" height="11" />
-          <path d="M126 91 Q175 81 224 91 L212 100 H138 Z" />
-          <rect x="142" y="100" width="66" height="14" />
-          <path d="M110 120 Q175 108 240 120 L226 130 H124 Z" />
-          <rect x="130" y="130" width="90" height="32" />
-          <rect x="165" y="138" width="20" height="24" fill="#070102" />
+        {/* Sunlit Mountain Facets */}
+        <path d="M0 164 L44 114 L62 146 L38 175 L0 175 Z" fill="url(#hpMobMtnLit)" opacity="0.7" />
+        <path d="M358 58 L334 108 L352 134 L322 172 L366 172 L374 112 L358 58 Z" fill="url(#hpMobMtnLit)" opacity="0.88" />
+        <path
+          d="M0 164 L44 114 L82 132 L134 86 L186 118 L242 94 L302 122 L358 58 L398 96 L430 116"
+          stroke="rgba(255, 58, 86, 0.55)"
+          strokeWidth="1.25"
+        />
+        <path d="M358 58 L345 104 L360 132" stroke="rgba(255, 85, 110, 0.4)" strokeWidth="0.9" />
+
+        {/* Small Companion Shrine Right */}
+        <g stroke="rgba(255, 52, 82, 0.55)" strokeWidth="1" fill="url(#hpMobTempleWall)">
+          <line x1="292" y1="108" x2="292" y2="119" stroke="#ff5c77" />
+          <path d="M266 132 Q292 122 318 132 L310 138 H274 Z" fill="url(#hpMobTempleRoof)" />
+          <rect x="278" y="138" width="28" height="12" />
+          <path d="M256 154 Q292 142 328 154 L318 161 H266 Z" fill="url(#hpMobTempleRoof)" />
+          <rect x="271" y="161" width="42" height="24" />
+          <rect x="286" y="168" width="12" height="17" fill="#060001" />
+        </g>
+
+        {/* Detailed Foreground 3-Tier Nepali Pagoda */}
+        <g stroke="rgba(255, 58, 88, 0.72)" strokeWidth="1.2" strokeLinejoin="round">
+          <line x1="175" y1="26" x2="175" y2="44" stroke="#ff5c77" strokeWidth="1.6" />
+          <circle cx="175" cy="31" r="1.8" fill="#ff6680" />
+          <path d="M167 48 Q175 42 183 48 L180 52 H170 Z" fill="url(#hpMobTempleRoof)" />
+
+          {/* Tier 1 */}
+          <path d="M136 65 Q175 53 214 65 L220 62 Q204 71 198 73 H152 Q146 71 130 62 Z" fill="url(#hpMobTempleRoof)" />
+          <path d="M156 61 L154 73 M175 58 L175 73 M194 61 L196 73" stroke="rgba(255,110,130,0.35)" strokeWidth="0.7" />
+          <rect x="154" y="73" width="42" height="13" fill="url(#hpMobTempleWall)" />
+          <rect x="169" y="76" width="12" height="7" fill="#060001" />
+
+          {/* Tier 2 */}
+          <path d="M116 93 Q175 79 234 93 L241 89 Q222 101 214 103 H136 Q128 101 109 89 Z" fill="url(#hpMobTempleRoof)" />
+          <path d="M138 89 L135 103 M156 85 L154 103 M175 84 L175 103 M194 85 L196 103 M212 89 L215 103" stroke="rgba(255,110,130,0.3)" strokeWidth="0.75" />
+          <rect x="139" y="103" width="72" height="17" fill="url(#hpMobTempleWall)" />
+          <rect x="150" y="107" width="12" height="9" fill="#060001" />
+          <rect x="169" y="107" width="12" height="9" fill="#060001" />
+          <rect x="188" y="107" width="12" height="9" fill="#060001" />
+
+          {/* Tier 3 Base Roof */}
+          <path d="M96 127 Q175 110 254 127 L262 122 Q240 136 230 138 H120 Q110 136 88 122 Z" fill="url(#hpMobTempleRoof)" />
+          <path d="M122 122 L118 138 M148 117 L145 138 M175 115 L175 138 M202 117 L205 138 M228 122 L232 138" stroke="rgba(255,110,130,0.3)" strokeWidth="0.8" />
+
+          {/* Base Colonade & Plinth */}
+          <rect x="125" y="138" width="100" height="32" fill="url(#hpMobTempleWall)" />
+          <line x1="140" y1="138" x2="140" y2="170" />
+          <line x1="154" y1="138" x2="154" y2="170" />
+          <line x1="196" y1="138" x2="196" y2="170" />
+          <line x1="210" y1="138" x2="210" y2="170" />
+          <path d="M162 144 Q175 137 188 144 L185 148 H165 Z" fill="#630515" />
+          <rect x="165" y="148" width="20" height="22" fill="#050001" />
+          <rect x="116" y="170" width="118" height="7" fill="#1c0206" />
+          <rect x="108" y="177" width="134" height="8" fill="#100103" />
         </g>
       </svg>
 

@@ -664,39 +664,70 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         /* Back to top */
         .hp-top-btn {
           position: fixed;
-          right: 18px;
-          bottom: 18px;
+          right: 20px;
+          bottom: 20px;
           z-index: 60;
           width: 48px;
           height: 48px;
           border-radius: 50%;
-          display: grid;
-          place-items: center;
-          color: #fff;
-          background: #19050a;
-          border: 1px solid rgba(255, 45, 85, 0.32);
-          box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.8);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #fff2f4;
+          background: linear-gradient(145deg, #24070e 0%, #120307 100%);
+          border: 1px solid rgba(255, 45, 85, 0.36);
+          box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.88), 0 0 20px -6px rgba(255, 30, 75, 0.42);
           opacity: 0;
-          transform: translateY(20px) scale(0.75);
+          transform: translateY(18px) scale(0.8);
           pointer-events: none;
           cursor: pointer;
-          transition: opacity 0.3s, transform 0.4s var(--hp-ease);
+          transition: opacity 0.3s, transform 0.35s var(--hp-ease), border-color 0.25s, box-shadow 0.25s;
         }
         .hp-top-btn.on {
           opacity: 1;
-          transform: none;
+          transform: translateY(0) scale(1);
           pointer-events: auto;
         }
-        .hp-top-btn svg {
+        .hp-top-btn:hover {
+          transform: translateY(-2px) scale(1.04);
+          border-color: rgba(255, 77, 109, 0.65);
+          box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.92), 0 0 24px -4px rgba(255, 30, 75, 0.6);
+        }
+        .hp-top-btn:active {
+          transform: scale(0.95);
+        }
+        .hp-top-btn > svg.hp-ring {
           position: absolute;
           inset: 0;
           width: 100%;
           height: 100%;
           transform: rotate(-90deg);
+          pointer-events: none;
         }
-        .hp-top-btn circle { fill: none; stroke-width: 3; }
-        .hp-top-btn .t { stroke: rgba(255, 255, 255, 0.14); }
-        .hp-top-btn .p { stroke: #ff1e4b; stroke-linecap: round; stroke-dasharray: 151; }
+        .hp-top-btn > svg.hp-ring circle {
+          fill: none;
+          stroke-width: 2.5;
+        }
+        .hp-top-btn > svg.hp-ring .t {
+          stroke: rgba(255, 255, 255, 0.1);
+        }
+        .hp-top-btn > svg.hp-ring .p {
+          stroke: #ff1e4b;
+          stroke-linecap: round;
+          stroke-dasharray: 132;
+        }
+        .hp-top-btn .hp-top-arrow {
+          position: relative;
+          z-index: 2;
+          width: 15px;
+          height: 15px;
+          color: #fff2f4;
+          transition: transform 0.25s var(--hp-ease), color 0.2s;
+        }
+        .hp-top-btn:hover .hp-top-arrow {
+          transform: translateY(-2px);
+          color: #ff4d6d;
+        }
 
         /* Reveal animation */
         .hp-r {
@@ -1525,17 +1556,17 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         aria-label="Back to top"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       >
-        <svg viewBox="0 0 54 54">
-          <circle className="t" cx="27" cy="27" r="24" />
+        <svg className="hp-ring" viewBox="0 0 48 48" aria-hidden="true">
+          <circle className="t" cx="24" cy="24" r="21" />
           <circle
             className="p"
-            cx="27"
-            cy="27"
-            r="24"
-            style={{ strokeDashoffset: 151 * (1 - Math.min(1, scrollProgress)) }}
+            cx="24"
+            cy="24"
+            r="21"
+            style={{ strokeDashoffset: 132 * (1 - Math.min(1, scrollProgress)) }}
           />
         </svg>
-        <FontAwesomeIcon icon={faArrowUp} className="relative z-10 text-sm" />
+        <FontAwesomeIcon icon={faArrowUp} className="hp-top-arrow" />
       </button>
 
       {/* 3-Zone Floating Pill Navigation */}
