@@ -341,11 +341,11 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           min-width: max-content;
         }
         .brand-logo {
-          width: 38px; height: 38px;
-          object-fit: contain; border-radius: 10px;
-          background: rgba(255,255,255,0.04); padding: 2px;
-          border: 1px solid rgba(255,45,85,0.3);
-          box-shadow: 0 0 15px rgba(255,30,75,0.25);
+          width: 48px; height: 48px;
+          object-fit: contain; border-radius: 11px;
+          background: #000000; padding: 0;
+          border: 1px solid rgba(255,45,85,0.32);
+          box-shadow: 0 0 18px rgba(255,30,75,0.28);
           flex-shrink: 0;
         }
         .brand-text {
@@ -936,7 +936,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           <nav className="hp-nav">
             <a href="#home" className="brand">
               <img
-                src="/logo-icon.png"
+                src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
                 alt="HamroPay Logo"
                 className="brand-logo"
               />
@@ -1037,9 +1037,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
                 <div className="dash-top">
                   <div className="mini-brand">
                     <img
-                      src="/logo-icon.png"
-                      alt="Logo"
-                      style={{ width: '20px', height: '20px', objectFit: 'contain' }}
+                      src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
+                      alt="HamroPay"
+                      style={{ width: '28px', height: '28px', objectFit: 'contain', borderRadius: '6px', background: '#000' }}
                     />
                     Hamro<b>Pay</b> Dashboard
                   </div>
@@ -1231,10 +1231,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             <div className="cta">
               <div className="cta-brand">
                 <img
-                  src="/logo-icon.png"
+                  src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
                   alt="HamroPay"
                   className="brand-logo"
-                  style={{ width: '50px', height: '50px' }}
+                  style={{ width: '72px', height: '72px' }}
                 />
                 <div>
                   <h3>Ready to scale your business with HamroPay?</h3>
@@ -1258,10 +1258,10 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
         <div className="container footer-grid">
           <div className="brand">
             <img
-              src="/logo-icon.png"
+              src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
               alt="HamroPay"
               className="brand-logo"
-              style={{ width: '34px', height: '34px' }}
+              style={{ width: '48px', height: '48px' }}
             />
             <div className="brand-text">
               <strong style={{ fontSize: '20px' }}>Hamro<b>Pay</b></strong>

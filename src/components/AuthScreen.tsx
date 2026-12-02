@@ -453,9 +453,9 @@ export default function AuthScreen({
         {/* Brand Header */}
         <div className="relative z-10 flex items-center gap-3">
           <img
-            src="/logo-icon.png"
+            src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
             alt="HamroPay"
-            className="w-10 h-10 rounded-xl object-contain bg-white/[0.04] p-0.5 border border-rose-500/30 shadow-lg shadow-rose-950/50"
+            className="w-14 h-14 rounded-2xl object-contain bg-black border border-rose-500/35 shadow-lg shadow-rose-950/60"
           />
           <div className="flex items-center gap-2">
             <span className="font-display text-xl font-extrabold tracking-tight text-white">
@@ -538,9 +538,9 @@ export default function AuthScreen({
           <div className="space-y-3 text-center lg:text-left">
             <div className="flex items-center justify-center lg:justify-start gap-3">
               <img
-                src="/logo-icon.png"
+                src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
                 alt="HamroPay"
-                className="w-11 h-11 rounded-2xl object-contain bg-white/[0.04] p-1 border border-rose-500/30 shadow-lg shadow-rose-950/60"
+                className="w-16 h-16 rounded-2xl object-contain bg-black border border-rose-500/35 shadow-[0_0_24px_rgba(255,30,75,0.25)]"
               />
               <span className="font-display text-2xl font-extrabold tracking-tight text-white">
                 Hamro<span className="text-rose-500">Pay</span>

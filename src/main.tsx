@@ -9,11 +9,13 @@ import './index.css';
 import './lib/fontawesome';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
+import SplashScreen from './components/SplashScreen';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <SplashScreen />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/login" element={<AuthScreen />} />

@@ -72,9 +72,9 @@ export default function Header({
         </button>
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src="/logo-icon.png"
+            src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
             alt="HamroPay"
-            className="w-7 h-7 rounded-lg object-contain bg-white/[0.04] p-0.5 border border-[rgba(255,45,85,0.3)] shadow-[0_0_12px_rgba(255,30,75,0.3)] shrink-0"
+            className="w-10 h-10 rounded-xl object-contain bg-black border border-[rgba(255,45,85,0.3)] shadow-[0_0_14px_rgba(255,30,75,0.3)] shrink-0"
           />
           <span className="font-display text-sm font-extrabold text-[#fff2f4] tracking-tight whitespace-nowrap">
             Hamro<span className="text-[#ff4d6d]">Pay</span>
