@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   FontAwesomeIcon,
   faBars,
@@ -37,7 +37,14 @@ interface DashboardViewProps {
   refreshTrigger?: number;
 }
 
-export default function DashboardView({
+const getTimeGreeting = (): string => {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
+function DashboardViewInner({
   profileName,
   credits: propCredits,
   paymentLinks,
@@ -65,8 +72,11 @@ export default function DashboardView({
   const [thisMonthVol, setThisMonthVol] = useState<number>(0);
   const [transactions, setTransactions] = useState<Transaction[]>(propTransactions);
   const [isLoadingStats, setIsLoadingStats] = useState<boolean>(true);
-  const [pullOffset, setPullOffset] = useState<number>(0);
+  const [pullState, setPullState] = useState<'idle' | 'pulling' | 'ready'>('idle');
   const touchStartYRef = useRef<number | null>(null);
+  const pullOffsetRef = useRef<number>(0);
+  const pullIndicatorRef = useRef<HTMLDivElement | null>(null);
+  const lastFetchedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (typeof propCredits === 'number') {
@@ -74,42 +84,34 @@ export default function DashboardView({
     }
   }, [propCredits]);
 
-  // Live time-based greeting calculation
-  const getTimeGreeting = (): string => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
-  };
-
   const [greeting, setGreeting] = useState<string>(getTimeGreeting);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setGreeting(getTimeGreeting());
-    }, 30000);
+      const next = getTimeGreeting();
+      setGreeting(prev => (prev === next ? prev : next));
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
-  // Retrieve merchant from Auth context or localStorage fallback
-  const merchant = (() => {
+  const merchant = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem('hamropay_merchant') || '{}');
     } catch {
       return {};
     }
-  })();
+  }, [user]);
 
-  // User name: dynamically replace "Ai" with logged-in user's name
   const rawName = user?.name || merchant.name || profileName || '';
   const displayName = rawName.trim() ? rawName.trim() : 'User';
 
-  // Fetch live Hamro Credits and payments from backend
-  const fetchDashboardData = useCallback(async (showSpinner = false) => {
+  // Fetch live payments (and credits when requested explicitly or not supplied)
+  const fetchDashboardData = useCallback(async (showSpinner = false, includeCredits = false) => {
     if (showSpinner) setIsLoadingStats(true);
+    lastFetchedAtRef.current = Date.now();
     try {
       const [creditRes, paymentsRes] = await Promise.allSettled([
-        getCreditBalance(),
+        includeCredits || typeof propCredits !== 'number' ? getCreditBalance() : Promise.resolve(null),
         getPayments({ limit: 100 })
       ]);
 
@@ -152,10 +154,13 @@ export default function DashboardView({
     } finally {
       setIsLoadingStats(false);
     }
-  }, []);
+  }, [propCredits]);
 
   useEffect(() => {
-    fetchDashboardData(refreshTrigger === 0);
+    if (refreshTrigger > 0 && Date.now() - lastFetchedAtRef.current < 4000) {
+      return;
+    }
+    fetchDashboardData(refreshTrigger === 0, false);
   }, [fetchDashboardData, refreshTrigger]);
 
   useEffect(() => {
@@ -164,34 +169,54 @@ export default function DashboardView({
     }
   }, [propTransactions]);
 
-  const handleManualRefresh = () => {
-    fetchDashboardData(true);
+  const handleManualRefresh = useCallback(() => {
+    fetchDashboardData(true, true);
     onRefresh?.();
-  };
+  }, [fetchDashboardData, onRefresh]);
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
     if (typeof window !== 'undefined' && window.scrollY <= 0) {
       touchStartYRef.current = e.touches[0].clientY;
     } else {
       touchStartYRef.current = null;
     }
-  };
+  }, []);
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+  const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
     if (touchStartYRef.current === null) return;
     const delta = e.touches[0].clientY - touchStartYRef.current;
-    if (delta > 0 && delta < 120) {
-      setPullOffset(Math.min(72, Math.round(delta * 0.55)));
+    if (delta > 12 && delta < 140) {
+      const nextOffset = Math.min(72, Math.round(delta * 0.55));
+      pullOffsetRef.current = nextOffset;
+      if (pullIndicatorRef.current) {
+        pullIndicatorRef.current.style.opacity = String(Math.min(1, nextOffset / 56));
+      }
+      const nextState = nextOffset >= 56 ? 'ready' : 'pulling';
+      setPullState(prev => (prev === nextState ? prev : nextState));
     }
-  };
+  }, []);
 
-  const handleTouchEnd = () => {
-    if (pullOffset >= 56 && !isRefreshing) {
+  const handleTouchEnd = useCallback(() => {
+    if (pullOffsetRef.current >= 56 && !isRefreshing) {
       handleManualRefresh();
     }
     touchStartYRef.current = null;
-    setPullOffset(0);
-  };
+    pullOffsetRef.current = 0;
+    setPullState('idle');
+  }, [handleManualRefresh, isRefreshing]);
+
+  const outcomeCounts = useMemo(() => {
+    let success = 0;
+    let pending = 0;
+    let failed = 0;
+    for (let i = 0; i < transactions.length; i++) {
+      const s = transactions[i].status;
+      if (s === 'Success') success++;
+      else if (s === 'Pending') pending++;
+      else if (s === 'Failed') failed++;
+    }
+    return { success, pending, failed };
+  }, [transactions]);
 
   // Plan formatting derived strictly from backend state (no fabricated FREE/5%/20 defaults)
   const hasPlanData = Boolean(currentPlanState?.plan?.name) || Boolean(currentPlan);
@@ -217,19 +242,6 @@ export default function DashboardView({
   const planTag = isPaidPlan ? 'Active' : 'Free';
   const planBaseName = activePlanName;
 
-  // Card hover 3D tilt
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const card = e.currentTarget;
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    card.style.transform = `translateY(-3px) perspective(600px) rotateX(${-y * 3}deg) rotateY(${x * 3}deg)`;
-  };
-
-  const handleCardMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.currentTarget.style.transform = '';
-  };
-
   return (
     <div
       className="hamropay-dashboard-wrap"
@@ -237,772 +249,8 @@ export default function DashboardView({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <style>{`
-        :root {
-          --bg: #0b0204;
-          --bg-2: rgba(20,5,8,0.65);
-          --bg-card: rgba(22,6,9,0.75);
-          --bg-card-solid: rgba(18,4,7,0.92);
-          --card-border: rgba(255,45,85,0.18);
-          --card-border-hover: rgba(255,60,95,0.45);
-          --text: #fff2f4;
-          --muted: #b89fa5;
-          --muted-dim: #83686e;
-          --red-primary: #ff1e4b;
-          --red-light: #ff4d6d;
-          --red-dark: #380a13;
-          --gold: #ffb834;
-          --green: #2bf29a;
-          --blue: #5b8dff;
-          --purple: #a78bfa;
-          --radius: 18px;
-        }
+      <DashboardStyles />
 
-        .hamropay-dashboard-wrap {
-          font-family: var(--font-sans);
-          background:
-            radial-gradient(circle at 85% 15%, rgba(255,30,75,0.10), transparent 30%),
-            radial-gradient(circle at 15% 30%, rgba(180,10,40,0.10), transparent 28%),
-            linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
-          background-attachment: fixed;
-          color: var(--text);
-          overflow-x: hidden;
-          -webkit-font-smoothing: antialiased;
-          min-height: 100vh;
-          width: 100%;
-        }
-
-        /* ============ TOP NAV ============ */
-        .topbar {
-          position: sticky;
-          top: 0;
-          z-index: 50;
-          height: 64px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 0 22px;
-          background: rgba(11,2,4,0.85);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          border-bottom: 1px solid var(--card-border);
-        }
-        .topbar-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          min-width: 140px;
-        }
-        .icon-btn {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
-          display: grid;
-          place-items: center;
-          color: var(--muted);
-          transition: all 0.2s ease;
-          position: relative;
-          cursor: pointer;
-          background: none;
-          border: none;
-        }
-        .icon-btn:hover {
-          color: #ff94a7;
-          background: rgba(255,30,75,0.08);
-        }
-        .icon-btn svg {
-          width: 20px;
-          height: 20px;
-        }
-        .icon-btn .badge-dot {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: var(--red-primary);
-          box-shadow: 0 0 8px var(--red-primary);
-          border: 1.5px solid #0b0204;
-        }
-
-        .topbar-center {
-          font-family: var(--font-display);
-          font-size: 15px;
-          font-weight: 700;
-          letter-spacing: -0.2px;
-          color: var(--text);
-        }
-
-        .topbar-right {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          min-width: 140px;
-          justify-content: flex-end;
-        }
-
-        .topbar-admin-chip {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 4px 12px 4px 5px;
-          border-radius: 999px;
-          background: rgba(255, 30, 75, 0.08);
-          border: 1px solid rgba(255, 45, 85, 0.22);
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-        .topbar-admin-chip:hover {
-          background: rgba(255, 30, 75, 0.16);
-          border-color: rgba(255, 60, 95, 0.45);
-        }
-        .topbar-admin-avatar {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, #ff1e4b, #b8002c);
-          color: #fff;
-          font-size: 12px;
-          font-weight: 800;
-          display: grid;
-          place-items: center;
-          box-shadow: 0 0 10px rgba(255, 30, 75, 0.4);
-          flex-shrink: 0;
-        }
-        .topbar-admin-info {
-          display: flex;
-          flex-direction: column;
-          line-height: 1.15;
-          text-align: left;
-        }
-        .topbar-admin-name {
-          font-size: 12px;
-          font-weight: 800;
-          color: #fff2f4;
-          white-space: nowrap;
-        }
-        .topbar-admin-badge {
-          font-size: 9px;
-          font-weight: 800;
-          color: #ff4d6d;
-          letter-spacing: 0.5px;
-          text-transform: uppercase;
-        }
-
-        /* ============ MAIN LAYOUT ============ */
-        .dash-container {
-          width: min(1400px, 100% - 40px);
-          margin: 0 auto;
-          padding: 26px 0 60px;
-        }
-
-        /* ============ GREETING ROW ============ */
-        .greet-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 18px;
-          flex-wrap: wrap;
-          margin-bottom: 22px;
-          width: 100%;
-        }
-        .greet-text {
-          flex: 1 1 300px;
-          min-width: 0;
-        }
-        .greet-text h1 {
-          font-family: var(--font-display);
-          font-size: clamp(20px, 2.5vw, 28px);
-          font-weight: 800;
-          letter-spacing: -0.5px;
-          line-height: 1.28;
-          margin-bottom: 5px;
-          color: #fff2f4;
-          word-break: break-word;
-          overflow-wrap: break-word;
-        }
-        .greet-text h1 .user-highlight {
-          color: #ff3b65;
-          background: linear-gradient(135deg, #ff4d6d, #ff1e4b);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-        .greet-text h1 .wave {
-          display: inline-block;
-          animation: wave 2.5s ease-in-out infinite;
-          transform-origin: 70% 70%;
-          font-size: 24px;
-          vertical-align: -1px;
-          margin-left: 6px;
-        }
-        @keyframes wave {
-          0%,100% { transform: rotate(0deg); }
-          20%     { transform: rotate(14deg); }
-          40%     { transform: rotate(-8deg); }
-          60%     { transform: rotate(14deg); }
-          80%     { transform: rotate(-4deg); }
-        }
-        .greet-text p {
-          font-size: 13.5px;
-          color: var(--muted);
-        }
-
-        .greet-actions {
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-
-        .dash-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 7px;
-          padding: 10px 16px;
-          border-radius: 11px;
-          font-size: 13px;
-          font-weight: 700;
-          transition: all 0.22s ease;
-          white-space: nowrap;
-          cursor: pointer;
-          font-family: inherit;
-        }
-        .dash-btn svg {
-          width: 15px;
-          height: 15px;
-        }
-
-        .btn-ghost {
-          background: rgba(28,8,12,0.7);
-          border: 1px solid var(--card-border);
-          color: #ffd6dc;
-        }
-        .btn-ghost:hover {
-          background: rgba(48,12,19,0.9);
-          border-color: rgba(255,60,95,0.5);
-          transform: translateY(-1px);
-        }
-        .btn-primary {
-          background: linear-gradient(135deg, #ff1e4b 0%, #d8002f 100%);
-          color: #fff;
-          border: none;
-          box-shadow: 0 8px 24px rgba(255,30,75,0.35);
-        }
-        .btn-primary:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 12px 30px rgba(255,30,75,0.5);
-        }
-
-        /* ============ PLAN BANNER ============ */
-        .plan-banner {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          flex-wrap: wrap;
-          padding: 18px 22px;
-          border-radius: var(--radius);
-          background:
-            radial-gradient(circle at 10% 0%, rgba(255,30,75,0.14), transparent 45%),
-            linear-gradient(135deg, rgba(35,9,14,0.9), rgba(18,4,8,0.95));
-          border: 1px solid var(--card-border);
-          margin-bottom: 22px;
-          position: relative;
-          overflow: hidden;
-        }
-        .plan-banner::before {
-          content: "";
-          position: absolute;
-          top: 0; left: 0; right: 0;
-          height: 1px;
-          background: linear-gradient(90deg, transparent, rgba(255,30,75,0.7), transparent);
-          animation: shine 5s linear infinite;
-          background-size: 200% 100%;
-        }
-        @keyframes shine {
-          0%   { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-
-        .plan-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          flex: 1;
-          min-width: 280px;
-        }
-        .plan-banner-icon {
-          width: 46px;
-          height: 46px;
-          border-radius: 12px;
-          background: linear-gradient(135deg, #ff1e4b, #b8002c);
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-          box-shadow: 0 0 22px rgba(255,30,75,0.5);
-          margin: 0 !important;
-        }
-        .plan-banner-icon svg {
-          width: 22px;
-          height: 22px;
-          color: #fff;
-        }
-        .plan-info strong {
-          font-size: 15px;
-          font-weight: 900;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          margin-bottom: 4px;
-          color: #fff;
-        }
-        .plan-info strong .zap {
-          font-size: 16px;
-        }
-        .plan-tag {
-          font-size: 10px;
-          font-weight: 800;
-          padding: 2px 8px;
-          border-radius: 999px;
-          background: rgba(91,141,255,0.14);
-          color: #9ab4ff;
-          border: 1px solid rgba(91,141,255,0.35);
-          letter-spacing: 0.4px;
-          text-transform: uppercase;
-        }
-        .plan-info p {
-          font-size: 12px;
-          color: var(--muted);
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .plan-info .dot-sep {
-          width: 3px;
-          height: 3px;
-          border-radius: 50%;
-          background: var(--muted-dim);
-        }
-
-        /* ============ STATS GRID ============ */
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
-          margin-bottom: 22px;
-        }
-
-        .stat-card {
-          position: relative;
-          padding: 18px 20px 16px;
-          border-radius: var(--radius);
-          background: linear-gradient(165deg, rgba(28,7,12,0.82), rgba(14,3,7,0.95));
-          border: 1px solid var(--card-border);
-          transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
-          overflow: hidden;
-          min-height: 132px;
-          display: flex;
-          flex-direction: column;
-          transform-style: preserve-3d;
-        }
-        .stat-card::before {
-          content: "";
-          position: absolute;
-          top: 0; left: 0;
-          width: 100%;
-          height: 3px;
-          background: var(--accent, #ff1e4b);
-          opacity: 0.8;
-        }
-        .stat-card:hover {
-          border-color: var(--card-border-hover);
-          box-shadow: 0 14px 34px rgba(255,30,75,0.14);
-        }
-
-        .stat-top {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 14px;
-        }
-        .stat-icon {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
-          display: grid;
-          place-items: center;
-          background: rgba(255,30,75,0.12);
-          border: 1px solid rgba(255,30,75,0.22);
-          color: var(--red-light);
-        }
-        .stat-icon svg {
-          width: 18px;
-          height: 18px;
-        }
-        .stat-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          font-size: 10px;
-          font-weight: 800;
-          padding: 4px 9px;
-          border-radius: 999px;
-          letter-spacing: 0.3px;
-          text-transform: uppercase;
-        }
-        .badge-gold {
-          background: rgba(255,184,52,0.14);
-          color: #ffb834;
-          border: 1px solid rgba(255,184,52,0.35);
-        }
-        .badge-green {
-          background: rgba(43,242,154,0.14);
-          color: #2bf29a;
-          border: 1px solid rgba(43,242,154,0.35);
-        }
-        .badge-blue {
-          background: rgba(91,141,255,0.14);
-          color: #9ab4ff;
-          border: 1px solid rgba(91,141,255,0.35);
-        }
-
-        .stat-label {
-          font-size: 10.5px;
-          font-weight: 800;
-          letter-spacing: 1.2px;
-          text-transform: uppercase;
-          color: var(--muted-dim);
-          margin-bottom: 8px;
-        }
-        .stat-value {
-          font-family: var(--font-display);
-          font-variant-numeric: tabular-nums;
-          font-size: 24px;
-          font-weight: 800;
-          letter-spacing: -0.5px;
-          line-height: 1.1;
-          color: #fff;
-          margin-bottom: auto;
-        }
-        .stat-foot {
-          font-size: 11px;
-          color: var(--muted);
-          margin-top: 12px;
-          font-weight: 600;
-        }
-
-        /* Accent color variants */
-        .stat-card[data-accent="gold"] { --accent: #ffb834; }
-        .stat-card[data-accent="gold"] .stat-icon {
-          background: rgba(255,184,52,0.12);
-          border-color: rgba(255,184,52,0.28);
-          color: #ffb834;
-        }
-        .stat-card[data-accent="green"] { --accent: #2bf29a; }
-        .stat-card[data-accent="green"] .stat-icon {
-          background: rgba(43,242,154,0.12);
-          border-color: rgba(43,242,154,0.28);
-          color: #2bf29a;
-        }
-        .stat-card[data-accent="blue"] { --accent: #5b8dff; }
-        .stat-card[data-accent="blue"] .stat-icon {
-          background: rgba(91,141,255,0.12);
-          border-color: rgba(91,141,255,0.28);
-          color: #5b8dff;
-        }
-        .stat-card[data-accent="purple"] { --accent: #a78bfa; }
-        .stat-card[data-accent="purple"] .stat-icon {
-          background: rgba(167,139,250,0.12);
-          border-color: rgba(167,139,250,0.28);
-          color: #a78bfa;
-        }
-
-        /* ============ PANELS (charts / lists) ============ */
-        .panels-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-          margin-bottom: 16px;
-        }
-        .dash-panel {
-          padding: 20px 22px;
-          border-radius: var(--radius);
-          background: linear-gradient(165deg, rgba(24,6,10,0.82), rgba(12,2,6,0.95));
-          border: 1px solid var(--card-border);
-          transition: border-color 0.25s ease;
-        }
-        .dash-panel:hover {
-          border-color: var(--card-border-hover);
-        }
-
-        .panel-head {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding-bottom: 14px;
-          border-bottom: 1px solid rgba(255,45,85,0.12);
-          margin-bottom: 16px;
-        }
-        .panel-title {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 14.5px;
-          font-weight: 800;
-          letter-spacing: -0.2px;
-          color: #fff2f4;
-        }
-        .panel-title .t-icon {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          display: grid;
-          place-items: center;
-          background: rgba(43,242,154,0.12);
-          color: #2bf29a;
-          border: 1px solid rgba(43,242,154,0.28);
-        }
-        .panel-title .t-icon.purple {
-          background: rgba(167,139,250,0.12);
-          color: #a78bfa;
-          border-color: rgba(167,139,250,0.28);
-        }
-        .panel-title .t-icon.gold {
-          background: rgba(255,184,52,0.12);
-          color: #ffb834;
-          border-color: rgba(255,184,52,0.28);
-        }
-        .panel-title .t-icon svg {
-          width: 15px;
-          height: 15px;
-        }
-
-        .panel-action {
-          font-size: 11.5px;
-          font-weight: 800;
-          padding: 7px 13px;
-          border-radius: 9px;
-          color: #ffd6dc;
-          background: rgba(28,8,12,0.7);
-          border: 1px solid var(--card-border);
-          transition: all 0.2s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          cursor: pointer;
-          font-family: inherit;
-        }
-        .panel-action:hover {
-          background: rgba(48,12,19,0.9);
-          border-color: rgba(255,60,95,0.5);
-          color: #fff;
-        }
-        .panel-action svg {
-          width: 12px;
-          height: 12px;
-        }
-
-        /* Empty state inside panels */
-        .empty-state {
-          padding: 40px 20px 36px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          gap: 16px;
-          min-height: 230px;
-        }
-        .empty-icon {
-          width: 80px;
-          height: 80px;
-          display: grid;
-          place-items: center;
-          color: rgba(255,45,85,0.35);
-        }
-        .empty-icon svg {
-          width: 100%;
-          height: 100%;
-          stroke-width: 1.4;
-        }
-        .empty-title {
-          font-size: 14px;
-          font-weight: 800;
-          color: var(--text);
-          letter-spacing: -0.2px;
-        }
-        .empty-sub {
-          font-size: 12px;
-          color: var(--muted);
-          margin-top: -8px;
-          max-width: 260px;
-          line-height: 1.55;
-        }
-        .empty-btn {
-          margin-top: 6px;
-          padding: 10px 18px;
-          border-radius: 10px;
-          font-size: 12.5px;
-          font-weight: 800;
-          color: #fff;
-          background: linear-gradient(135deg, #ff1e4b, #d8002f);
-          border: none;
-          box-shadow: 0 8px 22px rgba(255,30,75,0.35);
-          transition: all 0.22s ease;
-          cursor: pointer;
-          font-family: inherit;
-        }
-        .empty-btn:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 12px 28px rgba(255,30,75,0.55);
-        }
-
-        /* Item list rows inside panels */
-        .panel-item-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 11px 0;
-          border-bottom: 1px solid rgba(255,45,85,0.1);
-        }
-        .panel-item-row:last-child {
-          border-bottom: none;
-        }
-        .item-icon-box {
-          width: 34px;
-          height: 34px;
-          border-radius: 10px;
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-        }
-
-        /* ============ RESPONSIVE ============ */
-        @media (max-width: 1100px) {
-          .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          .panels-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        @media (max-width: 768px) {
-          .dash-container {
-            width: calc(100% - 28px);
-            padding-top: 18px;
-          }
-          .topbar {
-            padding: 0 14px;
-          }
-          .topbar-left, .topbar-right {
-            min-width: auto;
-          }
-          .topbar-center {
-            display: none;
-          }
-          .greet-text h1 {
-            font-size: 21px;
-          }
-          .greet-text h1 .wave {
-            font-size: 20px;
-          }
-          .greet-row {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .greet-actions {
-            width: 100%;
-          }
-          .greet-actions .dash-btn {
-            flex: 1;
-          }
-          .plan-banner {
-            padding: 16px;
-          }
-          .plan-left {
-            min-width: auto;
-          }
-
-          /* MOBILE: 2 cards per row */
-          .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-          }
-          .stat-card {
-            padding: 14px 14px 12px;
-            min-height: 118px;
-          }
-          .stat-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-          }
-          .stat-icon svg {
-            width: 16px;
-            height: 16px;
-          }
-          .stat-label {
-            font-size: 9.5px;
-            letter-spacing: 1px;
-            margin-bottom: 6px;
-          }
-          .stat-value {
-            font-size: 20px;
-          }
-          .stat-foot {
-            font-size: 10.5px;
-            margin-top: 10px;
-          }
-          .stat-top {
-            margin-bottom: 10px;
-            gap: 6px;
-          }
-          .stat-badge {
-            font-size: 9px;
-            padding: 3px 7px;
-          }
-        }
-        @media (max-width: 480px) {
-          .topbar-right .icon-btn:first-child {
-            display: none;
-          }
-          .plan-info strong {
-            font-size: 14px;
-          }
-          .dash-panel {
-            padding: 16px;
-          }
-          .panel-head {
-            padding-bottom: 12px;
-            margin-bottom: 14px;
-          }
-          .panel-title {
-            font-size: 13.5px;
-          }
-
-          /* Tighter 2-col grid on very small screens */
-          .stats-grid {
-            gap: 10px;
-          }
-          .stat-card {
-            padding: 12px 12px 11px;
-            min-height: 112px;
-          }
-          .stat-value {
-            font-size: 18px;
-          }
-          .stat-label {
-            font-size: 9px;
-          }
-          .stat-foot {
-            font-size: 10px;
-          }
-        }
-      `}</style>
 
       {/* ============ TOP NAV ============ */}
       <header className="topbar">
@@ -1057,13 +305,14 @@ export default function DashboardView({
 
       {/* ============ MAIN CONTENT ============ */}
       <main className="dash-container">
-        {pullOffset > 12 && (
+        {pullState !== 'idle' && (
           <div
-            className="flex items-center justify-center gap-2 text-xs font-bold text-[#ff8ca3] pb-3 transition-all"
-            style={{ opacity: Math.min(1, pullOffset / 56) }}
+            ref={pullIndicatorRef}
+            className="flex items-center justify-center gap-2 text-xs font-bold text-[#ff8ca3] pb-3 transition-opacity"
+            style={{ opacity: pullState === 'ready' ? 1 : 0.6 }}
           >
-            <FontAwesomeIcon icon={faRotateRight} className={`text-[13px] ${pullOffset >= 56 ? 'animate-spin text-[#2bf29a]' : ''}`} />
-            <span>{pullOffset >= 56 ? 'Release to refresh' : 'Pull down to refresh'}</span>
+            <FontAwesomeIcon icon={faRotateRight} className={`text-[13px] ${pullState === 'ready' ? 'animate-spin text-[#2bf29a]' : ''}`} />
+            <span>{pullState === 'ready' ? 'Release to refresh' : 'Pull down to refresh'}</span>
           </div>
         )}
 
@@ -1167,12 +416,7 @@ export default function DashboardView({
 
         {/* Row 1: 4 cards */}
         <div className="stats-grid">
-          <div 
-            className="stat-card" 
-            data-accent="gold"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="gold">
             <div className="stat-top">
               <div className="stat-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1192,12 +436,7 @@ export default function DashboardView({
             <div className="stat-foot">Direct into your UPI account</div>
           </div>
 
-          <div 
-            className="stat-card" 
-            data-accent="blue"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="blue">
             <div className="stat-top">
               <div className="stat-icon">
                 <FontAwesomeIcon icon={faBolt} />
@@ -1221,12 +460,7 @@ export default function DashboardView({
             <div className="stat-foot">Used for fees &amp; plans</div>
           </div>
 
-          <div 
-            className="stat-card" 
-            data-accent="green"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="green">
             <div className="stat-top">
               <div className="stat-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1254,12 +488,7 @@ export default function DashboardView({
             </div>
           </div>
 
-          <div 
-            className="stat-card" 
-            data-accent="purple"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="purple">
             <div className="stat-top">
               <div className="stat-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1281,12 +510,7 @@ export default function DashboardView({
 
         {/* Row 2: 4 cards */}
         <div className="stats-grid">
-          <div 
-            className="stat-card" 
-            data-accent="blue"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="blue">
             <div className="stat-top">
               <div className="stat-icon">
                 <FontAwesomeIcon icon={faReceipt} />
@@ -1302,12 +526,7 @@ export default function DashboardView({
             </div>
           </div>
 
-          <div 
-            className="stat-card" 
-            data-accent="gold"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
-          >
+          <div className="stat-card" data-accent="gold">
             <div className="stat-top">
               <div className="stat-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1327,11 +546,9 @@ export default function DashboardView({
             </div>
           </div>
 
-          <div 
-            className="stat-card" 
+          <div
+            className="stat-card"
             data-accent="green"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
             style={{ cursor: 'pointer' }}
             onClick={() => onViewChange('pricing')}
           >
@@ -1366,11 +583,9 @@ export default function DashboardView({
             </div>
           </div>
 
-          <div 
-            className="stat-card" 
+          <div
+            className="stat-card"
             data-accent="purple"
-            onMouseMove={handleCardMouseMove}
-            onMouseLeave={handleCardMouseLeave}
             style={{ cursor: 'pointer' }}
             onClick={() => onViewChange('referral')}
           >
@@ -1420,19 +635,19 @@ export default function DashboardView({
                   <div className="p-3 rounded-xl bg-[rgba(43,242,154,0.08)] border border-[rgba(43,242,154,0.2)] text-center">
                     <div className="text-[10px] uppercase font-bold text-[#2bf29a]">Successful</div>
                     <div className="text-lg font-black text-[#fff] mt-1">
-                      {transactions.filter(t => t.status === 'Success').length}
+                      {outcomeCounts.success}
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-[rgba(255,184,52,0.08)] border border-[rgba(255,184,52,0.2)] text-center">
                     <div className="text-[10px] uppercase font-bold text-[#ffb834]">Pending</div>
                     <div className="text-lg font-black text-[#fff] mt-1">
-                      {transactions.filter(t => t.status === 'Pending').length}
+                      {outcomeCounts.pending}
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-[rgba(255,30,75,0.08)] border border-[rgba(255,30,75,0.2)] text-center">
                     <div className="text-[10px] uppercase font-bold text-[#ff4d6d]">Failed</div>
                     <div className="text-lg font-black text-[#fff] mt-1">
-                      {transactions.filter(t => t.status === 'Failed').length}
+                      {outcomeCounts.failed}
                     </div>
                   </div>
                 </div>
@@ -1632,3 +847,769 @@ export default function DashboardView({
     </div>
   );
 }
+
+const DashboardView = React.memo(DashboardViewInner);
+export default DashboardView;
+
+const DASHBOARD_CSS = `
+  :root {
+    --bg: #0b0204;
+    --bg-2: rgba(20,5,8,0.65);
+    --bg-card: rgba(22,6,9,0.75);
+    --bg-card-solid: rgba(18,4,7,0.92);
+    --card-border: rgba(255,45,85,0.18);
+    --card-border-hover: rgba(255,60,95,0.45);
+    --text: #fff2f4;
+    --muted: #b89fa5;
+    --muted-dim: #83686e;
+    --red-primary: #ff1e4b;
+    --red-light: #ff4d6d;
+    --red-dark: #380a13;
+    --gold: #ffb834;
+    --green: #2bf29a;
+    --blue: #5b8dff;
+    --purple: #a78bfa;
+    --radius: 18px;
+  }
+
+  .hamropay-dashboard-wrap {
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(circle at 85% 15%, rgba(255,30,75,0.09), transparent 32%),
+      radial-gradient(circle at 15% 30%, rgba(180,10,40,0.09), transparent 30%),
+      linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  /* ============ TOP NAV ============ */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: rgba(11,2,4,0.96);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 140px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    transition: color 0.16s ease, background-color 0.16s ease;
+    position: relative;
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+  .icon-btn:hover {
+    color: #ff94a7;
+    background: rgba(255,30,75,0.08);
+  }
+  .icon-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .icon-btn .badge-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red-primary);
+    box-shadow: 0 0 8px var(--red-primary);
+    border: 1.5px solid #0b0204;
+  }
+
+  .topbar-center {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--text);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 140px;
+    justify-content: flex-end;
+  }
+
+  .topbar-admin-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
+    background: rgba(255, 30, 75, 0.08);
+    border: 1px solid rgba(255, 45, 85, 0.22);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .topbar-admin-chip:hover {
+    background: rgba(255, 30, 75, 0.16);
+    border-color: rgba(255, 60, 95, 0.45);
+  }
+  .topbar-admin-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff1e4b, #b8002c);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 10px rgba(255, 30, 75, 0.4);
+    flex-shrink: 0;
+  }
+  .topbar-admin-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    text-align: left;
+  }
+  .topbar-admin-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff2f4;
+    white-space: nowrap;
+  }
+  .topbar-admin-badge {
+    font-size: 9px;
+    font-weight: 800;
+    color: #ff4d6d;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* ============ MAIN LAYOUT ============ */
+  .dash-container {
+    width: min(1400px, 100% - 40px);
+    margin: 0 auto;
+    padding: 26px 0 60px;
+  }
+
+  /* ============ GREETING ROW ============ */
+  .greet-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    width: 100%;
+  }
+  .greet-text {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+  .greet-text h1 {
+    font-family: var(--font-display);
+    font-size: clamp(20px, 2.5vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.28;
+    margin-bottom: 5px;
+    color: #fff2f4;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+  .greet-text h1 .user-highlight {
+    color: #ff3b65;
+    background: linear-gradient(135deg, #ff4d6d, #ff1e4b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .greet-text h1 .wave {
+    display: inline-block;
+    animation: wave 1.6s ease-in-out 1;
+    transform-origin: 70% 70%;
+    font-size: 24px;
+    vertical-align: -1px;
+    margin-left: 6px;
+  }
+  @keyframes wave {
+    0%,100% { transform: rotate(0deg); }
+    20%     { transform: rotate(14deg); }
+    40%     { transform: rotate(-8deg); }
+    60%     { transform: rotate(14deg); }
+    80%     { transform: rotate(-4deg); }
+  }
+  .greet-text p {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .greet-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .dash-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .dash-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn-ghost {
+    background: rgba(28,8,12,0.75);
+    border: 1px solid var(--card-border);
+    color: #ffd6dc;
+  }
+  .btn-ghost:hover {
+    background: rgba(48,12,19,0.92);
+    border-color: rgba(255,60,95,0.5);
+    transform: translateY(-1px);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ff1e4b 0%, #d8002f 100%);
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 20px rgba(255,30,75,0.32);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.45);
+  }
+
+  /* ============ PLAN BANNER ============ */
+  .plan-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 18px 22px;
+    border-radius: var(--radius);
+    background:
+      radial-gradient(circle at 10% 0%, rgba(255,30,75,0.14), transparent 45%),
+      linear-gradient(135deg, rgba(35,9,14,0.92), rgba(18,4,8,0.96));
+    border: 1px solid var(--card-border);
+    margin-bottom: 22px;
+    position: relative;
+    overflow: hidden;
+    contain: layout style;
+  }
+  .plan-banner::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,30,75,0.7), transparent);
+  }
+
+  .plan-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 280px;
+  }
+  .plan-banner-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ff1e4b, #b8002c);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(255,30,75,0.42);
+    margin: 0 !important;
+  }
+  .plan-banner-icon svg {
+    width: 22px;
+    height: 22px;
+    color: #fff;
+  }
+  .plan-info strong {
+    font-size: 15px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .plan-info strong .zap {
+    font-size: 16px;
+  }
+  .plan-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(91,141,255,0.14);
+    color: #9ab4ff;
+    border: 1px solid rgba(91,141,255,0.35);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .plan-info p {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .plan-info .dot-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--muted-dim);
+  }
+
+  /* ============ STATS GRID ============ */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    position: relative;
+    padding: 18px 20px 16px;
+    border-radius: var(--radius);
+    background: linear-gradient(165deg, rgba(28,7,12,0.88), rgba(14,3,7,0.96));
+    border: 1px solid var(--card-border);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    overflow: hidden;
+    min-height: 132px;
+    display: flex;
+    flex-direction: column;
+    contain: layout style;
+  }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--accent, #ff1e4b);
+    opacity: 0.8;
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--card-border-hover);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.14);
+  }
+
+  .stat-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(255,30,75,0.12);
+    border: 1px solid rgba(255,30,75,0.22);
+    color: var(--red-light);
+  }
+  .stat-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .stat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .badge-gold {
+    background: rgba(255,184,52,0.14);
+    color: #ffb834;
+    border: 1px solid rgba(255,184,52,0.35);
+  }
+  .badge-green {
+    background: rgba(43,242,154,0.14);
+    color: #2bf29a;
+    border: 1px solid rgba(43,242,154,0.35);
+  }
+  .badge-blue {
+    background: rgba(91,141,255,0.14);
+    color: #9ab4ff;
+    border: 1px solid rgba(91,141,255,0.35);
+  }
+
+  .stat-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted-dim);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: auto;
+  }
+  .stat-foot {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+    font-weight: 600;
+  }
+
+  /* Accent color variants */
+  .stat-card[data-accent="gold"] { --accent: #ffb834; }
+  .stat-card[data-accent="gold"] .stat-icon {
+    background: rgba(255,184,52,0.12);
+    border-color: rgba(255,184,52,0.28);
+    color: #ffb834;
+  }
+  .stat-card[data-accent="green"] { --accent: #2bf29a; }
+  .stat-card[data-accent="green"] .stat-icon {
+    background: rgba(43,242,154,0.12);
+    border-color: rgba(43,242,154,0.28);
+    color: #2bf29a;
+  }
+  .stat-card[data-accent="blue"] { --accent: #5b8dff; }
+  .stat-card[data-accent="blue"] .stat-icon {
+    background: rgba(91,141,255,0.12);
+    border-color: rgba(91,141,255,0.28);
+    color: #5b8dff;
+  }
+  .stat-card[data-accent="purple"] { --accent: #a78bfa; }
+  .stat-card[data-accent="purple"] .stat-icon {
+    background: rgba(167,139,250,0.12);
+    border-color: rgba(167,139,250,0.28);
+    color: #a78bfa;
+  }
+
+  /* ============ PANELS (charts / lists) ============ */
+  .panels-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .dash-panel {
+    padding: 20px 22px;
+    border-radius: var(--radius);
+    background: linear-gradient(165deg, rgba(24,6,10,0.88), rgba(12,2,6,0.96));
+    border: 1px solid var(--card-border);
+    transition: border-color 0.2s ease;
+    contain: layout style;
+  }
+  .dash-panel:hover {
+    border-color: var(--card-border-hover);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255,45,85,0.12);
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: #fff2f4;
+  }
+  .panel-title .t-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: rgba(43,242,154,0.12);
+    color: #2bf29a;
+    border: 1px solid rgba(43,242,154,0.28);
+  }
+  .panel-title .t-icon.purple {
+    background: rgba(167,139,250,0.12);
+    color: #a78bfa;
+    border-color: rgba(167,139,250,0.28);
+  }
+  .panel-title .t-icon.gold {
+    background: rgba(255,184,52,0.12);
+    color: #ffb834;
+    border-color: rgba(255,184,52,0.28);
+  }
+  .panel-title .t-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .panel-action {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 9px;
+    color: #ffd6dc;
+    background: rgba(28,8,12,0.7);
+    border: 1px solid var(--card-border);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .panel-action:hover {
+    background: rgba(48,12,19,0.9);
+    border-color: rgba(255,60,95,0.5);
+    color: #fff;
+  }
+  .panel-action svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Empty state inside panels */
+  .empty-state {
+    padding: 40px 20px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 16px;
+    min-height: 230px;
+  }
+  .empty-icon {
+    width: 80px;
+    height: 80px;
+    display: grid;
+    place-items: center;
+    color: rgba(255,45,85,0.35);
+  }
+  .empty-icon svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.4;
+  }
+  .empty-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .empty-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: -8px;
+    max-width: 260px;
+    line-height: 1.55;
+  }
+  .empty-btn {
+    margin-top: 6px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #ff1e4b, #d8002f);
+    border: none;
+    box-shadow: 0 8px 22px rgba(255,30,75,0.35);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .empty-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.5);
+  }
+
+  /* Item list rows inside panels */
+  .panel-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(255,45,85,0.1);
+  }
+  .panel-item-row:last-child {
+    border-bottom: none;
+  }
+  .item-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 1100px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .panels-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 768px) {
+    .dash-container {
+      width: calc(100% - 28px);
+      padding-top: 18px;
+    }
+    .topbar {
+      padding: 0 14px;
+    }
+    .topbar-left, .topbar-right {
+      min-width: auto;
+    }
+    .topbar-center {
+      display: none;
+    }
+    .greet-text h1 {
+      font-size: 21px;
+    }
+    .greet-text h1 .wave {
+      font-size: 20px;
+    }
+    .greet-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .greet-actions {
+      width: 100%;
+    }
+    .greet-actions .dash-btn {
+      flex: 1;
+    }
+    .plan-banner {
+      padding: 16px;
+    }
+    .plan-left {
+      min-width: auto;
+    }
+
+    /* MOBILE: 2 cards per row */
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      padding: 14px 14px 12px;
+      min-height: 118px;
+    }
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+    .stat-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    .stat-label {
+      font-size: 9.5px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 20px;
+    }
+    .stat-foot {
+      font-size: 10.5px;
+      margin-top: 10px;
+    }
+    .stat-top {
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+    .stat-badge {
+      font-size: 9px;
+      padding: 3px 7px;
+    }
+  }
+  @media (max-width: 480px) {
+    .topbar-right .icon-btn:first-child {
+      display: none;
+    }
+    .plan-info strong {
+      font-size: 14px;
+    }
+    .dash-panel {
+      padding: 16px;
+    }
+    .panel-head {
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 13.5px;
+    }
+
+    /* Tighter 2-col grid on very small screens */
+    .stats-grid {
+      gap: 10px;
+    }
+    .stat-card {
+      padding: 12px 12px 11px;
+      min-height: 112px;
+    }
+    .stat-value {
+      font-size: 18px;
+    }
+    .stat-label {
+      font-size: 9px;
+    }
+    .stat-foot {
+      font-size: 10px;
+    }
+  }
+`;
+
+const DashboardStyles = React.memo(() => <style>{DASHBOARD_CSS}</style>);

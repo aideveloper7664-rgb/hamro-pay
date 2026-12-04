@@ -41,7 +41,7 @@ const getProviderBrandBadge = (type?: string) => {
   };
 };
 
-export default function PaymentRoutingCard({
+function PaymentRoutingCardInner({
   onViewChange,
   showToast,
   onCashierChanged,
@@ -50,8 +50,10 @@ export default function PaymentRoutingCard({
   const [accounts, setAccounts] = useState<CashierAccount[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const lastFetchedAtRef = React.useRef<number>(0);
 
   const loadAccounts = useCallback(async () => {
+    lastFetchedAtRef.current = Date.now();
     try {
       const list = await getCashierList();
       setAccounts(list);
@@ -63,6 +65,9 @@ export default function PaymentRoutingCard({
   }, []);
 
   useEffect(() => {
+    if (refreshTrigger > 0 && Date.now() - lastFetchedAtRef.current < 4000) {
+      return;
+    }
     loadAccounts();
   }, [loadAccounts, refreshTrigger]);
 
@@ -187,7 +192,7 @@ export default function PaymentRoutingCard({
                 aria-checked={isActive}
                 disabled={Boolean(switchingId) || isLegacyPaytm}
                 onClick={() => handleSelectAccount(acc)}
-                className={`w-full text-left p-3 rounded-xl border transition-all duration-150 flex items-center justify-between gap-2.5 ${
+                className={`w-full text-left p-3 rounded-xl border transition-colors duration-150 flex items-center justify-between gap-2.5 ${
                   isLegacyPaytm
                     ? 'bg-black/25 border-white/10 opacity-60 cursor-not-allowed'
                     : isActive
@@ -253,3 +258,6 @@ export default function PaymentRoutingCard({
     </div>
   );
 }
+
+const PaymentRoutingCard = React.memo(PaymentRoutingCardInner);
+export default PaymentRoutingCard;

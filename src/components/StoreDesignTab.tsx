@@ -1251,7 +1251,7 @@ export default function StoreDesignTab({
           </section>
 
           {/* Sticky Save Changes Bar */}
-          <div className="sticky bottom-3 z-20 p-3.5 rounded-[14px] bg-[#110508]/95 backdrop-blur-md border border-[rgba(255,23,68,0.28)] shadow-2xl flex items-center justify-between gap-3">
+          <div className="sticky bottom-3 z-20 p-3.5 rounded-[14px] bg-[#110508]/98 border border-[rgba(255,23,68,0.28)] shadow-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {isDirty ? (
                 <>

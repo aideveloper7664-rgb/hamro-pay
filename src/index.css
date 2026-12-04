@@ -487,7 +487,8 @@ h1, h2, h3,
   left: 0;
   top: 0;
   transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 100;
   padding: 16px 14px;
   background: linear-gradient(180deg, rgba(20,5,10,0.98), rgba(10,2,5,0.99));
@@ -508,6 +509,8 @@ h1, h2, h3,
   flex-direction: column;
   height: 100vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   background: var(--bg);
 }
 
@@ -518,9 +521,7 @@ h1, h2, h3,
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
-  background: rgba(11, 2, 4, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(11, 2, 4, 0.96);
   border-bottom: 1px solid rgba(255, 45, 85, 0.18);
   position: sticky;
   top: 0;
@@ -1491,9 +1492,7 @@ h1, h2, h3,
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
-  background: rgba(11, 2, 4, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(11, 2, 4, 0.96);
   border-bottom: 1px solid var(--hp-w-card-border);
 }
 
@@ -5111,30 +5110,27 @@ h1, h2, h3,
   right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255, 30, 75, 0.9), transparent);
-  background-size: 200% 100%;
-  animation: shine 6s linear infinite;
 }
 
 .hero-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.5;
+  opacity: 0.45;
   pointer-events: none;
 }
 .hero-orb.o1 {
-  width: 200px;
-  height: 200px;
-  background: #ff1e4b;
-  top: -80px;
-  left: 10%;
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(255, 30, 75, 0.45), transparent 70%);
+  top: -95px;
+  left: 8%;
 }
 .hero-orb.o2 {
-  width: 160px;
-  height: 160px;
-  background: #8b0021;
-  bottom: -60px;
-  right: 15%;
+  width: 220px;
+  height: 220px;
+  background: radial-gradient(circle, rgba(139, 0, 33, 0.55), transparent 70%);
+  bottom: -75px;
+  right: 12%;
 }
 
 .hero-icon {
@@ -5147,9 +5143,8 @@ h1, h2, h3,
   display: grid;
   place-items: center;
   box-shadow:
-    0 0 40px rgba(255, 30, 75, 0.55),
+    0 0 32px rgba(255, 30, 75, 0.48),
     inset 0 2px 0 rgba(255, 255, 255, 0.25);
-  animation: float 4s ease-in-out infinite;
 }
 
 .hero-icon::after {
@@ -5158,7 +5153,6 @@ h1, h2, h3,
   inset: -8px;
   border-radius: 26px;
   border: 1px solid rgba(255, 30, 75, 0.35);
-  animation: pulseRing 3s ease-out infinite;
 }
 
 .hero-icon svg {
@@ -5292,8 +5286,6 @@ h1, h2, h3,
   right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(155, 180, 255, 0.9), transparent);
-  background-size: 200% 100%;
-  animation: shine 5s linear infinite;
 }
 
 .agentic-card:hover {
@@ -5326,7 +5318,6 @@ h1, h2, h3,
   inset: -6px;
   border-radius: 22px;
   border: 1px solid rgba(91, 141, 255, 0.5);
-  animation: pulseRing 2.6s ease-out infinite;
 }
 
 .agentic-icon svg {

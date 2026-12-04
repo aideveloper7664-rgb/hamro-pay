@@ -343,7 +343,7 @@ export default function CustomizePageView({
   return (
     <div className="min-h-full pb-28">
       {/* Top Header */}
-      <div className="border-b border-[rgba(255,23,68,0.22)] bg-[#0a0204]/85 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+      <div className="border-b border-[rgba(255,23,68,0.22)] bg-[#0a0204]/96 sticky top-0 z-30 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {onOpenSidebar && (
             <button
@@ -973,7 +973,7 @@ export default function CustomizePageView({
       {/* ========================================================
           STICKY SAVE / ACTION BAR AT BOTTOM
          ======================================================== */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#0a0204]/95 backdrop-blur-xl border-t border-[rgba(255,23,68,0.22)] px-4 sm:px-8 py-3.5 shadow-2xl">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#0a0204]/98 border-t border-[rgba(255,23,68,0.22)] px-4 sm:px-8 py-3.5 shadow-2xl">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <button

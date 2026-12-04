@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CurrentPlanState, PlanType } from '../types';
 import { hasDeveloperPortalAccess, hasApiDocsAccess } from '../services/plans.service';
@@ -21,7 +21,7 @@ interface SidebarProps {
   onClose: () => void;
 }
 
-export default function Sidebar({
+function SidebarInner({
   currentView,
   onViewChange,
   credits = 0,
@@ -90,7 +90,7 @@ export default function Sidebar({
       {/* Backdrop Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 transition-opacity duration-300"
+          className="fixed inset-0 bg-black/75 z-50 transition-opacity duration-200"
           onClick={onClose}
         />
       )}
@@ -100,7 +100,7 @@ export default function Sidebar({
         className={`
           sidebar ${isOpen ? 'open' : ''} hp-sidebar fixed top-0 left-0 z-50
           transform ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-          transition-transform duration-300 ease-in-out
+          will-change-transform transition-transform duration-200 ease-out
           flex-shrink-0 select-none shadow-[10px_0_40px_rgba(0,0,0,0.85)]
         `}
       >
@@ -746,4 +746,7 @@ export default function Sidebar({
     </>
   );
 }
+
+const Sidebar = React.memo(SidebarInner);
+export default Sidebar;
 

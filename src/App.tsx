@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import {
   initialNotifications,
   defaultProfile
@@ -8,25 +8,7 @@ import { ApiService, getApiConfig, saveApiConfig, DEFAULT_API_BASE } from './lib
 import { clearHamroStorage, removeStaleCacheKeys } from './services/api';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import AuthScreen from './components/AuthScreen';
-import LandingPage from './components/LandingPage';
 import DashboardView from './components/DashboardView';
-import PaymentLinksView from './components/PaymentLinksView';
-import WalletView from './components/WalletView';
-import TransactionsView from './components/TransactionsView';
-import PaytmConnectView from './components/PaytmConnectView';
-import NotificationsView from './components/NotificationsView';
-import PricingView from './components/PricingView';
-import ProfileView from './components/ProfileView';
-import ReferralView from './components/ReferralView';
-import PromoView from './components/PromoView';
-import SupportView from './components/SupportView';
-import DeveloperPortalView from './components/DeveloperPortalView';
-import FamPayConnectView from './components/FamPayConnectView';
-import AmazonConnectView from './components/AmazonConnectView';
-import CustomizePageView from './components/CustomizePageView';
-import StorePortalView from './components/StorePortalView';
-import StoreCustomizeView from './components/StoreCustomizeView';
 import { CashierAccount, getActiveCashier, getCashierList } from './services/cashier.service';
 import { getCreditBalance } from './services/credits.service';
 import { getWalletBalance } from './services/wallet.service';
@@ -35,7 +17,6 @@ import {
   getPlans,
   getCurrentPlan,
   getRequiredPlanName,
-  hasDeveloperPortalAccess,
   hasApiDocsAccess,
   notifyApiOrPlanError,
   ShowToastFn,
@@ -45,12 +26,38 @@ import Modal from './components/Modal';
 import CreatePaymentLinkModal from './components/CreatePaymentLinkModal';
 import NoCashierWarningModal from './components/NoCashierWarningModal';
 import Toast, { ToastItem } from './components/Toast';
-import { Link as LinkIcon, Wallet, Info, Cloud, Wifi, HelpCircle, Key } from 'lucide-react';
-import { PayPage } from './pages/pay/PayPage';
-import { PublicStorePage } from './pages/store/PublicStorePage';
-import { ApiDocsPage } from './pages/docs/ApiDocsPage';
-import AuthCallback from './pages/AuthCallback';
+import { Wallet, Info, Cloud, Wifi, Key } from 'lucide-react';
 import { supabase } from './config/supabase';
+
+const AuthScreen = lazy(() => import('./components/AuthScreen'));
+const LandingPage = lazy(() => import('./components/LandingPage'));
+const PaymentLinksView = lazy(() => import('./components/PaymentLinksView'));
+const WalletView = lazy(() => import('./components/WalletView'));
+const TransactionsView = lazy(() => import('./components/TransactionsView'));
+const PaytmConnectView = lazy(() => import('./components/PaytmConnectView'));
+const NotificationsView = lazy(() => import('./components/NotificationsView'));
+const PricingView = lazy(() => import('./components/PricingView'));
+const ProfileView = lazy(() => import('./components/ProfileView'));
+const ReferralView = lazy(() => import('./components/ReferralView'));
+const PromoView = lazy(() => import('./components/PromoView'));
+const SupportView = lazy(() => import('./components/SupportView'));
+const DeveloperPortalView = lazy(() => import('./components/DeveloperPortalView'));
+const FamPayConnectView = lazy(() => import('./components/FamPayConnectView'));
+const AmazonConnectView = lazy(() => import('./components/AmazonConnectView'));
+const CustomizePageView = lazy(() => import('./components/CustomizePageView'));
+const StorePortalView = lazy(() => import('./components/StorePortalView'));
+const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback'));
+const PayPage = lazy(() => import('./pages/pay/PayPage').then((m) => ({ default: m.PayPage })));
+const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then((m) => ({ default: m.PublicStorePage })));
+const ApiDocsPage = lazy(() => import('./pages/docs/ApiDocsPage').then((m) => ({ default: m.ApiDocsPage })));
+
+const ViewLoader = () => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
+    <div className="w-40 h-3.5 rounded-lg bg-white/10 animate-pulse" />
+    <div className="w-56 h-2.5 rounded-lg bg-white/5 animate-pulse" />
+  </div>
+);
 
 export default function App() {
   // --- Persistent State Synchronization (localStorage) ---
@@ -126,6 +133,7 @@ export default function App() {
 
   const isRefreshingRef = useRef<boolean>(false);
   const lastSyncAtRef = useRef<number>(0);
+  const hasSyncedOnceRef = useRef<boolean>(false);
   const plansCatalogRef = useRef<PlanDefinition[]>([]);
   plansCatalogRef.current = plansCatalog;
 
@@ -257,6 +265,26 @@ export default function App() {
   // UI Control states
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // --- Global Toasts handlers ---
+  const showToast: ShowToastFn = useCallback((
+    message: string,
+    type: 'success' | 'error' | 'info' = 'success',
+    action?: { label: string; onClick: () => void }
+  ) => {
+    const newToast: ToastItem = {
+      id: Date.now() + Math.random(),
+      message,
+      type,
+      actionLabel: action?.label,
+      onAction: action?.onClick,
+    };
+    setToasts(prev => [...prev, newToast]);
+  }, []);
+
+  const removeToast = useCallback((id: string | number) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
   
   // Modals controller states
   const [activeModal, setActiveModal] = useState<'create_link' | 'add_funds' | 'api_settings' | null>(null);
@@ -331,7 +359,7 @@ export default function App() {
     const now = Date.now();
     if (!opts?.force) {
       if (isRefreshingRef.current) return;
-      if (now - lastSyncAtRef.current < 5000) return;
+      if (now - lastSyncAtRef.current < 30000) return;
     }
 
     isRefreshingRef.current = true;
@@ -443,7 +471,11 @@ export default function App() {
         support: { status: 'REAL', route: 'POST /api/support' }
       }));
       setIsApiSimulated(false);
-      setRefreshTick(t => t + 1);
+      if (hasSyncedOnceRef.current) {
+        setRefreshTick(t => t + 1);
+      } else {
+        hasSyncedOnceRef.current = true;
+      }
 
       if (!opts?.silent) {
         showToast('Dashboard synced with server.', 'success');
@@ -456,7 +488,7 @@ export default function App() {
       isRefreshingRef.current = false;
       setIsRefreshing(false);
     }
-  }, [isLoggedIn, applyPlanState]);
+  }, [isLoggedIn, applyPlanState, showToast]);
 
   const handlePlanUpdated = useCallback((nextState: CurrentPlanState) => {
     applyPlanState(nextState);
@@ -534,6 +566,7 @@ export default function App() {
     const onUnauthorized = () => {
       if (handling401 || !isLoggedIn) return;
       handling401 = true;
+      hasSyncedOnceRef.current = false;
       clearHamroStorage();
       setApiToken('');
       setIsLoggedIn(false);
@@ -549,7 +582,7 @@ export default function App() {
     };
     window.addEventListener('hamropay:unauthorized', onUnauthorized);
     return () => window.removeEventListener('hamropay:unauthorized', onUnauthorized);
-  }, [isLoggedIn]);
+  }, [isLoggedIn, showToast]);
 
   // Initial sync on login + refetch on focus, visibilitychange, and 60s interval
   useEffect(() => {
@@ -582,26 +615,6 @@ export default function App() {
       window.removeEventListener('focus', onWindowFocus);
     };
   }, [isLoggedIn, apiBaseUrl, refreshWorkspaceData]);
-
-  // --- Global Toasts handlers ---
-  const showToast: ShowToastFn = (
-    message: string,
-    type: 'success' | 'error' | 'info' = 'success',
-    action?: { label: string; onClick: () => void }
-  ) => {
-    const newToast: ToastItem = {
-      id: Date.now() + Math.random(),
-      message,
-      type,
-      actionLabel: action?.label,
-      onAction: action?.onClick,
-    };
-    setToasts(prev => [...prev, newToast]);
-  };
-
-  const removeToast = (id: string | number) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  };
 
   // --- Login handler ---
   const handleLoginSuccess = (token: string, user: any) => {
@@ -641,12 +654,13 @@ export default function App() {
     setCurrentView('dashboard');
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     try {
       await supabase.auth.signOut();
     } catch (err) {
       console.error('Supabase signout error:', err);
     }
+    hasSyncedOnceRef.current = false;
     clearHamroStorage();
     setApiToken('');
     saveApiConfig({
@@ -674,17 +688,20 @@ export default function App() {
     setAuthMode(null);
     setActiveCashier(null);
     showToast('You have been signed out of your merchant workspace.', 'info');
-  };
+  }, [apiBaseUrl, apiEnabled, showToast]);
 
   // --- Notifications handler ---
   const handleMarkAllRead = async () => {
-    const { isSimulated } = await ApiService.markAllNotificationsRead();
+    await ApiService.markAllNotificationsRead();
     setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
     
     showToast('All alerts marked as read.', 'success');
   };
 
-  const unreadNotificationsCount = notifications.filter(n => n.unread).length;
+  const unreadNotificationsCount = useMemo(
+    () => notifications.reduce((acc, n) => acc + (n.unread ? 1 : 0), 0),
+    [notifications]
+  );
 
   const [togglingLinkId, setTogglingLinkId] = useState<string | number | null>(null);
 
@@ -769,7 +786,7 @@ export default function App() {
     setActiveModal('create_link');
   };
 
-  const handleOpenCreateLink = async () => {
+  const handleOpenCreateLink = useCallback(async () => {
     const merchant = JSON.parse(localStorage.getItem('hamropay_merchant') || '{}');
     const apiKey = merchant.api_key || localStorage.getItem('hamropay_api_key') || '';
 
@@ -784,7 +801,7 @@ export default function App() {
       console.error('Active cashier check error:', err);
       showToast('Could not verify payment account, try again', 'error');
     }
-  };
+  }, [showToast]);
 
   const handleDeleteLink = (id: string | number) => {
     setPaymentLinks(prev => prev.filter(l => l.id !== id && (l as any).link_id !== id));
@@ -925,6 +942,18 @@ export default function App() {
     showToast('Transactions ledger CSV file downloaded successfully.', 'success');
   };
 
+  const handleOpenSidebar = useCallback(() => setIsSidebarOpen(true), []);
+  const handleCloseSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const handleDashboardRefresh = useCallback(() => refreshWorkspaceData({ silent: false, force: true }), [refreshWorkspaceData]);
+  const handleSilentRefresh = useCallback(() => refreshWorkspaceData({ silent: true, force: true }), [refreshWorkspaceData]);
+  const handleOpenNoCashierModal = useCallback(() => setIsNoCashierModalOpen(true), []);
+  const handleOpenApiSettings = useCallback(() => {
+    setModalApiUrlInput(apiBaseUrl);
+    setModalApiEnabledInput(apiEnabled);
+    setModalApiTokenInput(apiToken);
+    setActiveModal('api_settings');
+  }, [apiBaseUrl, apiEnabled, apiToken]);
+
   // --- Render active viewport ---
   const renderActiveView = () => {
     switch (currentView) {
@@ -940,12 +969,12 @@ export default function App() {
             isPlanLoaded={isPlanLoaded}
             onViewChange={setCurrentView}
             onCreatePaymentLink={handleOpenCreateLink}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             unreadNotifications={unreadNotificationsCount}
             showToast={showToast}
             onCashierChanged={handleCashierChanged}
             isRefreshing={isRefreshing}
-            onRefresh={() => refreshWorkspaceData({ silent: false, force: true })}
+            onRefresh={handleDashboardRefresh}
             refreshTrigger={refreshTick}
           />
         );
@@ -961,7 +990,7 @@ export default function App() {
             onDeleteLink={handleDeleteLink}
             onCreateNewLink={handleOpenCreateLink}
             showToast={showToast}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             onViewChange={setCurrentView}
             unreadNotifications={unreadNotificationsCount}
           />
@@ -971,8 +1000,8 @@ export default function App() {
           <WalletView
             onViewChange={setCurrentView}
             showToast={showToast}
-            onRefreshWallet={() => refreshWorkspaceData({ silent: true, force: true })}
-            onRefreshPlan={() => refreshWorkspaceData({ silent: true, force: true })}
+            onRefreshWallet={handleSilentRefresh}
+            onRefreshPlan={handleSilentRefresh}
           />
         );
       case 'transactions':
@@ -1009,7 +1038,7 @@ export default function App() {
             activeCashier={activeCashier}
             planState={currentPlanState}
             plansCatalog={plansCatalog}
-            onApiKeyChanged={() => refreshWorkspaceData({ silent: true, force: true })}
+            onApiKeyChanged={handleSilentRefresh}
           />
         );
       case 'referral':
@@ -1018,7 +1047,7 @@ export default function App() {
         return (
           <PromoView
             showToast={showToast}
-            onRefreshWallet={() => refreshWorkspaceData({ silent: true, force: true })}
+            onRefreshWallet={handleSilentRefresh}
           />
         );
       case 'support':
@@ -1042,14 +1071,14 @@ export default function App() {
         return (
           <DeveloperPortalView 
             showToast={showToast}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             onViewChange={setCurrentView}
             gatewayMode={gatewayMode}
             setGatewayMode={setGatewayMode}
             activeCashier={activeCashier}
             planState={currentPlanState}
             plansCatalog={plansCatalog}
-            onDeveloperUpdated={() => refreshWorkspaceData({ silent: true, force: true })}
+            onDeveloperUpdated={handleSilentRefresh}
             onCashierChanged={handleCashierChanged}
             refreshTrigger={refreshTick}
           />
@@ -1127,7 +1156,7 @@ export default function App() {
         return (
           <FamPayConnectView
             showToast={showToast}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             onViewChange={setCurrentView}
             unreadNotifications={unreadNotificationsCount}
             onCashierChanged={handleCashierChanged}
@@ -1140,7 +1169,7 @@ export default function App() {
         return (
           <CustomizePageView
             showToast={showToast}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             onViewChange={setCurrentView}
             merchantName={profile.name}
             planState={currentPlanState}
@@ -1155,7 +1184,7 @@ export default function App() {
             onViewChange={handleSafeViewChange}
             activeCashier={activeCashier}
             planState={currentPlanState}
-            onOpenNoCashierModal={() => setIsNoCashierModalOpen(true)}
+            onOpenNoCashierModal={handleOpenNoCashierModal}
           />
         );
 
@@ -1181,12 +1210,12 @@ export default function App() {
             isPlanLoaded={isPlanLoaded}
             onViewChange={setCurrentView}
             onCreatePaymentLink={handleOpenCreateLink}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             unreadNotifications={unreadNotificationsCount}
             showToast={showToast}
             onCashierChanged={handleCashierChanged}
             isRefreshing={isRefreshing}
-            onRefresh={() => refreshWorkspaceData({ silent: false, force: true })}
+            onRefresh={handleDashboardRefresh}
             refreshTrigger={refreshTick}
           />
         );
@@ -1207,7 +1236,11 @@ export default function App() {
   // Check if current route is Auth Callback (/auth/callback)
   const isCallbackView = typeof window !== 'undefined' && window.location.pathname.includes('/auth/callback');
   if (isCallbackView) {
-    return <AuthCallback />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
+        <AuthCallback />
+      </Suspense>
+    );
   }
 
   // Check if current route is Pay View (public payment checkout link: /pay/:linkId or /pay/:orderId)
@@ -1215,10 +1248,12 @@ export default function App() {
   if (isPayView) {
     return (
       <div className="min-h-screen bg-[#070102] text-[#fff2f4] font-sans">
-        <PayPage onBackToDashboard={() => {
-          window.history.pushState({}, '', '/');
-          window.location.reload();
-        }} />
+        <Suspense fallback={<ViewLoader />}>
+          <PayPage onBackToDashboard={() => {
+            window.history.pushState({}, '', '/');
+            window.location.reload();
+          }} />
+        </Suspense>
       </div>
     );
   }
@@ -1230,7 +1265,11 @@ export default function App() {
       : null;
   if (publicStoreMatch && publicStoreMatch[1]) {
     const storeSlug = decodeURIComponent(publicStoreMatch[1]);
-    return <PublicStorePage slug={storeSlug} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
+        <PublicStorePage slug={storeSlug} />
+      </Suspense>
+    );
   }
 
   // Check if current route is API Docs (/api/docs or /api/dosc or /docs)
@@ -1274,15 +1313,17 @@ export default function App() {
       }
     }
     return (
-      <ApiDocsPage 
-        onBackToDashboard={() => {
-          window.history.pushState({}, '', '/');
-          setCurrentView('developer');
-          if (!isLoggedIn) {
-            window.location.href = '/';
-          }
-        }} 
-      />
+      <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
+        <ApiDocsPage 
+          onBackToDashboard={() => {
+            window.history.pushState({}, '', '/');
+            setCurrentView('developer');
+            if (!isLoggedIn) {
+              window.location.href = '/';
+            }
+          }} 
+        />
+      </Suspense>
     );
   }
 
@@ -1307,20 +1348,22 @@ export default function App() {
     if (authMode || isLoginRoute) {
       return (
         <div className="min-h-screen bg-[#070102] text-white font-sans">
-          <AuthScreen 
-            initialIsSignUp={authMode === 'signup'}
-            onLoginSuccess={(token, user) => {
-              setAuthMode(null);
-              handleLoginSuccess(token, user);
-            }} 
-            showToast={showToast} 
-            onBackToLanding={() => {
-              setAuthMode(null);
-              if (isLoginRoute) {
-                window.history.pushState({}, '', '/');
-              }
-            }}
-          />
+          <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
+            <AuthScreen 
+              initialIsSignUp={authMode === 'signup'}
+              onLoginSuccess={(token, user) => {
+                setAuthMode(null);
+                handleLoginSuccess(token, user);
+              }} 
+              showToast={showToast} 
+              onBackToLanding={() => {
+                setAuthMode(null);
+                if (isLoginRoute) {
+                  window.history.pushState({}, '', '/');
+                }
+              }}
+            />
+          </Suspense>
           <Toast toasts={toasts} onRemove={removeToast} />
         </div>
       );
@@ -1328,7 +1371,9 @@ export default function App() {
 
     return (
       <div className="min-h-screen font-sans">
-        <LandingPage onOpenAuth={(mode) => setAuthMode(mode || 'login')} />
+        <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
+          <LandingPage onOpenAuth={(mode) => setAuthMode(mode || 'login')} />
+        </Suspense>
         <Toast toasts={toasts} onRemove={removeToast} />
       </div>
     );
@@ -1348,7 +1393,7 @@ export default function App() {
         planState={currentPlanState}
         onSignOut={handleSignOut}
         isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onClose={handleCloseSidebar}
       />
 
       {/* Main viewport area */}
@@ -1366,7 +1411,7 @@ export default function App() {
                   setCurrentView('developer');
                 }
               }}
-              className="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              className="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer"
             >
               Switch to Live
             </button>
@@ -1375,25 +1420,22 @@ export default function App() {
         {currentView !== 'dashboard' && currentView !== 'developer' && currentView !== 'api-docs' && currentView !== 'api-integration' && currentView !== 'links' && (
           <Header
             currentView={currentView}
-            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
             onViewChange={handleSafeViewChange}
             unreadNotifications={unreadNotificationsCount}
             credits={credits}
             apiBaseUrl={apiBaseUrl}
             apiEnabled={apiEnabled}
             isSimulated={isApiSimulated}
-            onOpenApiSettings={() => {
-              setModalApiUrlInput(apiBaseUrl);
-              setModalApiEnabledInput(apiEnabled);
-              setModalApiTokenInput(apiToken);
-              setActiveModal('api_settings');
-            }}
+            onOpenApiSettings={handleOpenApiSettings}
           />
         )}
 
         {/* Dynamic content viewport */}
         <div className="flex-1">
-          {renderActiveView()}
+          <Suspense fallback={<ViewLoader />}>
+            {renderActiveView()}
+          </Suspense>
         </div>
       </div>
 
@@ -1550,7 +1592,7 @@ export default function App() {
       {/* MODAL 1C: Unsaved Store Design Guard */}
       {pendingUnsavedNavView && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/85 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/90"
           onClick={() => setPendingUnsavedNavView(null)}
         >
           <div
