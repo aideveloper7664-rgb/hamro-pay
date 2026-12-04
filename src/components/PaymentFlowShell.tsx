@@ -44,6 +44,9 @@ export interface PaymentFlowShellProps {
   txnId: string;
   amountFormatted: string;
   hasUniqueAmount?: boolean;
+  uniqueAmountMessage?: string;
+  statusText?: string;
+  successSubtitle?: string;
   expiresAt?: string;
   serverTimeOffset?: number;
   defaultExpirySeconds?: number;
@@ -92,6 +95,7 @@ export interface PaymentFlowShellProps {
   onCancelConfirm: () => Promise<void>;
   onRetryLoad?: () => void;
   onPayAgain?: () => void;
+  isRetrying?: boolean;
   onDone?: () => void;
   doneLabel?: string;
   toast?: PaymentFlowToast;
@@ -123,6 +127,9 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   txnId,
   amountFormatted,
   hasUniqueAmount = false,
+  uniqueAmountMessage,
+  statusText,
+  successSubtitle,
   expiresAt,
   serverTimeOffset = 0,
   defaultExpirySeconds = 480,
@@ -167,6 +174,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   onCancelConfirm,
   onRetryLoad,
   onPayAgain,
+  isRetrying = false,
   onDone,
   doneLabel,
   toast,
@@ -919,7 +927,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
             {hasUniqueAmount && !isTestMode && (
               <div className="mt-2 mx-auto max-w-[300px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]">
-                Pay exact ₹{displayAmountClean} for instant auto-verification
+                {uniqueAmountMessage || `Pay exact ₹${displayAmountClean} for instant auto-verification`}
               </div>
             )}
 
@@ -1166,7 +1174,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                     ) : (
                       <>
                         <RefreshCw className="w-3.5 h-3.5 text-[#c8102e] animate-spin" />
-                        <span>Waiting for payment confirmation...</span>
+                        <span>{statusText || 'Waiting for payment confirmation...'}</span>
                       </>
                     )}
                   </div>
@@ -1517,10 +1525,12 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                   {onPayAgain && status !== 'error' && (
                     <button
                       type="button"
+                      disabled={isRetrying}
                       onClick={onPayAgain}
-                      className="w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
+                      className="w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
                     >
-                      Try Again
+                      {isRetrying && <RefreshCw className="w-4 h-4 animate-spin" />}
+                      <span>{isRetrying ? 'Creating Order...' : 'Try Again'}</span>
                     </button>
                   )}
                   {status === 'error' && errorInfo?.canRetry && onRetryLoad && (
@@ -1559,6 +1569,11 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               </div>
 
               <h2 className="text-[21px] font-bold text-white m-0">Payment Successful</h2>
+              {successSubtitle && (
+                <p className="mt-1.5 text-[13px] text-[#cbb6bb] m-0">
+                  {successSubtitle}
+                </p>
+              )}
               {isTestMode && (
                 <div className="mt-2 px-3 py-1 rounded-md bg-amber-500/20 border border-amber-400/35 text-amber-200 text-[11px] font-semibold">
                   Test Simulator Payment (No real money moved)
