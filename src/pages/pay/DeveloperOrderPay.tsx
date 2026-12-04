@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  CheckCircle2, AlertCircle, Clock, Copy, Check, 
-  Download, Smartphone, X, RefreshCw, ShieldCheck
-} from 'lucide-react';
+import { PaymentFlowShell } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 import { copyTextWithFallback } from '../../utils/clipboard';
 
@@ -34,78 +31,6 @@ interface DeveloperOrderData {
   branding?: BrandingObject;
 }
 
-// Memoized Countdown Timer
-const OrderCountdownTimer: React.FC<{
-  expiresAt?: string;
-  serverTimeOffset: number;
-  isExpired: boolean;
-  onExpire: () => void;
-}> = React.memo(({ expiresAt, serverTimeOffset, isExpired, onExpire }) => {
-  const calcRemaining = () => {
-    if (!expiresAt) return 600;
-    const expMs = Date.parse(expiresAt);
-    if (isNaN(expMs)) return 600;
-    return Math.max(0, Math.floor((expMs - (Date.now() + serverTimeOffset)) / 1000));
-  };
-
-  const [secondsLeft, setSecondsLeft] = useState<number>(calcRemaining);
-  const onExpireRef = useRef(onExpire);
-  onExpireRef.current = onExpire;
-
-  useEffect(() => {
-    if (isExpired) {
-      setSecondsLeft(0);
-      return;
-    }
-
-    const tick = () => {
-      let rem = 0;
-      if (expiresAt) {
-        const expMs = Date.parse(expiresAt);
-        rem = expMs ? Math.max(0, Math.floor((expMs - (Date.now() + serverTimeOffset)) / 1000)) : 0;
-      } else {
-        rem = Math.max(0, secondsLeft - 1);
-      }
-      setSecondsLeft(rem);
-      if (rem <= 0) {
-        onExpireRef.current();
-      }
-    };
-
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [expiresAt, serverTimeOffset, isExpired]);
-
-  const m = Math.floor(secondsLeft / 60);
-  const s = secondsLeft % 60;
-  const timeFormatted = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
-  const isWarning = secondsLeft <= 60 && secondsLeft > 0;
-
-  return (
-    <div className={`hp-panel w-full flex items-center justify-between p-2.5 px-3.5 mb-2.5 ${isWarning ? 'hp-badge-warn' : ''}`}>
-      <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center hp-chip">
-          <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
-        </div>
-        <div>
-          <div className="text-[10px] uppercase font-bold tracking-wider hp-muted">
-            Payment Session Expires In
-          </div>
-          <div className="text-sm font-black font-mono tabular-nums tracking-tight leading-none">
-            {timeFormatted}
-          </div>
-        </div>
-      </div>
-      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-        isExpired ? 'hp-badge-bad' : isWarning ? 'hp-badge-warn' : 'hp-badge-ok'
-      }`}>
-        {isExpired ? 'Expired' : isWarning ? 'Hurry' : 'Active'}
-      </span>
-    </div>
-  );
-});
-
 export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
   orderId,
   onBackToDashboard,
@@ -113,7 +38,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 }) => {
   const [data, setData] = useState<DeveloperOrderData | null>(null);
   const [branding, setBranding] = useState<BrandingObject>(initialBranding || DEFAULT_BRANDING);
-  const [logoError, setLogoError] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorKind, setErrorKind] = useState<'404' | '409' | 'network' | null>(null);
@@ -125,9 +49,7 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [serverTimeOffset, setServerTimeOffset] = useState<number>(0);
 
-  // Modals & UI actions
-  const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
-  const [isCancelling, setIsCancelling] = useState<boolean>(false);
+  // UI actions
   const [testActionLoading, setTestActionLoading] = useState<'success' | 'failed' | 'cancelled' | null>(null);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
@@ -401,7 +323,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
   // Cancel order
   const handleCancelOrder = async () => {
-    setIsCancelling(true);
     try {
       const res = await fetch(`${API_URL}/api/developer/public-cancel/${encodeURIComponent(orderId)}`, {
         method: 'POST'
@@ -409,15 +330,12 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       if (res.ok) {
         setStatus('cancelled');
         isTerminalRef.current = true;
-        setShowCancelModal(false);
         showToast('Order cancelled', 'info');
       } else {
         showToast('Could not cancel order', 'error');
       }
     } catch {
       showToast('Network error cancelling order', 'error');
-    } finally {
-      setIsCancelling(false);
     }
   };
 
@@ -467,7 +385,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
   // Brand and display information
   const brandName = branding.brand_name || data?.merchant_name || 'Merchant';
-  const firstLetter = brandName.charAt(0).toUpperCase() || 'M';
   const payAmountNum = Number(data?.pay_amount ?? data?.amount ?? 0);
   const baseAmountNum = Number(data?.amount ?? 0);
   const isAmountDifferent = payAmountNum > 0 && baseAmountNum > 0 && Math.abs(payAmountNum - baseAmountNum) > 0.001;
@@ -487,514 +404,117 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
     return '';
   })();
 
-  const pageContainerClass = isEmbeddedQuery
-    ? 'hp-page min-h-[100dvh] w-full overflow-x-hidden flex flex-col items-center px-3.5 py-4 sm:px-5 sm:py-5'
-    : 'hp-page min-h-screen w-full flex flex-col items-center justify-center p-3.5 sm:p-6';
+  const shellStatus: 'active' | 'paid' | 'failed' | 'cancelled' | 'expired' | 'error' =
+    errorKind !== null
+      ? 'error'
+      : status === 'paid'
+      ? 'paid'
+      : status === 'cancelled'
+      ? 'cancelled'
+      : status === 'expired'
+      ? 'expired'
+      : status === 'failed' || status === 'disabled'
+      ? 'failed'
+      : 'active';
 
-  const cardWrapperClass = isEmbeddedQuery
-    ? 'w-full max-w-[400px] my-auto flex flex-col items-center'
-    : 'w-full max-w-[380px] flex flex-col items-center';
-
-  const pageStyle: React.CSSProperties = {
-    ...(branding.vars as React.CSSProperties),
-    ...(isEmbeddedQuery
+  const errorInfo =
+    errorKind !== null
       ? {
-          paddingTop: 'max(14px, env(safe-area-inset-top))',
-          paddingBottom: 'max(14px, env(safe-area-inset-bottom))',
-          paddingLeft: 'max(14px, env(safe-area-inset-left))',
-          paddingRight: 'max(14px, env(safe-area-inset-right))',
+          title:
+            errorKind === '404'
+              ? 'Payment Order Not Found'
+              : errorKind === '409'
+              ? 'Merchant Cannot Accept Payments'
+              : 'Connection Error',
+          message:
+            errorMessage ||
+            'Unable to load payment order. Please verify the URL or contact the merchant.',
+          canRetry: errorKind === 'network',
         }
-      : {}),
-  };
+      : status === 'disabled'
+      ? {
+          title: 'Checkout Disabled',
+          message: statusMessage || 'This payment link has been disabled by the merchant.',
+        }
+      : null;
 
-  // Render Skeleton while loading
-  if (isLoading) {
-    return (
-      <div
-        className={pageContainerClass}
-        data-mode={branding.mode || 'dark'}
-        style={pageStyle}
-      >
-        <div className={`hp-card ${isEmbeddedQuery ? 'w-full max-w-[400px] my-auto' : 'w-full max-w-[380px]'} p-6 text-center space-y-3 animate-pulse`}>
-          <div className="w-12 h-12 rounded-full mx-auto bg-white/10" />
-          <div className="w-32 h-4 rounded-md mx-auto bg-white/10" />
-          <div className="w-48 h-3 rounded-md mx-auto bg-white/10" />
-          <div className="w-full h-14 rounded-xl bg-white/10 mt-4" />
-          <div className="w-40 h-40 rounded-xl mx-auto bg-white/10 my-4" />
-          <div className="w-full h-11 rounded-xl bg-white/10" />
-        </div>
-      </div>
-    );
-  }
+  const doneAction = (() => {
+    if (status === 'paid') {
+      if (data?.redirect_url) return handleManualRedirect;
+      if (showCloseNotice) return handleCloseWindow;
+      return onBackToDashboard || (() => { window.location.href = '/'; });
+    }
+    return onBackToDashboard;
+  })();
 
-  // Render Errors (404, 409, network)
-  if (errorKind !== null) {
-    return (
-      <div
-        className={pageContainerClass}
-        data-mode={branding.mode || 'dark'}
-        style={pageStyle}
-      >
-        <div className={`hp-card ${isEmbeddedQuery ? 'w-full max-w-[400px] my-auto' : 'w-full max-w-[380px]'} p-6 text-center space-y-4`}>
-          <div className="w-14 h-14 rounded-full mx-auto flex items-center justify-center hp-badge-bad">
-            <AlertCircle className="w-7 h-7 stroke-[2.5]" />
-          </div>
-          <div>
-            <h2 className="text-lg font-black tracking-tight">
-              {errorKind === '404' && 'Payment Order Not Found'}
-              {errorKind === '409' && 'Merchant Cannot Accept Payments'}
-              {errorKind === 'network' && 'Connection Error'}
-            </h2>
-            <p className="text-xs hp-muted mt-1 leading-relaxed">
-              {errorMessage || 'Unable to load payment order. Please verify the URL or contact the merchant.'}
-            </p>
-          </div>
-          <div className="flex gap-2 justify-center pt-2">
-            {errorKind === 'network' && (
-              <button
-                type="button"
-                className="hp-btn px-4 py-2 text-xs font-bold cursor-pointer"
-                onClick={fetchOrder}
-              >
-                Retry
-              </button>
-            )}
-            {!isEmbeddedQuery && onBackToDashboard && (
-              <button
-                type="button"
-                className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-                onClick={onBackToDashboard}
-              >
-                Return Home
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const doneLabel = (() => {
+    if (status === 'paid') {
+      if (data?.redirect_url) return 'Return to Merchant';
+      if (showCloseNotice) return 'Close Window';
+      return 'Done';
+    }
+    return 'Return Home';
+  })();
 
-  // Render Terminal States: PAID
-  if (status === 'paid') {
-    return (
-      <div
-        className={pageContainerClass}
-        data-mode={branding.mode || 'dark'}
-        style={pageStyle}
-      >
-        <div className={`hp-card ${isEmbeddedQuery ? 'w-full max-w-[400px] my-auto' : 'w-full max-w-[380px]'} p-6 text-center space-y-4`}>
-          <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center hp-badge-ok">
-            <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
-          </div>
-          <div>
-            <h2 className="text-xl font-black tracking-tight">Payment Successful!</h2>
-            <div className="text-xs hp-muted mt-1">Your payment has been verified successfully.</div>
-          </div>
+  const defaultReason =
+    status === 'expired'
+      ? 'The time limit for this payment has expired.'
+      : status === 'cancelled'
+      ? 'Cancelled by user'
+      : status === 'failed'
+      ? 'We could not confirm your payment.'
+      : status === 'disabled'
+      ? 'This payment link has been disabled by the merchant.'
+      : undefined;
 
-          {isTestMode && (
-            <div className="p-2 rounded-xl text-xs font-bold hp-badge-warn">
-              Test Simulator Payment (No real money moved)
-            </div>
-          )}
-
-          <div className="hp-panel w-full p-3.5 space-y-2 text-left rounded-xl">
-            <div className="flex items-center justify-between text-xs gap-2">
-              <span className="hp-muted font-medium">Order ID</span>
-              <span className="font-mono font-bold truncate">{orderId}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs gap-2">
-              <span className="hp-muted font-medium">Amount</span>
-              <span className="font-black font-mono" style={{ color: 'var(--hp-ok)' }}>₹{payAmountNum.toFixed(2)}</span>
-            </div>
-            {utr && (
-              <div className="flex items-center justify-between text-xs gap-2">
-                <span className="hp-muted font-medium">UTR Reference</span>
-                <span className="font-mono font-bold truncate">{utr}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between text-xs gap-2">
-              <span className="hp-muted font-medium">Merchant</span>
-              <span className="font-bold truncate max-w-[180px]">{brandName}</span>
-            </div>
-          </div>
-
-          {!isEmbeddedQuery && redirectCountdown !== null && redirectCountdown > 0 && (
-            <p className="text-xs hp-muted font-medium">
-              Redirecting back to merchant website in {redirectCountdown}s...
-            </p>
-          )}
-
-          <div className="space-y-2 pt-2">
-            {isEmbeddedQuery ? (
-              <div className="hp-panel p-2.5 rounded-xl text-xs font-semibold hp-muted">
-                Payment confirmed. Returning to merchant page...
-              </div>
-            ) : data?.redirect_url ? (
-              <button
-                type="button"
-                onClick={handleManualRedirect}
-                className="hp-btn w-full py-2.5 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>Return to Merchant</span>
-              </button>
-            ) : showCloseNotice ? (
-              <button
-                type="button"
-                onClick={handleCloseWindow}
-                className="hp-btn w-full py-2.5 text-xs font-black cursor-pointer"
-              >
-                Close Window
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onBackToDashboard || (() => { window.location.href = '/'; })}
-                className="hp-btn w-full py-2.5 text-xs font-black cursor-pointer"
-              >
-                Done
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Render Terminal States: EXPIRED / CANCELLED / FAILED / DISABLED
-  if (['expired', 'cancelled', 'failed', 'disabled'].includes(status)) {
-    const isExpiredState = status === 'expired';
-    const isCancelledState = status === 'cancelled';
-    const isFailedState = status === 'failed';
-
-    return (
-      <div
-        className={pageContainerClass}
-        data-mode={branding.mode || 'dark'}
-        style={pageStyle}
-      >
-        <div className={`hp-card ${isEmbeddedQuery ? 'w-full max-w-[400px] my-auto' : 'w-full max-w-[380px]'} p-6 text-center space-y-4`}>
-          <div className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
-            isExpiredState || isCancelledState ? 'hp-badge-warn' : 'hp-badge-bad'
-          }`}>
-            <AlertCircle className="w-7 h-7 stroke-[2.5]" />
-          </div>
-
-          <div>
-            <h2 className="text-lg font-black tracking-tight">
-              {isExpiredState && 'Payment Session Expired'}
-              {isCancelledState && 'Payment Cancelled'}
-              {isFailedState && 'Payment Failed'}
-              {status === 'disabled' && 'Checkout Disabled'}
-            </h2>
-            <p className="text-xs hp-muted mt-1 leading-relaxed">
-              {statusMessage || (
-                isExpiredState ? 'The time limit for this payment has expired. Please initiate a new order from the merchant website.' :
-                isCancelledState ? 'This order was cancelled. If funds were debited, keep your UTR and contact the merchant.' :
-                isFailedState ? 'We could not confirm your payment. Please contact the merchant with your reference details.' :
-                'This payment link has been disabled by the merchant.'
-              )}
-            </p>
-          </div>
-
-          {utr && (
-            <div className="hp-panel p-2.5 rounded-xl text-xs font-mono font-bold">
-              UTR: {utr}
-            </div>
-          )}
-
-          {!isEmbeddedQuery && onBackToDashboard && (
-            <div className="flex gap-2 justify-center pt-2">
-              <button
-                type="button"
-                className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-                onClick={onBackToDashboard}
-              >
-                Return Home
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // ACTIVE PENDING PAYMENT SCREEN
   return (
-    <div
-      className={pageContainerClass}
-      data-mode={branding.mode || 'dark'}
-      style={pageStyle}
-    >
-      <div className={cardWrapperClass}>
-        
-        {/* TIMER */}
-        <OrderCountdownTimer
-          expiresAt={data?.expires_at}
-          serverTimeOffset={serverTimeOffset}
-          isExpired={false}
-          onExpire={() => setStatus('expired')}
-        />
-
-        {/* TEST MODE BANNER */}
-        {isTestMode && (
-          <div className="w-full mb-2.5 p-2.5 rounded-xl border flex items-center justify-between gap-2 hp-badge-warn">
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <span>⚠️</span>
-              <span>Test Mode (No Real Money)</span>
-            </div>
-            <span className="text-[10px] font-extrabold uppercase">Simulator</span>
-          </div>
-        )}
-
-        {/* MAIN CHECKOUT CARD */}
-        <div className="hp-card w-full p-5 flex flex-col items-center text-center relative overflow-hidden">
-          
-          {/* Header Brand */}
-          <div className="flex flex-col items-center mb-3">
-            {branding.logo_url && !logoError ? (
-              <img
-                src={branding.logo_url}
-                alt={brandName}
-                className="max-h-10 object-contain mb-2"
-                onError={() => setLogoError(true)}
-              />
-            ) : (
-              <div className="w-11 h-11 rounded-full flex items-center justify-center text-base font-black shadow-md mb-2 hp-btn">
-                {firstLetter}
-              </div>
-            )}
-            <h2 className="text-base font-extrabold tracking-tight truncate max-w-[280px]">
-              {brandName}
-            </h2>
-            <div className="text-xs hp-muted font-medium mt-0.5">
-              {data?.title || 'API Order Checkout'}
-            </div>
-            <div className="font-mono text-[10px] hp-muted mt-0.5">
-              Order: {orderId}
-            </div>
-          </div>
-
-          {/* Amount Box */}
-          <div className="hp-panel w-full py-3 px-4 mb-3.5 rounded-xl">
-            <span className="text-[10px] uppercase font-extrabold tracking-wider block mb-0.5 hp-muted">
-              Amount to Pay
-            </span>
-            <div className="text-2xl font-black font-mono tracking-tight">
-              ₹{payAmountNum.toFixed(2)}
-            </div>
-            {isAmountDifferent && !isTestMode && (
-              <div className="text-[11px] font-bold mt-1.5 p-1 rounded-lg hp-badge-warn">
-                Please pay exactly ₹{payAmountNum.toFixed(2)}. This exact amount identifies your payment.
-              </div>
-            )}
-          </div>
-
-          {/* TEST MODE SIMULATOR BUTTONS */}
-          {isTestMode ? (
-            <div className="w-full mb-3 space-y-2">
-              <div className="text-[11px] font-semibold hp-muted">
-                Simulate instant customer result:
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleTestAction('success')}
-                  disabled={testActionLoading !== null}
-                  style={{ background: 'var(--hp-ok)', color: '#04130d' }}
-                  className="py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 active:scale-95 disabled:opacity-50 transition cursor-pointer shadow-sm"
-                >
-                  {testActionLoading === 'success' ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  )}
-                  <span>Success</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleTestAction('failed')}
-                  disabled={testActionLoading !== null}
-                  style={{ background: 'var(--hp-bad)', color: '#1a0508' }}
-                  className="py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 active:scale-95 disabled:opacity-50 transition cursor-pointer shadow-sm"
-                >
-                  {testActionLoading === 'failed' ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <X className="w-3.5 h-3.5" />
-                  )}
-                  <span>Failed</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleTestAction('cancelled')}
-                  disabled={testActionLoading !== null}
-                  className="hp-btn-ghost py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 active:scale-95 disabled:opacity-50 transition cursor-pointer"
-                >
-                  {testActionLoading === 'cancelled' ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <X className="w-3.5 h-3.5" />
-                  )}
-                  <span>Cancel</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* LIVE MODE: QR CODE & UPI INTENTS */
-            <div className="w-full flex flex-col items-center mb-3 space-y-3">
-              
-              {/* QR Code (pure white background box for reliable scanning) */}
-              {data?.qr_code && (
-                <div className="flex flex-col items-center">
-                  <div className="hp-qr-box">
-                    <img
-                      src={data.qr_code}
-                      alt="Payment QR"
-                      className="w-40 h-40 object-contain"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDownloadQr}
-                    disabled={isDownloading}
-                    className="mt-2 text-[11px] font-bold hp-muted hover:hp-accent inline-flex items-center gap-1.5 cursor-pointer transition"
-                  >
-                    <Download className="w-3 h-3" />
-                    <span>{isDownloading ? 'Saving...' : 'Download QR'}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* UPI ID Row */}
-              {data?.upi_id && (
-                <div className="hp-panel w-full p-2.5 px-3 flex items-center justify-between gap-2">
-                  <div className="min-w-0 text-left">
-                    <span className="text-[9px] uppercase font-bold hp-muted tracking-wider block">
-                      Merchant UPI ID
-                    </span>
-                    <span className="font-mono text-xs font-bold truncate block">
-                      {data.upi_id}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyUpi(data.upi_id)}
-                    className="px-2.5 py-1 text-xs font-bold rounded-lg hp-btn-ghost flex items-center gap-1 cursor-pointer"
-                  >
-                    {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 hp-accent" />}
-                    <span>{isCopied ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Pay via UPI App Intent Button */}
-              {upiIntentUrl && (
-                <div className="w-full space-y-1.5">
-                  <a
-                    href={upiIntentUrl}
-                    className="hp-btn w-full py-3 px-4 text-xs font-black tracking-wide flex items-center justify-center gap-2 cursor-pointer no-underline"
-                  >
-                    <Smartphone className="w-4 h-4" />
-                    <span>Pay via UPI App</span>
-                  </a>
-                  {(data?.qr_code || data?.upi_id) && (
-                    <p className="text-[10.5px] hp-muted leading-snug">
-                      If your UPI app doesn&apos;t open, scan the QR or copy the UPI ID above.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Live auto-detection status pulse */}
-              <div className="flex items-center justify-center gap-2 py-1 text-xs font-bold hp-muted">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'var(--hp-ok)' }} />
-                  <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--hp-ok)' }} />
-                </span>
-                <span>Waiting for your payment...</span>
-              </div>
-            </div>
-          )}
-
-          {/* Cancel payment button */}
-          <button
-            type="button"
-            onClick={() => setShowCancelModal(true)}
-            className="mt-3 text-[11px] font-bold hp-muted hover:hp-accent transition cursor-pointer"
-          >
-            Cancel payment
-          </button>
-
-        </div>
-
-        {/* FOOTER */}
-        <div className="w-full mt-4 text-center space-y-1.5">
-          {branding.footer && branding.footer.trim() && (
-            <div className="text-xs hp-muted font-medium break-words px-2">
-              {branding.footer.trim()}
-            </div>
-          )}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] hp-muted font-bold tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5 opacity-70" />
-            <span>Powered by {branding.powered_by || 'Hamro Pay'}</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(0,0,0,0.8)] backdrop-blur-xs"
-          onClick={() => setShowCancelModal(false)}
-        >
-          <div
-            className="hp-card w-full max-w-sm p-6 shadow-2xl space-y-4"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="text-base font-black">Cancel this payment?</div>
-            <p className="text-xs hp-muted leading-relaxed">
-              Are you sure you want to cancel this order? If you have already transferred money via UPI, please contact the merchant.
-            </p>
-            <div className="flex gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(false)}
-                className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-              >
-                Keep paying
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelOrder}
-                disabled={isCancelling}
-                className="hp-btn px-4 py-2 text-xs font-black cursor-pointer"
-              >
-                {isCancelling ? 'Cancelling...' : 'Yes, cancel'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Toast Notification */}
-      {toastShow && (
-        <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2 ${
-            toastType === 'error' ? 'hp-badge-bad' : toastType === 'success' ? 'hp-badge-ok' : 'hp-panel'
-          }`}
-        >
-          {toastType === 'error' ? (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          )}
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
-    </div>
+    <PaymentFlowShell
+      merchantName={brandName}
+      logoUrl={branding.logo_url}
+      title={data?.title || 'API Order Checkout'}
+      txnId={orderId}
+      amountFormatted={payAmountNum.toFixed(2)}
+      hasUniqueAmount={isAmountDifferent}
+      expiresAt={data?.expires_at}
+      serverTimeOffset={serverTimeOffset}
+      defaultExpirySeconds={600}
+      brandPoweredBy={branding.powered_by || 'HamroPay'}
+      footerText={branding.footer}
+      isTestMode={isTestMode}
+      isEmbeddedQuery={isEmbeddedQuery}
+      isPopupEmbedded={isPopupEmbedded}
+      upiId={data?.upi_id}
+      upiPayUrl={upiIntentUrl}
+      qrImageSrc={data?.qr_code}
+      isLoading={isLoading}
+      status={shellStatus}
+      errorInfo={errorInfo}
+      resultInfo={{
+        txnId: orderId,
+        orderId,
+        utr,
+        reason: statusMessage || defaultReason,
+      }}
+      redirectCountdown={redirectCountdown}
+      redirectUrl={data?.redirect_url}
+      testActions={
+        isTestMode
+          ? {
+              loading: testActionLoading,
+              onAction: handleTestAction,
+            }
+          : undefined
+      }
+      onExpire={() => setStatus('expired')}
+      onDownloadQr={data?.qr_code ? handleDownloadQr : undefined}
+      isDownloadingQr={isDownloading}
+      onCopyUpi={handleCopyUpi}
+      isUpiCopied={isCopied}
+      onCancelConfirm={handleCancelOrder}
+      onRetryLoad={fetchOrder}
+      onDone={doneAction}
+      doneLabel={doneLabel}
+      toast={{ show: toastShow, msg: toastMsg, type: toastType }}
+    />
   );
 };

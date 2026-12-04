@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DeveloperOrderPay } from './DeveloperOrderPay';
+import { PaymentFlowShell } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 import { copyTextWithFallback } from '../../utils/clipboard';
-import { 
-  Clock, Copy, Check, Smartphone, Download, AlertCircle, 
-  CheckCircle2, X, RefreshCw, ShieldCheck, Lock, ExternalLink
-} from 'lucide-react';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
 const TOTAL_SECONDS = 8 * 60;
@@ -30,85 +27,6 @@ interface PayPageProps {
 }
 
 type ErrorKind = '404' | '409' | '429' | 'link_expired' | 'network' | 'no_upi' | 'order_unsupported' | 'inactive' | 'generic';
-
-interface PaymentCountdownTimerProps {
-  expiresAt?: string;
-  serverTimeOffset: number;
-  isExpired: boolean;
-  onExpire: () => void;
-}
-
-const PaymentCountdownTimer: React.FC<PaymentCountdownTimerProps> = React.memo(({
-  expiresAt,
-  serverTimeOffset,
-  isExpired,
-  onExpire
-}) => {
-  const computeInitial = () => {
-    if (!expiresAt) return TOTAL_SECONDS;
-    const expMs = Date.parse(expiresAt);
-    if (isNaN(expMs)) return TOTAL_SECONDS;
-    return Math.max(0, Math.floor((expMs - (Date.now() + serverTimeOffset)) / 1000));
-  };
-
-  const [secondsLeft, setSecondsLeft] = useState<number>(computeInitial);
-
-  const onExpireRef = useRef(onExpire);
-  onExpireRef.current = onExpire;
-
-  useEffect(() => {
-    if (isExpired) {
-      setSecondsLeft(0);
-      return;
-    }
-
-    const calc = () => {
-      let rem = 0;
-      if (expiresAt) {
-        const expMs = Date.parse(expiresAt);
-        rem = expMs ? Math.max(0, Math.floor((expMs - (Date.now() + serverTimeOffset)) / 1000)) : 0;
-      } else {
-        rem = Math.max(0, secondsLeft - 1);
-      }
-      setSecondsLeft(rem);
-      if (rem <= 0) {
-        onExpireRef.current();
-      }
-    };
-
-    calc();
-    const interval = setInterval(calc, 1000);
-    return () => clearInterval(interval);
-  }, [expiresAt, serverTimeOffset, isExpired]);
-
-  const m = Math.floor(secondsLeft / 60);
-  const s = secondsLeft % 60;
-  const timeFormatted = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
-  const isWarning = secondsLeft <= 60 && secondsLeft > 0;
-
-  return (
-    <div className={`hp-panel w-full flex items-center justify-between p-2.5 px-3.5 mb-2.5 ${isWarning ? 'hp-badge-warn' : ''}`}>
-      <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center hp-chip">
-          <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
-        </div>
-        <div>
-          <div className="text-[10px] uppercase font-bold tracking-wider hp-muted">
-            Payment Session Expires In
-          </div>
-          <div className="text-sm font-black font-mono tabular-nums tracking-tight leading-none">
-            {timeFormatted}
-          </div>
-        </div>
-      </div>
-      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-        isExpired ? 'hp-badge-bad' : isWarning ? 'hp-badge-warn' : 'hp-badge-ok'
-      }`}>
-        {isExpired ? 'Expired' : isWarning ? 'Hurry' : 'Active'}
-      </span>
-    </div>
-  );
-});
 
 const getInitialPayId = (): string => {
   if (typeof window !== 'undefined') {
@@ -135,7 +53,6 @@ const getInitialPayId = (): string => {
 const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const [id, setId] = useState<string>(getInitialPayId);
   const [branding, setBranding] = useState<BrandingObject>(DEFAULT_BRANDING);
-  const [logoError, setLogoError] = useState<boolean>(false);
 
   const isEmbeddedQuery =
     typeof window !== 'undefined' &&
@@ -180,7 +97,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
-  const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
 
   const isTerminal = isSuccess || isExpired || isCancelled || errorKind !== null || Boolean(failedState);
 
@@ -205,6 +121,7 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   // UTR & Verification State
   const [utr, setUtr] = useState<string>('');
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [utrErrorModal, setUtrErrorModal] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [orderResult, setOrderResult] = useState<any>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
@@ -725,7 +642,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
   // Cancel Payment Flow
   const handleCancelPayment = async () => {
-    setShowCancelModal(false);
     if (sessionId) {
       try {
         await fetch(`${API_URL}/api/payment-link/session/${encodeURIComponent(sessionId)}/cancel`, {
@@ -804,15 +720,17 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
     const trimmedUtr = utr.trim();
     if (!trimmedUtr) {
       triggerShake();
-      setVerifyError('Please enter your UTR number');
-      showToast('Please enter UTR', 'error');
+      const msg = 'Please enter your UTR number.';
+      setVerifyError(msg);
+      setUtrErrorModal(msg);
       return;
     }
 
     if (trimmedUtr.length < 6 || trimmedUtr.length > 30) {
       triggerShake();
-      setVerifyError('UTR must be between 6 and 30 characters');
-      showToast('Invalid UTR length', 'error');
+      const msg = 'Please enter a valid UTR number (6 to 30 characters).';
+      setVerifyError(msg);
+      setUtrErrorModal(msg);
       return;
     }
 
@@ -855,9 +773,9 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
       if (res.status === 502) {
         triggerShake();
-        const msg = resData?.message || 'Could not check right now, please try again in a moment';
+        const msg = resData?.message || 'Could not check right now, please try again in a moment.';
         setVerifyError(msg);
-        showToast(msg, 'error');
+        setUtrErrorModal(msg);
         setIsVerifying(false);
         return;
       }
@@ -877,19 +795,17 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         triggerShake();
         const msg = resData?.message || resData?.error || 'Verification failed. Please check your UTR.';
         setVerifyError(msg);
-        showToast(msg, 'error');
+        setUtrErrorModal(msg);
       }
     } catch {
       triggerShake();
       const msg = 'Network error during verification. Please try again.';
       setVerifyError(msg);
-      showToast(msg, 'error');
+      setUtrErrorModal(msg);
     } finally {
       setIsVerifying(false);
     }
   };
-
-  const isUtrValid = utr.trim().length >= 6 && /^[A-Za-z0-9]{6,30}$/.test(utr.trim());
 
   // Route to developer API order view if HP...
   if (isApiOrderId(id)) {
@@ -916,504 +832,110 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   })();
 
   const qrImageSrc = sessionQrCode || `${API_URL}/api/payment-link/${encodeURIComponent(id)}/qr`;
-  const firstLetter = merchantName.charAt(0).toUpperCase() || 'M';
 
-  const pageContainerClass = isEmbeddedQuery
-    ? 'hp-page min-h-[100dvh] w-full overflow-x-hidden flex flex-col items-center px-3.5 py-4 sm:px-5 sm:py-5'
-    : 'hp-page min-h-screen w-full flex flex-col items-center justify-center p-3.5 sm:p-6';
+  const shellStatus: 'active' | 'paid' | 'failed' | 'cancelled' | 'expired' | 'error' = isSuccess
+    ? 'paid'
+    : isCancelled
+    ? 'cancelled'
+    : failedState !== null
+    ? 'failed'
+    : isExpired
+    ? 'expired'
+    : errorKind !== null
+    ? 'error'
+    : 'active';
 
-  const cardWrapperClass = isEmbeddedQuery
-    ? 'w-full max-w-[400px] my-auto flex flex-col items-center'
-    : 'w-full max-w-[380px] flex flex-col items-center';
-
-  const pageStyle: React.CSSProperties = {
-    ...(branding.vars as React.CSSProperties),
-    ...(isEmbeddedQuery
-      ? {
-          paddingTop: 'max(14px, env(safe-area-inset-top))',
-          paddingBottom: 'max(14px, env(safe-area-inset-bottom))',
-          paddingLeft: 'max(14px, env(safe-area-inset-left))',
-          paddingRight: 'max(14px, env(safe-area-inset-right))',
-        }
-      : {}),
+  const errorTitleMap: Record<ErrorKind, string> = {
+    '404': 'Payment Link Not Found',
+    '409': 'Merchant Unavailable',
+    '429': 'Too Many Checkouts',
+    link_expired: 'This link has expired',
+    network: 'Connection Error',
+    no_upi: 'Payment Unavailable',
+    order_unsupported: 'Payment Link Required',
+    inactive: 'Payment Link Disabled',
+    generic: 'Unable to Load Payment',
   };
 
   return (
-    <div
-      className={pageContainerClass}
-      data-mode={branding.mode || 'dark'}
-      style={pageStyle}
-    >
-      <div className={cardWrapperClass}>
-
-        {/* 1. CANCELLED SCREEN */}
-        {isCancelled ? (
-          <div className="hp-card w-full p-6 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full mx-auto flex items-center justify-center hp-badge-warn">
-              <X className="w-7 h-7 stroke-[2.5]" />
-            </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight">Payment Cancelled</h2>
-              <p className="text-xs hp-muted mt-1 leading-relaxed">
-                Payment cancelled. If money was debited from your account, please contact the merchant with your bank UTR.
-              </p>
-            </div>
-            <div className="flex gap-2 justify-center pt-2">
-              <button
-                type="button"
-                className="hp-btn px-4 py-2 text-xs font-bold cursor-pointer"
-                onClick={startNewCheckout}
-              >
-                Pay again
-              </button>
-              {!isEmbeddedQuery && (
-                <button
-                  type="button"
-                  className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-                  onClick={handleGoHome}
-                >
-                  Return Home
-                </button>
-              )}
-            </div>
-          </div>
-        ) : failedState !== null ? (
-          /* 2. PAYMENT FAILED / INCOMPLETE SCREEN */
-          <div className="hp-card w-full p-6 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full mx-auto flex items-center justify-center hp-badge-bad">
-              <AlertCircle className="w-7 h-7 stroke-[2.5]" />
-            </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight">Payment Incomplete</h2>
-              <p className="text-xs hp-muted mt-1 leading-relaxed">
-                We received your payment but could not complete it automatically. Please contact the merchant with UTR: <strong className="font-mono">{failedState.utr || utr || '—'}</strong>.
-              </p>
-            </div>
-            {failedState.message && (
-              <div className="p-2.5 rounded-xl text-xs font-semibold hp-badge-bad">
-                {failedState.message}
-              </div>
-            )}
-            <div className="flex gap-2 justify-center pt-2">
-              <button
-                type="button"
-                className="hp-btn px-4 py-2 text-xs font-bold cursor-pointer"
-                onClick={startNewCheckout}
-              >
-                Try again
-              </button>
-              {!isEmbeddedQuery && (
-                <button
-                  type="button"
-                  className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-                  onClick={handleGoHome}
-                >
-                  Return Home
-                </button>
-              )}
-            </div>
-          </div>
-        ) : isSuccess ? (
-          /* 3. SUCCESS SCREEN */
-          <div className="hp-card w-full p-6 text-center space-y-4">
-            <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center hp-badge-ok">
-              <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
-            </div>
-            <div>
-              <h2 className="text-xl font-black tracking-tight">Payment Verified!</h2>
-              <div className="text-xs hp-muted mt-1">Your payment has been successfully confirmed.</div>
-            </div>
-
-            {isTestMode && (
-              <div className="p-2 rounded-xl text-xs font-bold hp-badge-warn">
-                Test payment successful (no real money moved)
-              </div>
-            )}
-
-            <div className="hp-panel w-full p-3.5 space-y-2 text-left rounded-xl">
-              <div className="flex items-center justify-between text-xs gap-2">
-                <span className="hp-muted font-medium">Amount Paid</span>
-                <span className="font-black font-mono" style={{ color: 'var(--hp-ok)' }}>₹{displayAmount}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs gap-2">
-                <span className="hp-muted font-medium">UTR Reference</span>
-                <span className="font-mono font-bold truncate">{utr || orderResult?.utr || '—'}</span>
-              </div>
-              {orderResult?.order_id && (
-                <div className="flex items-center justify-between text-xs gap-2">
-                  <span className="hp-muted font-medium">Order ID</span>
-                  <span className="font-mono font-bold truncate">{orderResult.order_id}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between text-xs gap-2">
-                <span className="hp-muted font-medium">Merchant</span>
-                <span className="font-bold truncate max-w-[180px]">{merchantName}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs gap-2">
-                <span className="hp-muted font-medium">Title</span>
-                <span className="font-semibold truncate max-w-[180px]">{title}</span>
-              </div>
-            </div>
-
-            {isEmbeddedQuery ? (
-              <div className="hp-panel p-2.5 rounded-xl text-xs font-semibold hp-muted">
-                Payment confirmed. Returning to merchant page...
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="hp-btn w-full py-2.5 text-xs font-black cursor-pointer"
-                onClick={handleGoHome}
-              >
-                Done
-              </button>
-            )}
-          </div>
-        ) : isLoading ? (
-          /* 4. LOADING SKELETON */
-          <div className="hp-card w-full p-6 text-center space-y-3 animate-pulse">
-            <div className="w-12 h-12 rounded-full mx-auto bg-white/10" />
-            <div className="w-32 h-4 rounded-md mx-auto bg-white/10" />
-            <div className="w-48 h-3 rounded-md mx-auto bg-white/10" />
-            <div className="w-full h-14 rounded-xl bg-white/10 mt-4" />
-            <div className="w-40 h-40 rounded-xl mx-auto bg-white/10 my-4" />
-            <div className="w-full h-11 rounded-xl bg-white/10" />
-          </div>
-        ) : errorKind !== null ? (
-          /* 5. ERROR SCREEN */
-          <div className="hp-card w-full p-6 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full mx-auto flex items-center justify-center hp-badge-bad">
-              <AlertCircle className="w-7 h-7 stroke-[2.5]" />
-            </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight">
-                {errorKind === '404' && 'Payment Link Not Found'}
-                {errorKind === '409' && 'Merchant Unavailable'}
-                {errorKind === '429' && 'Too Many Checkouts'}
-                {errorKind === 'link_expired' && 'This link has expired'}
-                {errorKind === 'network' && 'Connection Error'}
-                {errorKind === 'no_upi' && 'Payment Unavailable'}
-                {errorKind === 'order_unsupported' && 'Payment Link Required'}
-                {errorKind === 'inactive' && 'Payment Link Disabled'}
-                {errorKind === 'generic' && 'Unable to Load Payment'}
-              </h2>
-              <p className="text-xs hp-muted mt-1 leading-relaxed">
-                {errorKind === '429'
-                  ? (errorMessage || 'Too many people are paying right now. Please try again in a minute.')
-                  : errorMessage}
-              </p>
-            </div>
-            <div className="flex gap-2 justify-center pt-2">
-              {(errorKind === 'network' || errorKind === '429') && (
-                <button
-                  type="button"
-                  className="hp-btn px-4 py-2 text-xs font-bold cursor-pointer"
-                  onClick={loadPaymentData}
-                >
-                  Retry Payment
-                </button>
-              )}
-              {!isEmbeddedQuery && (
-                <button
-                  type="button"
-                  className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-                  onClick={handleGoHome}
-                >
-                  Return Home
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          /* 6. ACTIVE CHECKOUT CARD */
-          <div className="w-full space-y-2.5">
-            {/* TIMER */}
-            <PaymentCountdownTimer
-              expiresAt={expiresAt}
-              serverTimeOffset={serverTimeOffset}
-              isExpired={isExpired}
-              onExpire={() => setIsExpired(true)}
-            />
-
-            {/* TEST MODE BANNER */}
-            {isTestMode && (
-              <div className="w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 hp-badge-warn">
-                <div className="flex items-center gap-2 text-xs font-bold">
-                  <span>⚠️</span>
-                  <span>Test Mode (No Real Money)</span>
-                </div>
-                <span className="text-[10px] font-extrabold uppercase">Simulator</span>
-              </div>
-            )}
-
-            {/* MAIN CARD */}
-            <div className="hp-card w-full p-5 flex flex-col items-center text-center relative overflow-hidden">
-              
-              {/* Header Brand */}
-              <div className="flex flex-col items-center mb-3">
-                {branding.logo_url && !logoError ? (
-                  <img
-                    src={branding.logo_url}
-                    alt={merchantName}
-                    className="max-h-10 object-contain mb-2"
-                    onError={() => setLogoError(true)}
-                  />
-                ) : (
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-base font-black shadow-md mb-2 hp-btn">
-                    {firstLetter}
-                  </div>
-                )}
-                <h2 className="text-base font-extrabold tracking-tight truncate max-w-[280px]">
-                  {merchantName}
-                </h2>
-                <div className="text-xs hp-muted font-medium mt-0.5">
-                  {title}
-                </div>
-                {data?.note && (
-                  <div className="text-[11px] hp-muted mt-1 italic max-w-[280px]">
-                    {data.note}
-                  </div>
-                )}
-              </div>
-
-              {/* Amount Card */}
-              <div className="hp-panel w-full py-3 px-4 mb-3.5 rounded-xl">
-                <span className="text-[10px] uppercase font-extrabold tracking-wider block mb-0.5 hp-muted">
-                  Amount to Pay
-                </span>
-                <div className="text-2xl font-black font-mono tracking-tight">
-                  ₹{displayAmount}
-                </div>
-                {hasUniqueAmount && (
-                  <div className="text-[11px] font-bold mt-1.5 p-1 rounded-lg hp-badge-warn">
-                    Please pay exactly ₹{displayAmount}. This exact amount identifies your payment.
-                  </div>
-                )}
-              </div>
-
-              {/* QR & UPI Section (Live mode) */}
-              {!isTestMode && (
-                <div className="w-full flex flex-col items-center mb-3 space-y-3">
-                  
-                  {/* QR Box (always pure white inside for scan reliability) */}
-                  <div className="flex flex-col items-center">
-                    <div className="hp-qr-box">
-                      <img
-                        src={qrImageSrc}
-                        alt="UPI Payment QR Code"
-                        className="w-40 h-40 object-contain"
-                        crossOrigin="anonymous"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleDownloadQr}
-                      disabled={isDownloading}
-                      className="mt-2 text-[11px] font-bold hp-muted hover:hp-accent inline-flex items-center gap-1.5 cursor-pointer transition"
-                    >
-                      <Download className="w-3 h-3" />
-                      <span>{isDownloading ? 'Saving...' : 'Download QR'}</span>
-                    </button>
-                  </div>
-
-                  {/* UPI ID Row */}
-                  {activeUpi && (
-                    <div className="hp-panel w-full p-2.5 px-3 flex items-center justify-between gap-2">
-                      <div className="min-w-0 text-left">
-                        <span className="text-[9px] uppercase font-bold hp-muted tracking-wider block">
-                          Merchant UPI ID
-                        </span>
-                        <span className="font-mono text-xs font-bold truncate block">
-                          {activeUpi}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(activeUpi, 'UPI ID')}
-                        className="px-2.5 py-1 text-xs font-bold rounded-lg hp-btn-ghost flex items-center gap-1 cursor-pointer"
-                      >
-                        {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 hp-accent" />}
-                        <span>{isCopied ? 'Copied' : 'Copy'}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Primary UPI Intent Button */}
-                  {upiPayUrl && (
-                    <div className="w-full space-y-1.5">
-                      <a
-                        href={upiPayUrl}
-                        className="hp-btn w-full py-3 px-4 text-xs font-black tracking-wide flex items-center justify-center gap-2 cursor-pointer no-underline"
-                      >
-                        <Smartphone className="w-4 h-4" />
-                        <span>Pay via UPI App</span>
-                      </a>
-                      <p className="text-[10.5px] hp-muted leading-snug">
-                        If your UPI app doesn&apos;t open, scan the QR or copy the UPI ID above.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Status Indicator Pulse */}
-                  <div className="flex items-center justify-center gap-2 py-1 text-xs font-bold hp-muted">
-                    {autoDetect === false ? (
-                      <>
-                        <span className="w-2 h-2 rounded-full" style={{ background: 'var(--hp-warn)' }} />
-                        <span>Auto-detection unavailable. Enter UTR below.</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="relative flex h-2 w-2">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'var(--hp-ok)' }} />
-                          <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--hp-ok)' }} />
-                        </span>
-                        <span>Waiting for your payment...</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* UTR Verification Section */}
-              <div className="w-full pt-2 border-t border-[rgba(255,255,255,0.08)] space-y-2 text-left">
-                <div className="text-[11px] font-extrabold hp-muted">
-                  {isTestMode ? 'Test UTR Simulator' : 'Paid already? Enter UTR number:'}
-                </div>
-
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={utr}
-                    onChange={handleUtrChange}
-                    placeholder={isTestMode ? '000000000000' : 'e.g. 623851978381'}
-                    maxLength={30}
-                    disabled={isExpired || isVerifying}
-                    className={`hp-input w-full px-3 py-2 text-xs font-mono ${isShaking ? 'animate-bounce' : ''}`}
-                  />
-                  {isTestMode && (
-                    <button
-                      type="button"
-                      onClick={() => setUtr('000000000000')}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded text-[10px] font-extrabold hp-btn-ghost cursor-pointer"
-                    >
-                      Fill test UTR
-                    </button>
-                  )}
-                </div>
-
-                {!isTestMode && (sessionUpiUri.includes('tr=') || upiPayUrl.includes('tr=')) && (
-                  <p className="text-[10.5px] hp-muted">
-                    Enter the UTR / Paytm transaction ID shown in your Paytm app after paying.
-                  </p>
-                )}
-
-                {verifyError && (
-                  <div className="p-2 rounded-lg text-xs font-semibold hp-badge-bad flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{verifyError}</span>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleVerify}
-                  disabled={isExpired || isVerifying || !isUtrValid}
-                  className="hp-btn w-full py-2 px-3 text-xs font-extrabold disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {isVerifying ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Verifying...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Verify Payment</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Cancel Action */}
-              {!isExpired && (
-                <button
-                  type="button"
-                  onClick={() => setShowCancelModal(true)}
-                  className="mt-3 text-[11px] font-bold hp-muted hover:hp-accent transition cursor-pointer"
-                >
-                  Cancel payment
-                </button>
-              )}
-
-            </div>
-          </div>
-        )}
-
-        {/* FOOTER */}
-        <div className="w-full mt-4 text-center space-y-1.5">
-          {branding.footer && branding.footer.trim() && (
-            <div className="text-xs hp-muted font-medium break-words px-2">
-              {branding.footer.trim()}
-            </div>
-          )}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] hp-muted font-bold tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5 opacity-70" />
-            <span>Powered by {branding.powered_by || 'Hamro Pay'}</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* CANCEL PAYMENT CONFIRMATION MODAL */}
-      {showCancelModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(0,0,0,0.8)] backdrop-blur-xs"
-          onClick={() => setShowCancelModal(false)}
-        >
-          <div
-            className="hp-card w-full max-w-sm p-6 shadow-2xl space-y-4"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="text-base font-black">Cancel this payment?</div>
-            <p className="text-xs hp-muted leading-relaxed">
-              If you have already sent money, keep your bank UTR and contact the merchant.
-            </p>
-            <div className="flex gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(false)}
-                className="hp-btn-ghost px-4 py-2 text-xs font-bold cursor-pointer"
-              >
-                Keep paying
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelPayment}
-                className="hp-btn px-4 py-2 text-xs font-black cursor-pointer"
-              >
-                Yes, cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TOAST OVERLAY */}
-      {toastShow && (
-        <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2 ${
-            toastType === 'error' ? 'hp-badge-bad' : toastType === 'success' ? 'hp-badge-ok' : 'hp-panel'
-          }`}
-        >
-          {toastType === 'error' ? (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          )}
-          <span>{toastMsg}</span>
-        </div>
-      )}
-    </div>
+    <PaymentFlowShell
+      merchantName={merchantName}
+      logoUrl={branding.logo_url}
+      title={title}
+      note={data?.note}
+      txnId={orderResult?.order_id || sessionId || id || 'CHECKOUT'}
+      amountFormatted={displayAmount}
+      hasUniqueAmount={hasUniqueAmount}
+      expiresAt={expiresAt}
+      serverTimeOffset={serverTimeOffset}
+      defaultExpirySeconds={TOTAL_SECONDS}
+      brandPoweredBy={branding.powered_by || 'HamroPay'}
+      footerText={branding.footer}
+      isTestMode={isTestMode}
+      isEmbeddedQuery={isEmbeddedQuery}
+      upiId={activeUpi}
+      upiPayUrl={upiPayUrl}
+      qrImageSrc={qrImageSrc}
+      autoDetect={autoDetect}
+      isReconnecting={isReconnecting}
+      supportEmail={data?.support_email || data?.merchant_email}
+      supportPhone={data?.support_phone || data?.merchant_phone}
+      isLoading={isLoading}
+      status={shellStatus}
+      errorInfo={
+        errorKind !== null
+          ? {
+              title: errorTitleMap[errorKind],
+              message:
+                errorKind === '429'
+                  ? errorMessage || 'Too many people are paying right now. Please try again in a minute.'
+                  : errorMessage || 'Unable to load payment.',
+              canRetry: errorKind === 'network' || errorKind === '429',
+            }
+          : null
+      }
+      resultInfo={{
+        txnId: orderResult?.order_id || sessionId || id,
+        orderId: orderResult?.order_id,
+        utr: utr || orderResult?.utr || failedState?.utr,
+        reason:
+          failedState?.message ||
+          (isCancelled
+            ? 'Cancelled by user'
+            : isExpired
+            ? 'Payment session expired'
+            : errorMessage),
+      }}
+      enableUtrEntry={true}
+      utr={utr}
+      onUtrChange={handleUtrChange}
+      onFillTestUtr={isTestMode ? () => setUtr('000000000000') : undefined}
+      onVerifyUtr={handleVerify}
+      isVerifyingUtr={isVerifying}
+      verifyError={verifyError}
+      utrErrorModal={utrErrorModal}
+      onDismissUtrErrorModal={() => setUtrErrorModal(null)}
+      utrHintText={
+        !isTestMode && (sessionUpiUri.includes('tr=') || upiPayUrl.includes('tr='))
+          ? 'Enter the UTR / Paytm transaction ID shown in your Paytm app after paying'
+          : 'Find UTR in your bank app transaction history'
+      }
+      isShaking={isShaking}
+      onExpire={() => setIsExpired(true)}
+      onDownloadQr={!isTestMode ? handleDownloadQr : undefined}
+      isDownloadingQr={isDownloading}
+      onCopyUpi={(val) => copyToClipboard(val, 'UPI ID')}
+      isUpiCopied={isCopied}
+      onCancelConfirm={handleCancelPayment}
+      onRetryLoad={() => {
+        sessionCreatingRef.current = false;
+        loadPaymentData();
+      }}
+      onPayAgain={startNewCheckout}
+      onDone={handleGoHome}
+      doneLabel={isSuccess ? 'Done' : 'Return Home'}
+      toast={{ show: toastShow, msg: toastMsg, type: toastType }}
+    />
   );
 };
 

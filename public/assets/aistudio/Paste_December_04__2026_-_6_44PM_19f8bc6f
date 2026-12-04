@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Payment Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* ---- RED THEME ---- */
+  --orange:#ff2d2d;      /* primary red */
+  --orange2:#c8102e;     /* deep red */
+  --cream:#fff6f4;       /* warm off-white */
+  --ink:#2a1a1c;
+  --navy:#150d10; --sheet:#24141a; --card:#2e1820;
+  --red:#e11d48; --green:#22c55e; --blue:#c8102e; /* blue var = red now */
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a0507;font-family:'Poppins',system-ui,sans-serif}
+#app{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;overflow:clip;background:var(--cream)}
+button{font-family:inherit;cursor:pointer;border:0}
+
+/* ---------- scrolling page ---------- */
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;transition:filter .3s, transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s}
+.page.hidden{opacity:0;transform:translateY(24px);pointer-events:none}
+.page.blur{filter:blur(5px)}
+.head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:14px 16px;background:#1a1216;border-bottom:2px solid var(--orange)}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#ff4d4d,#c8102e);display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 4px 14px #ff2d2d55}
+.logo svg{width:24px;height:24px}
+.head h1{margin:0;font-size:15px;font-weight:600;color:#fff;line-height:1.2}
+.head small{display:flex;align-items:center;gap:5px;font-size:11px;color:#ffb3b3;margin-top:2px}
+.head small i{width:12px;height:12px;border-radius:50%;background:var(--orange);display:inline-grid;place-items:center;font-style:normal;color:#fff;font-size:8px}
+.x{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#ffffff1f;color:#fff;font-size:15px;display:grid;place-items:center;transition:.2s}
+.x:active{transform:scale(.88)}
+.amount{padding:22px 16px 20px;text-align:center;color:#fff;background:linear-gradient(180deg,#26141a 0%,#3d1a20 55%,#2a1418 100%);position:relative;overflow:hidden}
+.amount:before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(#ff2d2d3d,transparent 70%)}
+.lbl{font-size:11px;letter-spacing:.2em;color:#c4aeb2;font-weight:500}
+.payto{margin-top:8px;font-size:15px;color:#fff;font-weight:500}.payto b{color:var(--orange);font-weight:500;margin-right:6px}
+.txn{display:inline-block;margin:12px 0 4px;padding:3px 12px;border-radius:99px;background:#ffffff14;font-size:10.5px;color:#b09ea3;letter-spacing:.04em}
+.amt{font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.amt span{font-size:26px;font-weight:600;margin-right:2px;opacity:.9}
+.exp{margin-top:14px;font-size:10.5px;letter-spacing:.14em;color:#c4aeb2}
+.time{font-size:22px;font-weight:700;letter-spacing:.14em;color:#fff;font-variant-numeric:tabular-nums}
+.time.low{color:#ff5c5c;animation:pulse 1s infinite;text-shadow:0 0 14px #ff2d2d88}
+.body{padding:14px 14px 90px;background:var(--cream)}
+.card{background:#fff;border-radius:16px;border-left:3px solid var(--orange);padding:16px;margin-bottom:14px;box-shadow:0 2px 14px #ff2d2d1f}
+.ct{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--orange2);font-size:11px;font-weight:700;letter-spacing:.1em}
+.sub{text-align:center;color:#8a8f98;font-size:12px;margin:8px 0 12px}
+.apps{display:flex;justify-content:center;gap:10px}
+.apps span{height:34px;min-width:42px;padding:0 9px;border:1px solid #f6d9dc;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;color:#2d3b9a}
+.apps span.g{font-size:15px;color:#4285f4}.apps span.p{color:#012b72}.apps span.m{color:#c8102e}.apps span.b{color:#6a2c91}
+.qrw{position:relative;width:236px;height:236px;margin:16px auto 14px;padding:14px}
+.qrw svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.qrw i{position:absolute;width:28px;height:28px;border:3px solid var(--orange)}
+.qrw i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:8px}
+.qrw i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:8px}
+.qrw i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:8px}
+.qrw i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.qrw:after{content:"";position:absolute;left:14px;right:14px;top:14px;height:2px;background:linear-gradient(90deg,transparent,var(--orange),transparent);box-shadow:0 0 12px var(--orange);animation:scan 2.6s ease-in-out infinite}
+.btn-o{width:100%;padding:11px;border:1.5px solid var(--orange);background:#fff;color:var(--orange2);border-radius:10px;font-weight:600;font-size:13px}
+.row{display:flex;gap:10px;margin-top:10px}
+.inp{flex:1;min-width:0;padding:12px 14px;border:1.5px solid #ecdfe0;border-radius:11px;font:500 14px 'Poppins';color:#222;background:#fdf8f8;outline:0;transition:.2s}
+.inp:focus{border-color:var(--orange);background:#fff;box-shadow:0 0 0 3px #ff2d2d26}
+.inp.err{animation:shake .4s;border-color:var(--red)}
+.verify{padding:0 18px;border-radius:11px;background:linear-gradient(135deg,#ff5252,#c8102e);color:#fff;font-weight:600;font-size:13px;box-shadow:0 6px 16px #c8102e55;min-width:92px;display:flex;align-items:center;justify-content:center;gap:6px}
+.verify:active{transform:scale(.96)}
+.verify .sp{width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.verify.load .sp{display:block}.verify.load .t{display:none}
+.hint{margin-top:10px;font-size:11px;color:#9a9a9a;display:flex;gap:6px;align-items:center}.hint:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--orange)}
+.trust{display:flex;justify-content:center;gap:14px;font-size:10.5px;color:#7a828e;margin:4px 0 8px;flex-wrap:wrap}
+.pow{text-align:center;font-size:10.5px;color:#8a8f98}
+.contact{position:absolute;right:14px;bottom:18px;z-index:20;display:flex;align-items:center;gap:7px;padding:12px 18px;border-radius:99px;background:linear-gradient(135deg,#ff5252,#c8102e);color:#fff;font-weight:600;font-size:13px;box-shadow:0 8px 24px #c8102e66;transition:.3s}
+
+/* ---------- splash ---------- */
+/* verifying loader — dark red, patli ring, red text */
+.splash{position:absolute;inset:0;z-index:45;background:#150d11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.splash.on{opacity:1;pointer-events:auto}
+.splash:before{content:"";position:absolute;width:300px;height:300px;top:50%;left:50%;margin:-190px 0 0 -150px;border-radius:50%;background:radial-gradient(#ff2d2d1f,transparent 68%);animation:breathe 2.4s ease-in-out infinite}
+.spin{position:relative;width:62px;height:62px;animation:rot 1.4s linear infinite;filter:drop-shadow(0 0 7px #ff2d2d66)}
+.spin svg{width:100%;height:100%;display:block;overflow:visible}
+.spin .trk{fill:none;stroke:#2a1620;stroke-width:3}
+.spin .arc{fill:none;stroke:#ff3b3b;stroke-width:3;stroke-linecap:round;stroke-dasharray:30 160;transform-origin:50% 50%;animation:dash 1.4s ease-in-out infinite}
+.splash p{position:relative;margin:0;color:#ff3b3b;font-weight:500;font-size:16px;letter-spacing:.01em;animation:txt .6s .15s both}
+.splash p s{text-decoration:none;display:inline-block;animation:dotf 1.2s infinite}
+.splash p s:nth-child(2){animation-delay:.2s}.splash p s:nth-child(3){animation-delay:.4s}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes dash{0%{stroke-dasharray:22 170;stroke-dashoffset:0}50%{stroke-dasharray:90 170;stroke-dashoffset:-24}100%{stroke-dasharray:22 170;stroke-dashoffset:-188}}
+@keyframes breathe{50%{opacity:.4;transform:scale(1.12)}}
+@keyframes txt{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes dotf{0%,100%{opacity:.25}40%{opacity:1}}
+
+/* ---------- modal ---------- */
+.mask{position:absolute;inset:0;z-index:50;background:#1a0a0ecc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .25s}
+.mask.on{opacity:1;pointer-events:auto}
+.modal{width:100%;background:#fff;border-radius:16px;padding:26px 24px 22px;text-align:center;transform:scale(.8) translateY(20px);opacity:0;transition:transform .38s cubic-bezier(.2,1.3,.4,1),opacity .25s;box-shadow:0 30px 80px #0008}
+.mask.on .modal{transform:none;opacity:1}
+.mi{width:58px;height:58px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:700}
+.mi.warn{background:linear-gradient(135deg,#ff5252,#c8102e);box-shadow:0 6px 18px #c8102e55}
+.mi.bad{background:#fff;border:2px solid var(--red);color:var(--red);font-size:20px;width:46px;height:46px;position:relative}
+.mask.on .mi.bad{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.modal h3{margin:0 0 10px;font-size:21px;color:var(--ink);font-weight:700}
+.modal p{margin:0 0 22px;color:#7a828e;font-size:14.5px;line-height:1.5}
+.modal.left{text-align:left}.modal.left h3,.modal.left p{text-align:left}
+.modal.left .mi{margin-left:auto;margin-right:auto}.modal.left h3{text-align:center}
+.mbtns{display:flex;gap:12px}
+.mbtn{flex:1;padding:13px;border-radius:9px;font-weight:600;font-size:14px}
+.mbtn.no{background:#f3f4f6;color:#555;border:1px solid #e5e7eb}
+.mbtn.yes,.mbtn.retry{background:var(--blue);color:#fff;box-shadow:0 6px 16px #c8102e55}
+.mbtn.retry{width:100%}.mbtn:active{transform:scale(.97)}
+
+/* ---------- bottom sheet ---------- */
+.sheet{position:absolute;left:0;right:0;bottom:0;top:30%;z-index:30;background:var(--sheet);border-radius:26px 26px 0 0;box-shadow:0 -20px 60px #000a;display:flex;flex-direction:column;align-items:center;padding:12px 22px 22px;transform:translateY(105%);transition:transform .55s cubic-bezier(.2,.9,.2,1)}
+.sheet.on{transform:none}
+.sheet.full{top:0;border-radius:0}
+.grab{width:46px;height:4px;border-radius:9px;background:#ffffff40;margin-bottom:auto}
+.center{margin:auto 0;display:flex;flex-direction:column;align-items:center;width:100%;text-align:center}
+.pane{display:none;width:100%;flex:1;flex-direction:column;align-items:center}
+.pane.on{display:flex;animation:fade .45s both}
+
+/* cancelling */
+.orb{position:relative;width:106px;height:106px;margin-bottom:22px}
+.orb:before,.orb:after{content:"";position:absolute;inset:0;border-radius:50%}
+.orb:before{border:4px solid #ff2d2d26}
+.orb:after{border:4px solid transparent;border-top-color:var(--orange);border-right-color:var(--orange);animation:spin 1.1s linear infinite;filter:drop-shadow(0 0 8px #ff2d2daa)}
+.orb .in{position:absolute;inset:20px;border-radius:50%;border:3px solid transparent;border-bottom-color:#ff8080;border-left-color:#ff8080;animation:spin .8s linear infinite reverse}
+.orb .glow{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(#ff2d2d3d,transparent 68%);animation:pulse 1.6s infinite}
+.ttl{font-size:21px;font-weight:700;margin:0}.ttl.o{color:var(--orange)}.ttl.w{color:#fff}
+.dsc{margin:10px 0 0;color:#8b7480;font-size:13.5px}
+.steps{display:flex;justify-content:space-between;width:100%;margin-top:34px;padding:0 8px}
+.st{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px;color:#7d6b74;transition:.4s}
+.st i{width:24px;height:24px;border-radius:50%;background:#ffffff10;display:grid;place-items:center;font-style:normal;font-size:12px;filter:grayscale(1) opacity(.5);transition:.4s}
+.st.on{color:var(--orange)}.st.on i{background:#ff2d2d33;filter:none;box-shadow:0 0 14px #ff2d2d66}
+.st.done{color:#d99a9a}.st.done i{filter:none;background:#ff2d2d26}
+.bar{width:calc(100% - 16px);height:4px;border-radius:9px;background:#ffffff12;margin-top:14px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#c8102e,#ff6b6b);transition:width 1.1s ease}
+.dots{display:flex;gap:6px;align-items:center;margin-top:22px;color:#8b7480;font-size:12px}
+.dots s{width:5px;height:5px;border-radius:50%;background:var(--orange);animation:bounce 1s infinite}.dots s:nth-child(2){animation-delay:.15s}.dots s:nth-child(3){animation-delay:.3s}
+
+/* result */
+.badge{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;margin:6px 0 20px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.badge.f{background:var(--red);box-shadow:0 0 0 10px #e11d481c,0 10px 30px #e11d4855}
+.badge.s{background:var(--green);box-shadow:0 0 0 10px #22c55e1c,0 10px 30px #22c55e55}
+.badge svg{width:30px;height:30px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.badge path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .35s ease forwards}
+.badge.f path:nth-child(2){animation-delay:.55s}
+.det{width:100%;margin-top:30px;border-radius:16px;background:var(--card);border:1px solid #ffffff0a;padding:6px 18px;text-align:left}
+.det div{display:flex;justify-content:space-between;align-items:center;padding:13px 0;font-size:13px;color:#8b7480;border-bottom:1px solid #ffffff0d;opacity:0;transform:translateY(8px);animation:rise .45s forwards}
+.det div:nth-child(1){animation-delay:.5s}.det div:nth-child(2){animation-delay:.65s}.det div:nth-child(3){animation-delay:.8s}
+.det div:last-child{border:0}.det b{color:#ff6b6b;font-weight:600;font-size:13.5px}
+.det.ok b{color:#6ee7a0}
+.redir{width:100%;margin-top:16px;padding:16px;border-radius:12px;background:var(--card);color:#fff;font-size:14px;font-weight:500;text-align:center;animation:fade .5s 1s both}
+.redir b{color:#ff6b6b;font-weight:700}
+.okbtn{width:100%;margin-top:14px;padding:15px;border-radius:12px;background:linear-gradient(135deg,#ff5252,#c8102e);color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 22px #c8102e55;animation:fade .5s 1.1s both}
+.okbtn:active{transform:scale(.98)}
+.cf{position:absolute;width:8px;height:12px;top:30%;border-radius:2px;pointer-events:none;animation:conf 1.6s ease-out forwards;z-index:35}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes scan{0%,100%{transform:translateY(0)}50%{transform:translateY(206px)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes bounce{50%{transform:translateY(-5px);opacity:.4}}
+@keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),420px) rotate(var(--r));opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- verifying loader (full screen) -->
+  <div class="splash on" id="splash">
+    <div class="spin"><svg viewBox="0 0 62 62"><circle class="trk" cx="31" cy="31" r="29.5" pathLength="188"/><circle class="arc" cx="31" cy="31" r="29.5" pathLength="188"/></svg></div>
+    <p>Verifying transaction<s>.</s><s>.</s><s>.</s></p>
+  </div>
+
+  <!-- payment page -->
+  <div class="page hidden" id="page">
+    <div class="head">
+      <div class="logo" id="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M4 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0"/></svg></div>
+      <div><h1 id="mname"></h1><small><i>✓</i>Verified Merchant</small></div>
+      <button class="x" id="closeBtn" aria-label="Close">✕</button>
+    </div>
+    <div class="amount">
+      <div class="lbl">TOTAL AMOUNT DUE</div>
+      <div class="payto"><b>→ Pay to</b><span id="mname2"></span></div>
+      <div class="txn"># <span id="txn1"></span></div>
+      <div class="amt"><span>₹</span><span id="amt" style="font-size:inherit;font-weight:inherit;margin:0;opacity:1"></span></div>
+      <div class="exp">EXPIRES IN</div>
+      <div class="time" id="time">08:00</div>
+    </div>
+    <div class="body">
+      <div class="card">
+        <div class="ct">▦ SCAN QR CODE</div>
+        <div class="sub">Use any UPI app on your phone</div>
+        <div class="apps"><span class="g">G</span><span class="p">Pay<b style="color:#00b9f1">tm</b></span><span class="b">BHIM</span><span class="m">&amp; More</span></div>
+        <div class="qrw"><i></i><i></i><i></i><i></i><div id="qr"></div></div>
+        <button class="btn-o" id="dl">⬇ Download QR</button>
+      </div>
+      <div class="card">
+        <div class="ct" style="justify-content:flex-start">▤ ALREADY PAID? ENTER UTR</div>
+        <div class="row">
+          <input class="inp" id="utr" inputmode="numeric" placeholder="UTR / Reference number" autocomplete="off">
+          <button class="verify" id="verifyBtn"><span class="sp"></span><span class="t">✓ Verify</span></button>
+        </div>
+        <div class="hint">Find UTR in your bank app transaction history</div>
+      </div>
+      <div class="trust"><span>🛡 SSL Secured</span><span>🔒 256-bit Encrypted</span><span>▢ UPI Verified</span></div>
+      <div class="pow">Powered by <span id="brand"></span></div>
+    </div>
+  </div>
+
+  <button class="contact" id="contact">🎧 Contact Us</button>
+
+  <!-- modals -->
+  <div class="mask" id="mInvalid"><div class="modal">
+    <div class="mi bad">✕</div><h3>Invalid UTR</h3><p>Please enter a valid UTR number.</p>
+    <button class="mbtn retry" id="retry">Retry</button></div></div>
+  <div class="mask" id="mCancel"><div class="modal left">
+    <div class="mi warn">⚠</div><h3>Cancel Payment?</h3><p>Are you sure you want to cancel this payment?</p>
+    <div class="mbtns"><button class="mbtn no" id="no">No</button><button class="mbtn yes" id="yes">Yes, Cancel</button></div></div></div>
+
+  <!-- sheet -->
+  <div class="sheet" id="sheet">
+    <div class="grab"></div>
+
+    <div class="pane" id="pVerify"><div class="center">
+      <div class="orb" style="width:70px;height:70px"><div class="glow"></div></div>
+      <h2 class="ttl" style="color:#ff6b6b">Verifying transaction...</h2>
+      <p class="dsc">Please wait while we confirm your payment</p></div></div>
+
+    <div class="pane" id="pCancel"><div class="center">
+      <div class="orb"><div class="glow"></div><div class="in"></div></div>
+      <h2 class="ttl o">Cancelling Payment</h2>
+      <p class="dsc">Processing your cancellation request</p>
+      <div class="steps"><div class="st" id="s1"><i>🔒</i>Encrypting</div><div class="st" id="s2"><i>🛡</i>Verifying</div><div class="st" id="s3"><i>✔</i>Confirming</div></div>
+      <div class="bar"><b id="bar"></b></div>
+      <div class="dots"><s></s><s></s><s></s><span style="margin-left:4px">Finalizing payment...</span></div></div></div>
+
+    <div class="pane" id="pFail"><div class="center">
+      <div class="badge f"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></div>
+      <h2 class="ttl w">Payment Failed</h2>
+      <div class="det"><div>TXN ID<b id="fTxn"></b></div><div>Reason<b id="fReason">Cancelled by user</b></div><div>Amount<b id="fAmt"></b></div></div>
+      <div class="redir">Redirecting in <b class="cd">5</b> seconds...</div>
+      <button class="okbtn" data-redirect>OK</button></div></div>
+
+    <div class="pane" id="pOk"><div class="center">
+      <div class="badge s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2 class="ttl w">Payment Successful</h2>
+      <div class="det ok"><div>TXN ID<b id="sTxn"></b></div><div>UTR<b id="sUtr"></b></div><div>Amount<b id="sAmt"></b></div></div>
+      <div class="redir">Redirecting in <b class="cd">5</b> seconds...</div>
+      <button class="okbtn" data-redirect>OK</button></div></div>
+  </div>
+</div>
+
+<script>
+/* ====== CONFIG — yahan apni values badlo ====== */
+const CONFIG = {
+  merchant: 'Sahensha e-Sport',
+  logoUrl: '',                 // logo image ka URL (khali = default store icon)
+  amount: 100,
+  txnId: 'ZU51893BE626DD2EDD',
+  brand: 'SecurePay',
+  expiryMinutes: 8,
+  redirectSeconds: 5,
+  redirectUrl: '',             // khali = demo restart; warna success/fail ke baad yahan redirect
+  onSuccess: null,             // function(utr){}  — real verify yahan call karo
+  onFail: null                 // function(reason){}
+};
+/* ============================================== */
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let left, timer, busy, finished;
+
+function buildQR(seed){
+  const n = 29, m = [];
+  let h = 2166136261; for (const c of seed){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0, (h & 1023) / 1023);
+  for (let y = 0; y < n; y++){ m[y] = []; for (let x = 0; x < n; x++) m[y][x] = rnd() > .5; }
+  const finder = (ox, oy) => { for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++){
+    const X = ox + x, Y = oy + y; if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
+    const ring = Math.max(Math.abs(x - 3), Math.abs(y - 3));
+    m[Y][X] = x >= 0 && x <= 6 && y >= 0 && y <= 6 && ring !== 2; } };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  let r = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  return `<svg viewBox="0 0 ${n} ${n}" fill="#111">${r}</svg>`;
+}
+
+function setup(){
+  $('#mname').textContent = $('#mname2').textContent = CONFIG.merchant;
+  $('#txn1').textContent = $('#fTxn').textContent = $('#sTxn').textContent = CONFIG.txnId;
+  $('#amt').textContent = CONFIG.amount.toFixed(2);
+  $('#fAmt').textContent = $('#sAmt').textContent = '₹' + CONFIG.amount;
+  $('#brand').textContent = CONFIG.brand;
+  $('#qr').innerHTML = buildQR(CONFIG.txnId);
+  if (CONFIG.logoUrl) $('#logo').innerHTML = `<img src="${CONFIG.logoUrl}" style="width:100%;height:100%;object-fit:cover">`;
+}
+
+function mm(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function startTimer(){
+  left = CONFIG.expiryMinutes * 60; $('#time').textContent = mm(left); $('#time').classList.remove('low');
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (finished) return;
+    left--; $('#time').textContent = mm(left);
+    $('#time').classList.toggle('low', left <= 60);
+    if (left <= 0){ clearInterval(timer); fail('Payment expired'); }
+  }, 1000);
+}
+
+function showPane(id, full){
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  $(id).classList.add('on');
+  $('#sheet').classList.toggle('full', !!full);
+  $('#sheet').classList.add('on');
+  $('#page').classList.add('blur');
+  $('#contact').style.opacity = '.0'; $('#contact').style.pointerEvents = 'none';
+}
+function hideSheet(){
+  $('#sheet').classList.remove('on'); $('#page').classList.remove('blur');
+  $('#contact').style.opacity = ''; $('#contact').style.pointerEvents = '';
+}
+const loader = on => $('#splash').classList.toggle('on', on);
+
+async function boot(){
+  finished = false; busy = false; hideSheet();
+  $('#utr').value = ''; $('#page').classList.add('hidden');
+  loader(true);
+  await sleep(1800);
+  $('#page').classList.remove('hidden'); loader(false);   // loader page ke upar fade-out hota hai
+  startTimer();
+}
+
+function redirectCountdown(pane, ok){
+  const cd = $(pane + ' .cd'); let n = CONFIG.redirectSeconds; cd.textContent = n;
+  const go = () => { clearInterval(t); CONFIG.redirectUrl ? location.href = CONFIG.redirectUrl : boot(); };
+  const t = setInterval(() => { n--; cd.textContent = n; if (n <= 0) go(); }, 1000);
+  document.querySelectorAll(pane + ' [data-redirect]').forEach(b => b.onclick = go);
+}
+
+async function fail(reason, withCancelFlow){
+  if (finished) return; finished = true; clearInterval(timer);
+  $('#mInvalid').classList.remove('on'); $('#mCancel').classList.remove('on');
+  if (withCancelFlow){
+    showPane('#pCancel', false);
+    ['#s1','#s2','#s3'].forEach(s => $(s).className = 'st'); $('#bar').style.width = '0';
+    const seq = ['#s1','#s2','#s3'];
+    for (let i = 0; i < 3; i++){
+      if (i) $(seq[i-1]).className = 'st done';
+      $(seq[i]).className = 'st on'; $('#bar').style.width = ((i+1) * 33) + '%';
+      await sleep(1100);
+    }
+    $('#bar').style.width = '100%'; await sleep(500);
+  }
+  $('#fReason').textContent = reason;
+  showPane('#pFail', true);
+  redirectCountdown('#pFail', false);
+  CONFIG.onFail && CONFIG.onFail(reason);
+}
+
+function confetti(){
+  const cols = ['#ff2d2d','#c8102e','#ff8080','#ffd166','#ff4d5e'];
+  for (let i = 0; i < 40; i++){
+    const c = document.createElement('div'); c.className = 'cf';
+    c.style.left = (35 + Math.random()*30) + '%'; c.style.background = cols[i % 5];
+    c.style.setProperty('--dx', (Math.random()*320 - 160) + 'px'); c.style.setProperty('--r', (Math.random()*720 - 360) + 'deg');
+    c.style.animationDelay = (Math.random()*.25) + 's'; $('#app').appendChild(c); setTimeout(() => c.remove(), 2000);
+  }
+}
+
+async function verify(){
+  if (busy || finished) return;
+  const v = $('#utr').value.trim(), btn = $('#verifyBtn');
+  if (!v){ const i = $('#utr'); i.classList.remove('err'); void i.offsetWidth; i.classList.add('err'); i.focus(); return; }
+  busy = true; btn.classList.add('load'); $('#utr').blur();
+  await sleep(900); btn.classList.remove('load');
+  if (!/^\d{12}$/.test(v)){ $('#mInvalid').classList.add('on'); busy = false; return; }
+  // valid UTR (12 digits) -> verifying -> success
+  loader(true);
+  await sleep(2400);
+  finished = true; clearInterval(timer);
+  $('#sUtr').textContent = v; showPane('#pOk', true); loader(false); confetti();
+  redirectCountdown('#pOk', true);
+  CONFIG.onSuccess && CONFIG.onSuccess(v);
+}
+
+$('#verifyBtn').onclick = verify;
+$('#utr').addEventListener('keydown', e => e.key === 'Enter' && verify());
+$('#utr').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g,''); });
+$('#retry').onclick = () => { $('#mInvalid').classList.remove('on'); $('#utr').focus(); };
+$('#closeBtn').onclick = () => !finished && $('#mCancel').classList.add('on');
+$('#no').onclick = () => $('#mCancel').classList.remove('on');
+$('#yes').onclick = () => fail('Cancelled by user', true);
+$('#dl').onclick = () => { const s = $('#qr svg').outerHTML, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([s], {type:'image/svg+xml'})); a.download = 'qr.svg'; a.click(); };
+
+setup(); boot();
+</script>
+</body>
+</html>
