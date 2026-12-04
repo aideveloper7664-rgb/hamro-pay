@@ -1308,6 +1308,7 @@ export default function App() {
       return (
         <div className="min-h-screen bg-[#070102] text-white font-sans">
           <AuthScreen 
+            initialIsSignUp={authMode === 'signup'}
             onLoginSuccess={(token, user) => {
               setAuthMode(null);
               handleLoginSuccess(token, user);
@@ -1327,7 +1328,7 @@ export default function App() {
 
     return (
       <div className="min-h-screen font-sans">
-        <LandingPage onOpenAuth={() => setAuthMode('login')} />
+        <LandingPage onOpenAuth={(mode) => setAuthMode(mode || 'login')} />
         <Toast toasts={toasts} onRemove={removeToast} />
       </div>
     );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Store,
   Plus,
@@ -21,7 +22,6 @@ import {
   Mail,
   MapPin,
   Download,
-  Image as ImageIcon,
   Save,
   Clock,
   CheckCircle2,
@@ -29,10 +29,10 @@ import {
   Palette,
   Zap,
   Link2,
+  ChevronRight,
+  Globe,
 } from 'lucide-react';
-import {
-  CashierAccount,
-} from '../services/cashier.service';
+import { CashierAccount } from '../services/cashier.service';
 import {
   createStoreProduct,
   deleteStoreProduct,
@@ -61,6 +61,8 @@ interface StorePortalViewProps {
   planState?: CurrentPlanState | null;
   onOpenNoCashierModal?: () => void;
 }
+
+type ProductFilter = 'all' | 'active' | 'hidden' | 'digital';
 
 const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
 
@@ -92,23 +94,27 @@ const formatDateTime = (iso?: string | null) => {
 
 const ORDER_STATUS_META: Record<
   StoreOrderStatus,
-  { label: string; className: string }
+  { label: string; textClass: string; Icon: React.ComponentType<{ className?: string }> }
 > = {
   paid: {
     label: 'Paid',
-    className: 'bg-[#22c55e]/15 text-[#22c55e] border-[#22c55e]/30',
+    textClass: 'text-[#2bf29a]',
+    Icon: CheckCircle2,
   },
   pending: {
     label: 'Pending',
-    className: 'bg-[#ffb020]/15 text-amber-300 border-[#ffb020]/30',
+    textClass: 'text-[#ffb834]',
+    Icon: Clock,
   },
   expired: {
     label: 'Expired',
-    className: 'bg-white/10 text-[#b89fa5] border-white/15',
+    textClass: 'text-[#83686e]',
+    Icon: Clock,
   },
   cancelled: {
     label: 'Cancelled',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    textClass: 'text-[#ff4d6d]',
+    Icon: XCircle,
   },
 };
 
@@ -119,6 +125,90 @@ const FULFILMENT_OPTIONS: { value: StoreFulfilmentStatus; label: string }[] = [
   { value: 'delivered', label: 'Delivered' },
   { value: 'cancelled', label: 'Cancelled' },
 ];
+
+const OVERLAY_TRANSITION = { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const };
+
+function StoreThumbnail({
+  src,
+  alt,
+  fallbackText,
+  className = '',
+}: {
+  src?: string | null;
+  alt: string;
+  fallbackText: string;
+  className?: string;
+}) {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (!src || hasError) {
+    return (
+      <div
+        className={`bg-gradient-to-br from-[#2a0912] to-[#120306] border border-rose-500/25 grid place-items-center text-white font-display font-bold select-none ${className}`}
+      >
+        {fallbackText}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setHasError(true)}
+      className={`object-cover bg-[#070102] border border-white/10 ${className}`}
+    />
+  );
+}
+
+function ProductImage({
+  src,
+  name,
+}: {
+  src?: string | null;
+  name: string;
+}) {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  if (!src || hasError) {
+    const initials = name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('');
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#19050b] via-[#100306] to-[#080103] text-[#b89fa5] px-4 text-center">
+        <div className="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 grid place-items-center text-[#ff4d6d] font-display text-sm font-bold">
+          {initials || <Package className="w-5 h-5" />}
+        </div>
+        <span className="text-[11px] font-medium text-[#83686e] truncate max-w-full">
+          {name}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name}
+      referrerPolicy="no-referrer"
+      onError={() => setHasError(true)}
+      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+    />
+  );
+}
 
 export default function StorePortalView({
   showToast,
@@ -157,6 +247,7 @@ export default function StorePortalView({
 
   // Product state
   const [productSearch, setProductSearch] = useState('');
+  const [productFilter, setProductFilter] = useState<ProductFilter>('all');
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<StoreProduct | null>(null);
   const [prodName, setProdName] = useState('');
@@ -175,6 +266,7 @@ export default function StorePortalView({
 
   // Orders state
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | StoreOrderStatus>('all');
+  const [orderSearch, setOrderSearch] = useState('');
   const [isRefreshingOrders, setIsRefreshingOrders] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
   const [drawerFulfilment, setDrawerFulfilment] = useState<StoreFulfilmentStatus>('new');
@@ -240,23 +332,26 @@ export default function StorePortalView({
     loadAll(false);
   }, [loadAll]);
 
-  const refreshOrdersOnly = useCallback(async (silent = false) => {
-    if (!store) return;
-    if (!silent) setIsRefreshingOrders(true);
-    try {
-      const ordList = await getStoreOrders();
-      setOrders(ordList);
-      setSelectedOrder((prev) =>
-        prev ? ordList.find((o) => o.order_code === prev.order_code) || prev : null
-      );
-    } catch (err: any) {
-      if (!silent) {
-        showToast(err?.message || 'Failed to refresh orders.', 'error');
+  const refreshOrdersOnly = useCallback(
+    async (silent = false) => {
+      if (!store) return;
+      if (!silent) setIsRefreshingOrders(true);
+      try {
+        const ordList = await getStoreOrders();
+        setOrders(ordList);
+        setSelectedOrder((prev) =>
+          prev ? ordList.find((o) => o.order_code === prev.order_code) || prev : null
+        );
+      } catch (err: any) {
+        if (!silent) {
+          showToast(err?.message || 'Failed to refresh orders.', 'error');
+        }
+      } finally {
+        if (!silent) setIsRefreshingOrders(false);
       }
-    } finally {
-      if (!silent) setIsRefreshingOrders(false);
-    }
-  }, [store, showToast]);
+    },
+    [store, showToast]
+  );
 
   // Auto-refresh orders every 30s while visible and store exists
   useEffect(() => {
@@ -574,16 +669,28 @@ export default function StorePortalView({
     }
   };
 
-  const filteredProducts = products.filter((p) =>
-    !productSearch.trim()
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = !productSearch.trim()
       ? true
       : p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-        (p.description || '').toLowerCase().includes(productSearch.toLowerCase())
-  );
+        (p.description || '').toLowerCase().includes(productSearch.toLowerCase());
+    if (!matchesSearch) return false;
+    if (productFilter === 'active') return p.is_active !== false;
+    if (productFilter === 'hidden') return p.is_active === false;
+    if (productFilter === 'digital') return Boolean(p.delivery_link && p.delivery_link.trim());
+    return true;
+  });
 
-  const filteredOrders = orders.filter((o) =>
-    orderStatusFilter === 'all' ? true : o.status === orderStatusFilter
-  );
+  const filteredOrders = orders.filter((o) => {
+    if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+    if (!orderSearch.trim()) return true;
+    const q = orderSearch.toLowerCase();
+    return (
+      o.order_code.toLowerCase().includes(q) ||
+      (o.customer_name || '').toLowerCase().includes(q) ||
+      (o.customer_phone || '').toLowerCase().includes(q)
+    );
+  });
 
   const paidOrdersCount = orders.filter((o) => o.status === 'paid').length;
   const totalStoreRevenue = orders
@@ -593,17 +700,31 @@ export default function StorePortalView({
   const productsUsedCount = Math.max(usage.products_used, products.length);
   const productsLimit = usage.products_limit;
   const maxAmountLimit = planState?.plan?.max_amount ?? null;
+  const catalogPercent =
+    productsLimit && productsLimit > 0
+      ? Math.min(100, Math.round((productsUsedCount / productsLimit) * 100))
+      : 0;
 
   if (isLoading) {
     return (
-      <div className="page-content space-y-6 animate-pulse">
-        <div className="h-14 w-64 rounded-2xl bg-white/10" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="h-28 rounded-2xl bg-white/5" />
-          <div className="h-28 rounded-2xl bg-white/5" />
-          <div className="h-28 rounded-2xl bg-white/5" />
+      <div className="page-content space-y-5 animate-pulse">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-white/10" />
+            <div className="space-y-2">
+              <div className="h-5 w-44 rounded-lg bg-white/10" />
+              <div className="h-3.5 w-60 rounded-lg bg-white/5" />
+            </div>
+          </div>
+          <div className="h-10 w-32 rounded-xl bg-white/10" />
         </div>
-        <div className="h-72 rounded-2xl bg-white/5" />
+        <div className="h-28 rounded-2xl bg-white/[0.04] border border-white/[0.06]" />
+        <div className="h-11 w-72 rounded-xl bg-white/[0.04]" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="h-64 rounded-2xl bg-white/[0.04]" />
+          <div className="h-64 rounded-2xl bg-white/[0.04]" />
+          <div className="h-64 rounded-2xl bg-white/[0.04]" />
+        </div>
       </div>
     );
   }
@@ -611,17 +732,17 @@ export default function StorePortalView({
   if (loadError) {
     return (
       <div className="page-content py-16 flex flex-col items-center justify-center text-center gap-4">
-        <div className="w-14 h-14 rounded-[14px] bg-[#ff1744]/15 border border-[rgba(255,23,68,0.3)] grid place-items-center text-[#ff4d6d]">
+        <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 grid place-items-center text-[#ff4d6d]">
           <AlertTriangle className="w-7 h-7" />
         </div>
         <div>
-          <h2 className="font-display text-lg font-bold text-white">Unable to Load Online Store</h2>
+          <h2 className="font-display text-lg font-bold text-white">Unable to Load Store</h2>
           <p className="text-xs text-[#b89fa5] mt-1 max-w-sm">{loadError}</p>
         </div>
         <button
           type="button"
           onClick={() => loadAll(false)}
-          className="btn-primary px-5 py-2.5 text-xs"
+          className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
         >
           <RefreshCw className="w-4 h-4" />
           <span>Retry</span>
@@ -631,60 +752,82 @@ export default function StorePortalView({
   }
 
   return (
-    <div className="page-content animate-[fadeInUp_0.3s_cubic-bezier(0.16,1,0.3,1)_both] space-y-6 pb-14">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-[46px] h-[46px] rounded-[12px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] grid place-items-center text-white shrink-0 shadow-[0_8px_20px_rgba(255,23,68,0.3)]">
-            <Store className="w-[22px] h-[22px]" />
-          </div>
-          <div>
-            <h1 className="font-display text-[22px] font-bold tracking-[-0.5px] text-white">
-              {store ? store.name : 'Online Store'}
+    <div className="page-content space-y-5 pb-16">
+      {/* Top Header */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          {store ? (
+            <StoreThumbnail
+              src={store.logo_url}
+              alt={store.name}
+              fallbackText={(store.name[0] || 'S').toUpperCase()}
+              className="w-12 h-12 rounded-2xl shrink-0 shadow-[0_8px_22px_rgba(255,30,75,0.2)]"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#ff1e4b] to-[#b8002c] grid place-items-center text-white shrink-0 shadow-[0_8px_22px_rgba(255,30,75,0.28)]">
+              <Store className="w-6 h-6" />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-white truncate">
+              {store ? store.name : 'My Store'}
             </h1>
-            <p className="text-[13px] text-[#b89fa5] font-medium mt-0.5">
-              {store
-                ? 'Manage products, orders, and your public storefront checkout'
-                : 'Launch your mobile-first storefront with direct UPI payments'}
-            </p>
+            {store ? (
+              <div className="flex items-center gap-2 text-xs text-[#b89fa5] mt-0.5 flex-wrap">
+                <span className={store.is_active ? 'text-[#2bf29a] font-semibold' : 'text-[#83686e] font-semibold'}>
+                  {store.is_active ? 'Live' : 'Paused'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-[11.5px] text-[#d4c2c7] truncate">
+                  /{store.slug}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{products.length} products</span>
+              </div>
+            ) : (
+              <p className="text-xs text-[#b89fa5] mt-0.5">
+                Set up your storefront and accept direct UPI checkout
+              </p>
+            )}
           </div>
         </div>
 
         {store && (
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => onViewChange('store-customize')}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/12 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-[#120408] hover:bg-[#1a060c] border border-white/10 hover:border-rose-500/35 text-white text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Palette className="w-3.5 h-3.5 text-[#a78bfa]" />
-              <span>Customize design</span>
+              <Palette className="w-4 h-4 text-[#a78bfa]" />
+              <span>Customize</span>
             </button>
             <button
               type="button"
               onClick={openAddProductModal}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-[0_6px_18px_rgba(255,23,68,0.3)] hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 active:scale-[0.98] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Add Product</span>
             </button>
           </div>
         )}
-      </div>
+      </header>
 
-      {/* No Cashier Warning Banner */}
+      {/* Cashier Alert */}
       {!activeCashier && (
-        <div className="p-4 rounded-[14px] bg-[#110508] border border-[#ffb020]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#140608] border border-[#ffb834]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-[10px] bg-[#ffb020]/15 border border-[#ffb020]/30 grid place-items-center text-[#ffb020] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#ffb834]/12 border border-[#ffb834]/25 grid place-items-center text-[#ffb834] shrink-0">
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <div className="font-display text-xs font-bold text-white">
-                Connect FamPay / Amazon Pay / Paytm to accept store payments
+              <div className="text-xs font-bold text-white">
+                Connect a UPI cashier account to enable checkout
               </div>
-              <p className="text-[11.5px] text-amber-200/80 mt-0.5">
-                Customers cannot complete checkout until an active UPI cashier account is connected.
+              <p className="text-[11.5px] text-[#b89fa5] mt-0.5">
+                Link FamPay, Amazon Pay, or Paytm so customers can complete store payments.
               </p>
             </div>
           </div>
@@ -693,27 +836,35 @@ export default function StorePortalView({
             onClick={() =>
               onOpenNoCashierModal ? onOpenNoCashierModal() : onViewChange('fampay')
             }
-            className="px-4 py-2 rounded-[10px] bg-[#ffb020] hover:brightness-110 text-[#120306] text-xs font-semibold transition cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-10 px-4 rounded-xl bg-[#ffb834] hover:brightness-105 text-[#120306] text-xs font-extrabold transition cursor-pointer shrink-0 whitespace-nowrap"
           >
-            Connect Payment Account
+            Connect Cashier
           </button>
         </div>
       )}
 
-      {/* INITIAL CREATE STORE SCREEN */}
+      {/* ONBOARDING: CREATE STORE */}
       {!store ? (
-        <div className="max-w-2xl mx-auto rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] p-6 sm:p-8 shadow-2xl space-y-6">
-          <div className="space-y-1.5 border-b border-[rgba(255,23,68,0.14)] pb-4">
-            <h2 className="font-display text-lg font-bold text-white">Create your store</h2>
-            <p className="text-xs text-[#b89fa5]">
-              Set up your store link, catalog identity, and support contact. You can edit these anytime.
-            </p>
+        <div className="max-w-2xl mx-auto rounded-2xl bg-[#0e0306] border border-rose-500/20 p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3.5 pb-4 border-b border-white/[0.08]">
+            <StoreThumbnail
+              src={storeLogoUrl}
+              alt={storeName || 'Store preview'}
+              fallbackText={(storeName.trim()[0] || 'S').toUpperCase()}
+              className="w-12 h-12 rounded-2xl shrink-0"
+            />
+            <div>
+              <h2 className="font-display text-base font-bold text-white">Create your storefront</h2>
+              <p className="text-xs text-[#b89fa5] mt-0.5">
+                Claim your store link and start listing products in seconds.
+              </p>
+            </div>
           </div>
 
           <form onSubmit={handleSaveStore} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
+                <label className="block text-xs font-bold text-[#e8d8dc]">
                   Store Name <span className="text-[#ff1e4b]">*</span>
                 </label>
                 <input
@@ -728,17 +879,15 @@ export default function StorePortalView({
                     }
                   }}
                   placeholder="e.g. Apex Digital Shop"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-semibold focus:border-[#ff1e4b] focus:outline-none"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-rose-900/45 text-white text-sm font-medium focus:border-[#ff1e4b] focus:ring-2 focus:ring-rose-500/15 focus:outline-none transition"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Store URL Slug
-                </label>
-                <div className="relative flex items-center">
-                  <span className="pl-3 pr-1 text-[11px] font-mono text-[#83686e] select-none">
+                <label className="block text-xs font-bold text-[#e8d8dc]">Store Link</label>
+                <div className="flex items-center h-11 rounded-xl bg-[#070102] border border-rose-900/45 focus-within:border-[#ff1e4b] focus-within:ring-2 focus-within:ring-rose-500/15 overflow-hidden transition">
+                  <span className="pl-3.5 pr-1 text-xs font-mono text-[#83686e] select-none shrink-0">
                     /store/
                   </span>
                   <input
@@ -747,66 +896,54 @@ export default function StorePortalView({
                     onChange={(e) => {
                       setSlugTouched(true);
                       setSlugError(null);
-                      setStoreSlug(
-                        e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')
-                      );
+                      setStoreSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
                     }}
                     placeholder="my-shop"
                     maxLength={40}
-                    className={`w-full pr-3 py-2.5 rounded-xl bg-black/60 border text-white text-xs font-mono focus:outline-none ${
-                      slugError
-                        ? 'border-rose-500 focus:border-rose-400'
-                        : 'border-[rgba(255,45,85,0.2)] focus:border-[#ff1e4b]'
-                    }`}
+                    className="w-full h-full pr-3 bg-transparent text-white text-xs font-mono focus:outline-none"
                   />
                 </div>
                 {slugError ? (
-                  <p className="text-[11px] font-bold text-rose-400">{slugError}</p>
+                  <p className="text-[11px] font-semibold text-rose-400">{slugError}</p>
                 ) : (
-                  <p className="text-[10.5px] text-[#83686e]">
-                    3–40 chars: lowercase letters, numbers, dashes
+                  <p className="text-[11px] text-[#83686e]">
+                    Lowercase letters, numbers, and dashes (3–40 chars)
                   </p>
                 )}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                Description
-              </label>
+              <label className="block text-xs font-bold text-[#e8d8dc]">Description</label>
               <textarea
                 rows={2}
                 value={storeDescription}
                 onChange={(e) => setStoreDescription(e.target.value)}
-                placeholder="Short summary of what you sell..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-medium focus:border-[#ff1e4b] focus:outline-none resize-none"
+                placeholder="What do you sell?"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#070102] border border-rose-900/45 text-white text-sm focus:border-[#ff1e4b] focus:ring-2 focus:ring-rose-500/15 focus:outline-none resize-none transition"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Logo Image URL (HTTPS)
-                </label>
+                <label className="block text-xs font-bold text-[#e8d8dc]">Logo URL</label>
                 <input
                   type="url"
                   value={storeLogoUrl}
                   onChange={(e) => setStoreLogoUrl(e.target.value)}
                   placeholder="https://.../logo.png"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-rose-900/45 text-white text-xs font-mono focus:border-[#ff1e4b] focus:ring-2 focus:ring-rose-500/15 focus:outline-none transition"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Contact Phone
-                </label>
+                <label className="block text-xs font-bold text-[#e8d8dc]">Support Phone</label>
                 <input
                   type="tel"
                   value={storePhone}
                   onChange={(e) => setStorePhone(e.target.value)}
                   placeholder="+91 9876543210"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-semibold focus:border-[#ff1e4b] focus:outline-none"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-rose-900/45 text-white text-sm focus:border-[#ff1e4b] focus:ring-2 focus:ring-rose-500/15 focus:outline-none transition"
                 />
               </div>
             </div>
@@ -815,336 +952,351 @@ export default function StorePortalView({
               <button
                 type="submit"
                 disabled={isSavingStore}
-                className="px-6 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-[0_6px_18px_rgba(255,23,68,0.3)] hover:brightness-110 active:scale-95 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="h-11 px-6 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] hover:brightness-110 active:scale-[0.98] transition inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isSavingStore ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Store className="w-4 h-4" />
                 )}
-                <span>{isSavingStore ? 'Creating Store...' : 'Create Store'}</span>
+                <span>{isSavingStore ? 'Creating Store...' : 'Launch Store'}</span>
               </button>
             </div>
           </form>
         </div>
       ) : (
         <>
-          {/* Store Public URL + Summary Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-6 p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex flex-col justify-between gap-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {store.logo_url ? (
-                    <img
-                      src={store.logo_url}
-                      alt={store.name}
-                      referrerPolicy="no-referrer"
-                      className="w-11 h-11 rounded-[10px] object-cover border border-white/10 bg-[#0a0204] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-[10px] bg-[#ff1744]/15 border border-[rgba(255,23,68,0.3)] grid place-items-center text-[#ff4d6d] font-display font-bold text-base shrink-0">
-                      {(store.name[0] || 'S').toUpperCase()}
-                    </div>
+          {/* Unified Store Overview Strip (Single Elevation, Hairline Dividers) */}
+          <section className="rounded-2xl bg-[#0e0306] border border-rose-500/20 overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+              {/* Left: Store URL & Quick Share */}
+              <div className="lg:col-span-6 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#b89fa5]">
+                    <Globe className="w-3.5 h-3.5 text-[#ff4d6d]" />
+                    <span>Public Storefront Link</span>
+                  </span>
+                  {store.description && (
+                    <span className="text-[11px] text-[#83686e] truncate max-w-[220px]">
+                      {store.description}
+                    </span>
                   )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-sm font-bold text-white truncate">
-                        {store.name}
-                      </span>
-                      <span
-                        className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-[6px] border ${
-                          store.is_active
-                            ? 'bg-[#22c55e]/15 border-[#22c55e]/30 text-[#22c55e]'
-                            : 'bg-white/10 border-white/15 text-[#b89fa5]'
-                        }`}
-                      >
-                        {store.is_active ? 'Live' : 'Paused'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#b89fa5] truncate mt-0.5">
-                      {store.description || 'Public storefront URL'}
-                    </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#070102] border border-white/[0.08] flex items-center">
+                    <span className="text-xs font-mono text-[#e5d2d6] truncate select-all">
+                      {publicStoreUrl}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCopyUrl}
+                      className="h-10 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-bold text-white inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedUrl ? (
+                        <Check className="w-3.5 h-3.5 text-[#2bf29a]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#b89fa5]" />
+                      )}
+                      <span>{copiedUrl ? 'Copied' : 'Copy'}</span>
+                    </button>
+
+                    <a
+                      href={localStorePath || publicStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-10 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-bold text-white inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#5b8dff]" />
+                      <span>Visit</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsQrModalOpen(true)}
+                      className="h-10 w-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#ff4d6d] grid place-items-center transition cursor-pointer shrink-0"
+                      title="Show Store QR Code"
+                      aria-label="Show Store QR Code"
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="flex-1 px-3 py-2.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.2)] text-xs font-mono text-[#e5d2d6] truncate select-all">
-                  {publicStoreUrl}
+              {/* Right: 3 Clean KPI Columns */}
+              <div className="lg:col-span-6 grid grid-cols-3 divide-x divide-white/[0.08]">
+                <div className="p-4 sm:p-5 flex flex-col justify-between">
+                  <span className="text-[11px] font-semibold text-[#83686e]">Store Revenue</span>
+                  <div className="font-display text-lg sm:text-2xl font-extrabold text-white tabular-nums mt-2 truncate">
+                    {formatCurrency(totalStoreRevenue)}
+                  </div>
+                  <span className="text-[11px] text-[#b89fa5] mt-1">Direct UPI</span>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+
+                <div className="p-4 sm:p-5 flex flex-col justify-between">
+                  <span className="text-[11px] font-semibold text-[#83686e]">Paid Orders</span>
+                  <div className="font-display text-lg sm:text-2xl font-extrabold text-[#2bf29a] tabular-nums mt-2">
+                    {paidOrdersCount}
+                  </div>
+                  <span className="text-[11px] text-[#b89fa5] mt-1 tabular-nums">
+                    {orders.length} checkouts
+                  </span>
+                </div>
+
+                <div className="p-4 sm:p-5 flex flex-col justify-between">
+                  <span className="text-[11px] font-semibold text-[#83686e]">Catalog Slots</span>
+                  <div className="font-display text-lg sm:text-2xl font-extrabold text-white tabular-nums mt-2">
+                    {productsUsedCount}
+                    <span className="text-xs sm:text-sm font-semibold text-[#83686e]">
+                      /{productsLimit === null ? '∞' : productsLimit}
+                    </span>
+                  </div>
+                  {productsLimit !== null ? (
+                    <div className="w-full h-1.5 rounded-full bg-white/[0.08] mt-2 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#ff1e4b] to-[#ff4d6d] transition-all duration-300"
+                        style={{ width: `${catalogPercent}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-[#b89fa5] mt-1">Unlimited</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Animated Segmented Navigation Tabs */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div
+              role="tablist"
+              aria-label="Store sections"
+              className="relative inline-flex items-center gap-1 p-1 rounded-2xl bg-[#0e0306] border border-rose-500/20 w-full sm:w-auto overflow-x-auto"
+            >
+              {(
+                [
+                  { id: 'products', label: 'Products', count: products.length, Icon: Package },
+                  { id: 'orders', label: 'Orders', count: orders.length, Icon: ShoppingBag },
+                  { id: 'settings', label: 'Settings', count: null, Icon: Settings },
+                ] as const
+              ).map(({ id, label, count, Icon }) => {
+                const isActive = activeTab === id;
+                return (
                   <button
+                    key={id}
                     type="button"
-                    onClick={handleCopyUrl}
-                    className="h-9 px-3 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      if (id === 'settings') {
+                        syncStoreForm(store);
+                        setSlugError(null);
+                      }
+                      setActiveTab(id);
+                    }}
+                    className={`relative z-10 flex-1 sm:flex-initial h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      isActive ? 'text-white' : 'text-[#b89fa5] hover:text-white'
+                    }`}
                   >
-                    {copiedUrl ? (
-                      <Check className="w-3.5 h-3.5 text-[#22c55e]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5 text-[#d4c2c7]" />
+                    {isActive && (
+                      <motion.span
+                        layoutId="store-portal-tab-pill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] shadow-[0_4px_16px_rgba(255,30,75,0.3)] -z-10"
+                      />
                     )}
-                    <span>{copiedUrl ? 'Copied' : 'Copy'}</span>
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{label}</span>
+                    {count !== null && (
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isActive ? 'text-white/85' : 'text-[#83686e]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
                   </button>
-                  <a
-                    href={localStorePath || publicStoreUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-9 px-3 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#5b8dff]" />
-                    <span>Open</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setIsQrModalOpen(true)}
-                    className="h-9 w-9 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white grid place-items-center cursor-pointer"
-                    title="View Store QR Code"
-                    aria-label="View Store QR Code"
-                  >
-                    <QrCode className="w-4 h-4 text-[#ff4d6d]" />
-                  </button>
-                </div>
-              </div>
+                );
+              })}
             </div>
-
-            <div className="lg:col-span-2 p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex flex-col justify-between">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#83686e]">
-                Products Used
-              </div>
-              <div className="font-display text-2xl font-bold text-white tabular-nums mt-2">
-                {productsUsedCount}{' '}
-                <span className="text-sm font-semibold text-[#b89fa5]">
-                  / {productsLimit === null ? 'Unlimited' : productsLimit}
-                </span>
-              </div>
-              <div className="text-[11px] text-[#b89fa5] mt-1">
-                {productsLimit === null
-                  ? 'Unlimited catalog slots'
-                  : `${Math.max(0, productsLimit - productsUsedCount)} slots remaining`}
-              </div>
-            </div>
-
-            <div className="lg:col-span-2 p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex flex-col justify-between">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#83686e]">
-                Paid Orders
-              </div>
-              <div className="font-display text-2xl font-bold text-[#22c55e] tabular-nums mt-2">
-                {paidOrdersCount}
-              </div>
-              <div className="text-[11px] text-[#b89fa5] mt-1 tabular-nums">
-                {orders.length} total checkouts
-              </div>
-            </div>
-
-            <div className="lg:col-span-2 p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] flex flex-col justify-between">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#83686e]">
-                Store Revenue
-              </div>
-              <div className="font-display text-2xl font-bold text-white tabular-nums mt-2">
-                {formatCurrency(totalStoreRevenue)}
-              </div>
-              <div className="text-[11px] text-[#b89fa5] mt-1">Direct UPI settled</div>
-            </div>
-          </div>
-
-          {/* Section Tabs */}
-          <div className="flex items-center gap-1.5 p-1.5 rounded-[12px] bg-[#110508] border border-[rgba(255,23,68,0.22)] w-fit max-w-full overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab('products')}
-              className={`px-4 py-2 rounded-[9px] text-xs font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'products'
-                  ? 'bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white shadow-md shadow-rose-600/25'
-                  : 'text-[#b89fa5] hover:text-white'
-              }`}
-            >
-              <Package className="w-3.5 h-3.5" />
-              <span>Products ({products.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('orders')}
-              className={`px-4 py-2 rounded-[9px] text-xs font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'orders'
-                  ? 'bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white shadow-md shadow-rose-600/25'
-                  : 'text-[#b89fa5] hover:text-white'
-              }`}
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Orders ({orders.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                syncStoreForm(store);
-                setSlugError(null);
-                setActiveTab('settings');
-              }}
-              className={`px-4 py-2 rounded-[9px] text-xs font-semibold flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                activeTab === 'settings'
-                  ? 'bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white shadow-md shadow-rose-600/25'
-                  : 'text-[#b89fa5] hover:text-white'
-              }`}
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>Store Settings</span>
-            </button>
           </div>
 
           {/* TAB 1: PRODUCTS */}
           {activeTab === 'products' && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
-                <div className="relative flex-1 max-w-sm">
-                  <Search className="w-4 h-4 text-[#83686e] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              {/* Clean Toolbar */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-[#83686e] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={productSearch}
                     onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Search products..."
-                    className="w-full pl-10 pr-4 py-2 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.2)] text-white text-xs font-medium outline-none focus:border-[#ff1744]"
+                    placeholder="Search products by name..."
+                    className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#0e0306] border border-white/[0.08] text-white text-xs font-medium placeholder:text-[#83686e] outline-none focus:border-[#ff1e4b] transition"
                   />
                 </div>
-                <div className="flex items-center justify-between sm:justify-end gap-3 text-xs font-semibold text-[#d4c2c7]">
-                  <span className="tabular-nums">
-                    {productsUsedCount} /{' '}
-                    {productsLimit === null ? 'Unlimited' : productsLimit} products
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openAddProductModal}
-                    className="px-3.5 py-2 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#ff4d6d]" />
-                    <span>New Product</span>
-                  </button>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'active', label: 'Visible' },
+                      { id: 'hidden', label: 'Hidden' },
+                      { id: 'digital', label: 'Digital' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setProductFilter(f.id)}
+                      className={`h-9 px-3.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                        productFilter === f.id
+                          ? 'bg-rose-500/20 text-white border border-rose-500/40'
+                          : 'bg-[#0e0306] text-[#b89fa5] hover:text-white border border-white/[0.08]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] py-14 px-6 text-center space-y-3">
-                  <div className="w-14 h-14 mx-auto rounded-[14px] bg-[#ff1744]/15 border border-[rgba(255,23,68,0.28)] grid place-items-center text-[#ff4d6d]">
-                    <Package className="w-7 h-7" />
+                <div className="rounded-2xl bg-[#0e0306] border border-white/[0.08] py-14 px-6 text-center space-y-3">
+                  <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/20 grid place-items-center text-[#ff4d6d]">
+                    <Package className="w-6 h-6" />
                   </div>
                   <div className="font-display text-sm font-bold text-white">
-                    {products.length === 0 ? 'No products in your store yet' : 'No matching products'}
+                    {products.length === 0 ? 'No products yet' : 'No matching products'}
                   </div>
                   <p className="text-xs text-[#b89fa5] max-w-sm mx-auto">
-                    Add products with prices and optional stock counts to start accepting orders on your store link.
+                    {products.length === 0
+                      ? 'Add your first product with a price and optional digital delivery link.'
+                      : 'Try adjusting your search query or filter.'}
                   </p>
                   {products.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={openAddProductModal}
-                      className="btn-primary px-5 py-2.5 text-xs"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Add First Product</span>
-                    </button>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={openAddProductModal}
+                        className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add First Product</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {filteredProducts.map((product) => {
-                    const isUnlimitedStock = product.stock === null || product.stock === undefined;
+                    const isUnlimitedStock =
+                      product.stock === null || product.stock === undefined;
                     const outOfStock = !isUnlimitedStock && Number(product.stock) <= 0;
                     const isToggling = togglingProductId === product.id;
+                    const hasDigital = Boolean(
+                      product.delivery_link && product.delivery_link.trim()
+                    );
 
                     return (
                       <article
                         key={product.id}
-                        className={`rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden flex flex-col transition ${
-                          !product.is_active ? 'opacity-75' : ''
+                        className={`group rounded-2xl bg-[#0e0306] border border-white/[0.08] hover:border-rose-500/35 overflow-hidden flex flex-col transition-colors duration-200 ${
+                          !product.is_active ? 'opacity-70' : ''
                         }`}
                       >
-                        <div className="aspect-[4/3] w-full bg-[#0a0204] relative overflow-hidden border-b border-[rgba(255,23,68,0.14)]">
-                          {product.image_url ? (
-                            <img
-                              src={product.image_url}
-                              alt={product.name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#19050b] to-[#0a0204] text-[#83686e]">
-                              <ImageIcon className="w-8 h-8 opacity-60" />
-                              <span className="text-[11px] font-medium">No image</span>
-                            </div>
-                          )}
+                        {/* 16:10 Image Frame */}
+                        <div className="aspect-[16/10] w-full bg-[#070102] relative overflow-hidden border-b border-white/[0.06]">
+                          <ProductImage src={product.image_url} name={product.name} />
                         </div>
 
+                        {/* Body */}
                         <div className="p-4 flex-1 flex flex-col gap-3">
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <h3 className="font-display text-sm font-bold text-white truncate">
                                 {product.name}
                               </h3>
-                              {product.delivery_link && product.delivery_link.trim() && (
-                                <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-violet-500/15 border border-violet-500/30 text-violet-200">
-                                  <Zap className="w-2.5 h-2.5 text-[#ffb020]" />
-                                  <span>Digital / Instant delivery</span>
+
+                              {/* Unboxed metadata with typographic separators */}
+                              <div className="flex items-center gap-1.5 text-[11.5px] text-[#b89fa5] mt-1 flex-wrap">
+                                <span
+                                  className={
+                                    product.is_active
+                                      ? 'text-[#2bf29a] font-semibold'
+                                      : 'text-[#83686e] font-semibold'
+                                  }
+                                >
+                                  {product.is_active ? 'Visible' : 'Hidden'}
                                 </span>
-                              )}
-                              {product.description && (
-                                <p className="text-xs text-[#b89fa5] line-clamp-2 mt-1">
-                                  {product.description}
-                                </p>
-                              )}
+                                <span aria-hidden="true">·</span>
+                                <span
+                                  className={`tabular-nums ${
+                                    outOfStock ? 'text-[#ff4d6d] font-semibold' : ''
+                                  }`}
+                                >
+                                  {isUnlimitedStock
+                                    ? 'Unlimited'
+                                    : outOfStock
+                                      ? 'Out of stock'
+                                      : `${product.stock} in stock`}
+                                </span>
+                                {hasDigital && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 text-[#d4c2c7]">
+                                      <Zap className="w-3 h-3 text-[#ffb834]" />
+                                      Digital
+                                    </span>
+                                  </>
+                                )}
+                              </div>
                             </div>
-                            <span
-                              className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-[6px] border shrink-0 ${
-                                product.is_active
-                                  ? 'bg-[#22c55e]/15 border-[#22c55e]/30 text-[#22c55e]'
-                                  : 'bg-white/10 border-white/15 text-[#b89fa5]'
-                              }`}
-                            >
-                              {product.is_active ? 'Active' : 'Hidden'}
-                            </span>
-                          </div>
 
-                          <div className="flex items-baseline justify-between gap-2 mt-auto pt-1">
-                            <span className="font-display text-lg font-bold tabular-nums text-[#5b8dff]">
+                            <div className="font-display text-base font-extrabold tabular-nums text-white shrink-0">
                               {formatCurrency(product.price)}
-                            </span>
-                            <span
-                              className={`text-xs font-bold tabular-nums ${
-                                outOfStock ? 'text-rose-400' : 'text-[#b89fa5]'
-                              }`}
-                            >
-                              {isUnlimitedStock
-                                ? 'Unlimited stock'
-                                : outOfStock
-                                  ? 'Out of stock'
-                                  : `${product.stock} in stock`}
-                            </span>
+                            </div>
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+                          {product.description && (
+                            <p className="text-xs text-[#83686e] line-clamp-2 leading-relaxed">
+                              {product.description}
+                            </p>
+                          )}
+
+                          {/* Footer Actions */}
+                          <div className="flex items-center justify-between gap-2 pt-3 mt-auto border-t border-white/[0.07]">
                             <button
                               type="button"
                               disabled={isToggling}
                               onClick={() => handleToggleProductActive(product)}
-                              className="flex items-center gap-2 text-xs font-bold text-[#d4c2c7] hover:text-white cursor-pointer disabled:opacity-50"
+                              className="h-9 flex items-center gap-2 text-xs font-semibold text-[#d4c2c7] hover:text-white cursor-pointer disabled:opacity-50"
                             >
                               <div
                                 className={`w-9 h-5 rounded-full p-0.5 transition-colors ${
-                                  product.is_active ? 'bg-emerald-500' : 'bg-white/15'
+                                  product.is_active ? 'bg-[#2bf29a]' : 'bg-white/15'
                                 }`}
                               >
                                 <div
-                                  className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                                  className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
                                     product.is_active ? 'translate-x-4' : 'translate-x-0'
                                   }`}
                                 />
                               </div>
-                              <span>{product.is_active ? 'Enabled' : 'Disabled'}</span>
+                              <span>{product.is_active ? 'On' : 'Off'}</span>
                             </button>
 
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => openEditProductModal(product)}
-                                className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+                                className="h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-xs font-bold text-white inline-flex items-center gap-1.5 transition cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5 text-[#5b8dff]" />
                                 <span>Edit</span>
@@ -1152,7 +1304,7 @@ export default function StorePortalView({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteProduct(product)}
-                                className="h-8 w-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-400 grid place-items-center cursor-pointer"
+                                className="h-9 w-9 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-[#ff4d6d] grid place-items-center transition cursor-pointer"
                                 aria-label={`Delete ${product.name}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1171,142 +1323,213 @@ export default function StorePortalView({
           {/* TAB 2: ORDERS */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                  {(['all', 'paid', 'pending', 'expired', 'cancelled'] as const).map(
-                    (st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setOrderStatusFilter(st)}
-                        className={`px-3 py-1.5 rounded-[10px] text-xs font-semibold capitalize transition cursor-pointer whitespace-nowrap shrink-0 ${
-                          orderStatusFilter === st
-                            ? 'bg-[#ff1744]/20 text-white border border-[rgba(255,23,68,0.45)]'
-                            : 'bg-white/[0.04] text-[#b89fa5] hover:text-white border border-white/5'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    )
-                  )}
+              {/* Filter & Search Toolbar */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
+                  {(['all', 'paid', 'pending', 'expired', 'cancelled'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setOrderStatusFilter(st)}
+                      className={`h-9 px-3.5 rounded-xl text-xs font-semibold capitalize transition cursor-pointer whitespace-nowrap shrink-0 ${
+                        orderStatusFilter === st
+                          ? 'bg-rose-500/20 text-white border border-rose-500/40'
+                          : 'bg-[#0e0306] text-[#b89fa5] hover:text-white border border-white/[0.08]'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => refreshOrdersOnly(false)}
-                  disabled={isRefreshingOrders}
-                  className="px-3.5 py-2 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${isRefreshingOrders ? 'animate-spin' : ''}`}
-                  />
-                  <span>Refresh Orders</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 sm:w-56">
+                    <Search className="w-4 h-4 text-[#83686e] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder="Order ID or customer..."
+                      className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#0e0306] border border-white/[0.08] text-white text-xs placeholder:text-[#83686e] outline-none focus:border-[#ff1e4b]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => refreshOrdersOnly(false)}
+                    disabled={isRefreshingOrders}
+                    className="h-9 px-3.5 rounded-xl bg-[#0e0306] hover:bg-white/[0.06] border border-white/[0.08] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${isRefreshingOrders ? 'animate-spin' : ''}`}
+                    />
+                    <span>Refresh</span>
+                  </button>
+                </div>
               </div>
 
               {filteredOrders.length === 0 ? (
-                <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] py-14 px-6 text-center space-y-2">
-                  <ShoppingBag className="w-10 h-10 text-[#ff4d6d]/50 mx-auto" />
-                  <div className="font-display text-sm font-bold text-white">No store orders found</div>
+                <div className="rounded-2xl bg-[#0e0306] border border-white/[0.08] py-14 px-6 text-center space-y-2">
+                  <ShoppingBag className="w-9 h-9 text-[#ff4d6d]/60 mx-auto" />
+                  <div className="font-display text-sm font-bold text-white">No store orders</div>
                   <p className="text-xs text-[#b89fa5]">
-                    Share your store URL or QR code with customers to receive orders.
+                    Share your store link or QR code to start receiving orders.
                   </p>
                 </div>
               ) : (
-                <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-white/10 text-[10.5px] font-semibold uppercase tracking-wider text-[#83686e]">
-                          <th className="py-3.5 px-4">Order Code</th>
-                          <th className="py-3.5 px-4">Customer</th>
-                          <th className="py-3.5 px-4">Items</th>
-                          <th className="py-3.5 px-4 text-right">Total</th>
-                          <th className="py-3.5 px-4">Payment</th>
-                          <th className="py-3.5 px-4">Fulfilment</th>
-                          <th className="py-3.5 px-4 text-right">Date</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5 text-xs">
-                        {filteredOrders.map((order) => {
-                          const meta =
-                            ORDER_STATUS_META[order.status] || ORDER_STATUS_META.pending;
-                          const itemCount = (order.items || []).reduce(
-                            (acc, it) => acc + Number(it.qty || 1),
-                            0
-                          );
-                          return (
-                            <tr
-                              key={order.order_code}
-                              onClick={() => openOrderDrawer(order)}
-                              className="hover:bg-white/[0.04] cursor-pointer transition-colors"
-                            >
-                              <td className="py-3.5 px-4 font-mono font-semibold text-white whitespace-nowrap">
+                <>
+                  {/* Native Mobile Order List */}
+                  <div className="md:hidden rounded-2xl bg-[#0e0306] border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden">
+                    {filteredOrders.map((order) => {
+                      const meta = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.pending;
+                      const StatusIcon = meta.Icon;
+                      const itemCount = (order.items || []).reduce(
+                        (acc, it) => acc + Number(it.qty || 1),
+                        0
+                      );
+
+                      return (
+                        <button
+                          key={order.order_code}
+                          type="button"
+                          onClick={() => openOrderDrawer(order)}
+                          className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] active:bg-white/[0.05] transition cursor-pointer"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-white">
                                 {order.order_code}
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <div className="font-semibold text-white">
-                                  {order.customer_name || 'Customer'}
-                                </div>
-                                <div className="text-[11px] text-[#b89fa5] font-mono tabular-nums">
-                                  {order.customer_phone}
-                                </div>
-                              </td>
-                              <td className="py-3.5 px-4 text-[#d4c2c7] tabular-nums">
-                                {itemCount} item{itemCount === 1 ? '' : 's'}
-                              </td>
-                              <td className="py-3.5 px-4 text-right font-display font-bold tabular-nums text-white whitespace-nowrap">
-                                {formatCurrency(order.total)}
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <span
-                                  className={`inline-flex px-2 py-0.5 rounded-[6px] border text-[11px] font-semibold ${meta.className}`}
-                                >
-                                  {meta.label}
-                                </span>
-                              </td>
-                              <td
-                                className="py-3.5 px-4"
-                                onClick={(e) => e.stopPropagation()}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${meta.textClass}`}
                               >
-                                {order.status === 'paid' ? (
-                                  <select
-                                    value={order.fulfilment || 'new'}
-                                    disabled={updatingOrderCode === order.order_code}
-                                    onChange={(e) =>
-                                      handleQuickFulfilmentChange(
-                                        order,
-                                        e.target.value as StoreFulfilmentStatus
-                                      )
-                                    }
-                                    className="px-2.5 py-1.5 rounded-[8px] bg-[#0a0204] border border-white/15 text-xs font-semibold text-white outline-none focus:border-[#ff1744] cursor-pointer disabled:opacity-50"
-                                  >
-                                    {FULFILMENT_OPTIONS.map((opt) => (
-                                      <option
-                                        key={opt.value}
-                                        value={opt.value}
-                                        className="bg-[#120306]"
-                                      >
-                                        {opt.label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                ) : (
-                                  <span className="text-[#83686e] capitalize">
-                                    {order.fulfilment || '—'}
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-3.5 px-4 text-right text-[11px] text-[#b89fa5] whitespace-nowrap tabular-nums">
-                                {formatDateTime(order.created_at)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                                <StatusIcon className="w-3 h-3" />
+                                {meta.label}
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#d4c2c7] truncate">
+                              {order.customer_name || 'Customer'} · {itemCount}{' '}
+                              {itemCount === 1 ? 'item' : 'items'}
+                            </div>
+                            <div className="text-[11px] text-[#83686e] tabular-nums">
+                              {formatDateTime(order.created_at)}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-right">
+                              <div className="font-display text-sm font-extrabold text-white tabular-nums">
+                                {formatCurrency(order.total)}
+                              </div>
+                              <div className="text-[11px] text-[#83686e] capitalize">
+                                {order.fulfilment || 'new'}
+                              </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-[#83686e]" />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block rounded-2xl bg-[#0e0306] border border-white/[0.08] overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-white/[0.08] text-[11px] font-semibold text-[#83686e]">
+                            <th className="py-3.5 px-4">Order</th>
+                            <th className="py-3.5 px-4">Customer</th>
+                            <th className="py-3.5 px-4">Items</th>
+                            <th className="py-3.5 px-4 text-right">Total</th>
+                            <th className="py-3.5 px-4">Payment</th>
+                            <th className="py-3.5 px-4">Fulfilment</th>
+                            <th className="py-3.5 px-4 text-right">Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06] text-xs">
+                          {filteredOrders.map((order) => {
+                            const meta =
+                              ORDER_STATUS_META[order.status] || ORDER_STATUS_META.pending;
+                            const StatusIcon = meta.Icon;
+                            const itemCount = (order.items || []).reduce(
+                              (acc, it) => acc + Number(it.qty || 1),
+                              0
+                            );
+
+                            return (
+                              <tr
+                                key={order.order_code}
+                                onClick={() => openOrderDrawer(order)}
+                                className="hover:bg-white/[0.03] cursor-pointer transition-colors"
+                              >
+                                <td className="py-3 px-4 font-mono font-semibold text-white whitespace-nowrap">
+                                  {order.order_code}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="font-semibold text-white">
+                                    {order.customer_name || 'Customer'}
+                                  </div>
+                                  <div className="text-[11px] text-[#83686e] font-mono tabular-nums">
+                                    {order.customer_phone}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 text-[#d4c2c7] tabular-nums">
+                                  {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                                </td>
+                                <td className="py-3 px-4 text-right font-display font-bold tabular-nums text-white whitespace-nowrap">
+                                  {formatCurrency(order.total)}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 font-semibold ${meta.textClass}`}
+                                  >
+                                    <StatusIcon className="w-3.5 h-3.5" />
+                                    {meta.label}
+                                  </span>
+                                </td>
+                                <td
+                                  className="py-3 px-4"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {order.status === 'paid' ? (
+                                    <select
+                                      value={order.fulfilment || 'new'}
+                                      disabled={updatingOrderCode === order.order_code}
+                                      onChange={(e) =>
+                                        handleQuickFulfilmentChange(
+                                          order,
+                                          e.target.value as StoreFulfilmentStatus
+                                        )
+                                      }
+                                      className="h-8 px-2.5 rounded-lg bg-[#070102] border border-white/15 text-xs font-semibold text-white outline-none focus:border-[#ff1e4b] cursor-pointer disabled:opacity-50"
+                                    >
+                                      {FULFILMENT_OPTIONS.map((opt) => (
+                                        <option
+                                          key={opt.value}
+                                          value={opt.value}
+                                          className="bg-[#120306]"
+                                        >
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <span className="text-[#83686e] capitalize">
+                                      {order.fulfilment || '—'}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-right text-[11px] text-[#b89fa5] whitespace-nowrap tabular-nums">
+                                  {formatDateTime(order.created_at)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -1315,29 +1538,39 @@ export default function StorePortalView({
           {activeTab === 'settings' && (
             <form
               onSubmit={handleSaveStore}
-              className="max-w-3xl rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] p-6 space-y-5"
+              className="max-w-3xl rounded-2xl bg-[#0e0306] border border-white/[0.08] p-5 sm:p-6 space-y-5"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div>
-                  <h2 className="font-display text-base font-bold text-white">Storefront Details</h2>
-                  <p className="text-xs text-[#b89fa5] mt-0.5">
-                    Update your store name, URL slug, logo, and availability.
-                  </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+                <div className="flex items-center gap-3.5">
+                  <StoreThumbnail
+                    src={storeLogoUrl}
+                    alt={storeName || store.name}
+                    fallbackText={((storeName || store.name)[0] || 'S').toUpperCase()}
+                    className="w-11 h-11 rounded-xl shrink-0"
+                  />
+                  <div>
+                    <h2 className="font-display text-base font-bold text-white">
+                      Storefront Settings
+                    </h2>
+                    <p className="text-xs text-[#b89fa5] mt-0.5">
+                      Manage store identity, public link, and availability
+                    </p>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setStoreActive(!storeActive)}
-                  className="flex items-center gap-2 text-xs font-bold text-white cursor-pointer"
+                  className="h-10 px-3.5 rounded-xl bg-[#070102] border border-white/[0.08] flex items-center gap-2.5 text-xs font-bold text-white cursor-pointer self-start sm:self-auto"
                 >
                   <div
-                    className={`w-10 h-5.5 rounded-full p-0.5 transition-colors ${
-                      storeActive ? 'bg-emerald-500' : 'bg-white/15'
+                    className={`w-9 h-5 rounded-full p-0.5 transition-colors ${
+                      storeActive ? 'bg-[#2bf29a]' : 'bg-white/15'
                     }`}
                   >
                     <div
-                      className={`w-4.5 h-4.5 rounded-full bg-white transition-transform ${
-                        storeActive ? 'translate-x-4.5' : 'translate-x-0'
+                      className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                        storeActive ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </div>
@@ -1347,81 +1580,72 @@ export default function StorePortalView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
+                  <label className="block text-xs font-bold text-[#e8d8dc]">
                     Store Name <span className="text-[#ff1e4b]">*</span>
                   </label>
                   <input
                     type="text"
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-semibold focus:border-[#ff1e4b] focus:outline-none"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm font-medium focus:border-[#ff1e4b] focus:outline-none transition"
                     required
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                    URL Slug
-                  </label>
-                  <input
-                    type="text"
-                    value={storeSlug}
-                    onChange={(e) => {
-                      setSlugError(null);
-                      setStoreSlug(
-                        e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')
-                      );
-                    }}
-                    maxLength={40}
-                    className={`w-full px-3.5 py-2.5 rounded-xl bg-black/60 border text-white text-xs font-mono focus:outline-none ${
-                      slugError
-                        ? 'border-rose-500'
-                        : 'border-[rgba(255,45,85,0.2)] focus:border-[#ff1e4b]'
-                    }`}
-                  />
+                  <label className="block text-xs font-bold text-[#e8d8dc]">URL Slug</label>
+                  <div className="flex items-center h-11 rounded-xl bg-[#070102] border border-white/[0.1] focus-within:border-[#ff1e4b] overflow-hidden transition">
+                    <span className="pl-3.5 pr-1 text-xs font-mono text-[#83686e] select-none shrink-0">
+                      /store/
+                    </span>
+                    <input
+                      type="text"
+                      value={storeSlug}
+                      onChange={(e) => {
+                        setSlugError(null);
+                        setStoreSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                      }}
+                      maxLength={40}
+                      className="w-full h-full pr-3 bg-transparent text-white text-xs font-mono focus:outline-none"
+                    />
+                  </div>
                   {slugError && (
-                    <p className="text-[11px] font-bold text-rose-400">{slugError}</p>
+                    <p className="text-[11px] font-semibold text-rose-400">{slugError}</p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Description
-                </label>
+                <label className="block text-xs font-bold text-[#e8d8dc]">Description</label>
                 <textarea
                   rows={3}
                   value={storeDescription}
                   onChange={(e) => setStoreDescription(e.target.value)}
                   placeholder="Describe your products or delivery terms..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-medium focus:border-[#ff1e4b] focus:outline-none resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm focus:border-[#ff1e4b] focus:outline-none resize-none transition"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                    Logo URL (HTTPS)
-                  </label>
+                  <label className="block text-xs font-bold text-[#e8d8dc]">Logo URL</label>
                   <input
                     type="url"
                     value={storeLogoUrl}
                     onChange={(e) => setStoreLogoUrl(e.target.value)}
                     placeholder="https://.../logo.png"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none transition"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                    Contact Phone
-                  </label>
+                  <label className="block text-xs font-bold text-[#e8d8dc]">Support Phone</label>
                   <input
                     type="tel"
                     value={storePhone}
                     onChange={(e) => setStorePhone(e.target.value)}
                     placeholder="+91 9876543210"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-semibold focus:border-[#ff1e4b] focus:outline-none"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm focus:border-[#ff1e4b] focus:outline-none transition"
                   />
                 </div>
               </div>
@@ -1430,14 +1654,14 @@ export default function StorePortalView({
                 <button
                   type="submit"
                   disabled={isSavingStore}
-                  className="px-5 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-lg shadow-rose-600/25 hover:brightness-110 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] hover:brightness-110 active:scale-[0.98] transition inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSavingStore ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Save className="w-4 h-4" />
                   )}
-                  <span>{isSavingStore ? 'Saving...' : 'Save Store Changes'}</span>
+                  <span>{isSavingStore ? 'Saving...' : 'Save Changes'}</span>
                 </button>
               </div>
             </form>
@@ -1446,537 +1670,581 @@ export default function StorePortalView({
       )}
 
       {/* QR Code Modal */}
-      {isQrModalOpen && store && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/85 backdrop-blur-md"
-          onClick={() => setIsQrModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-6 text-center space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {isQrModalOpen && store && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setIsQrModalOpen(false)}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-white">{store.name} QR Code</h3>
-              <button
-                type="button"
-                onClick={() => setIsQrModalOpen(false)}
-                className="w-8 h-8 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div
-              ref={qrCanvasRef}
-              className="mx-auto w-fit p-4 rounded-[14px] bg-white shadow-inner"
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={OVERLAY_TRANSITION}
+              className="w-full max-w-sm rounded-2xl bg-[#0e0306] border border-rose-500/25 p-6 text-center space-y-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
-              <QRCodeCanvas value={publicStoreUrl} size={200} level="M" />
-            </div>
-
-            <p className="text-xs font-mono text-[#d4c2c7] break-all">{publicStoreUrl}</p>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleCopyUrl}
-                className="flex-1 py-2.5 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Link</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadQr}
-                className="flex-1 py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download QR</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add / Edit Product Modal */}
-      {isProductModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/85 backdrop-blur-md"
-          onClick={() => setIsProductModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-[480px] rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] shadow-2xl overflow-hidden text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(255,23,68,0.16)]">
-              <h3 className="font-display text-base font-bold text-white">
-                {editingProduct ? 'Edit Product' : 'Add Product'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsProductModalOpen(false)}
-                className="w-8 h-8 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProduct} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
-              {prodFormError && (
-                <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span>{prodFormError}</span>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Product Name <span className="text-[#ff1e4b]">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  placeholder="e.g. Premium UI Kit"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-semibold focus:border-[#ff1e4b] focus:outline-none"
-                  required
-                />
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-sm font-bold text-white truncate">
+                  {store.name} QR
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsQrModalOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                      Price (₹) <span className="text-[#ff1e4b]">*</span>
-                    </label>
-                    {maxAmountLimit !== null && (
-                      <span className="text-[10px] text-[#83686e] font-bold">
-                        Max ₹{maxAmountLimit.toLocaleString('en-IN')}
-                      </span>
-                    )}
+              <div
+                ref={qrCanvasRef}
+                className="mx-auto w-fit p-4 rounded-2xl bg-white shadow-inner"
+              >
+                <QRCodeCanvas value={publicStoreUrl} size={196} level="M" />
+              </div>
+
+              <p className="text-xs font-mono text-[#d4c2c7] break-all">{publicStoreUrl}</p>
+
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleCopyUrl}
+                  className="flex-1 h-10 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Link</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadQr}
+                  className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download QR</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add / Edit Product Modal */}
+      <AnimatePresence>
+        {isProductModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setIsProductModalOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={OVERLAY_TRANSITION}
+              className="w-full max-w-[500px] rounded-2xl bg-[#0e0306] border border-rose-500/25 shadow-2xl overflow-hidden text-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+                <h3 className="font-display text-base font-bold text-white">
+                  {editingProduct ? 'Edit Product' : 'Add Product'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsProductModalOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleSaveProduct}
+                className="p-5 space-y-4 max-h-[82vh] overflow-y-auto"
+              >
+                {prodFormError && (
+                  <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    <span>{prodFormError}</span>
                   </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-[#e8d8dc]">
+                    Product Name <span className="text-[#ff1e4b]">*</span>
+                  </label>
                   <input
-                    type="number"
-                    min="1"
-                    step="any"
-                    value={prodPrice}
-                    onChange={(e) => setProdPrice(e.target.value)}
-                    placeholder="199"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono font-bold focus:border-[#ff1e4b] focus:outline-none"
+                    type="text"
+                    value={prodName}
+                    onChange={(e) => setProdName(e.target.value)}
+                    placeholder="e.g. Premium UI Kit"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm font-medium focus:border-[#ff1e4b] focus:outline-none"
                     required
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                    Stock (Optional)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={prodStock}
-                    onChange={(e) => setProdStock(e.target.value)}
-                    placeholder="Empty = unlimited"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Image URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  value={prodImageUrl}
-                  onChange={(e) => setProdImageUrl(e.target.value)}
-                  placeholder="https://.../product.jpg"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#d4c2c7]">
-                  Description (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={prodDescription}
-                  onChange={(e) => setProdDescription(e.target.value)}
-                  placeholder="Key details about this product..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-medium focus:border-[#ff1e4b] focus:outline-none resize-none"
-                />
-              </div>
-
-              {/* Digital Delivery Link & Note */}
-              <div className="p-3.5 rounded-xl bg-black/40 border border-violet-500/25 space-y-3">
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-200">
-                  <Zap className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Instant Digital Delivery (Optional)</span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-[#d4c2c7]">
-                    Delivery link (customer gets it after payment)
-                  </label>
-                  <input
-                    type="url"
-                    value={prodDeliveryLink}
-                    onChange={(e) => {
-                      setProdDeliveryLink(e.target.value);
-                      if (prodFormError) setProdFormError(null);
-                    }}
-                    placeholder="https://drive.google.com/... or https://t.me/+..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
-                  />
-                  <p className="text-[10.5px] text-[#9b7e85] leading-relaxed">
-                    Customers only see this after a successful payment. Use a link that only you control (e.g. &apos;anyone with the link&apos; Drive file / private Telegram channel invite)
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-[11px] font-bold text-[#d4c2c7]">
-                      Delivery note (optional)
-                    </label>
-                    <span className="text-[10px] font-mono text-[#83686e]">
-                      {prodDeliveryNote.length}/500
-                    </span>
-                  </div>
-                  <textarea
-                    rows={2}
-                    maxLength={500}
-                    value={prodDeliveryNote}
-                    onChange={(e) => setProdDeliveryNote(e.target.value)}
-                    placeholder="Password, license key, or access instructions..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-black/60 border border-[rgba(255,45,85,0.2)] text-white text-xs font-medium focus:border-[#ff1e4b] focus:outline-none resize-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => setProdActive(!prodActive)}
-                  className="flex items-center gap-2 text-xs font-bold text-[#d4c2c7] cursor-pointer"
-                >
-                  <div
-                    className={`w-9 h-5 rounded-full p-0.5 transition-colors ${
-                      prodActive ? 'bg-emerald-500' : 'bg-white/15'
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                        prodActive ? 'translate-x-4' : 'translate-x-0'
-                      }`}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-1">
+                      <label className="block text-xs font-bold text-[#e8d8dc]">
+                        Price (₹) <span className="text-[#ff1e4b]">*</span>
+                      </label>
+                      {maxAmountLimit !== null && (
+                        <span className="text-[10.5px] text-[#83686e] font-semibold tabular-nums">
+                          Max ₹{maxAmountLimit.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="number"
+                      min="1"
+                      step="any"
+                      value={prodPrice}
+                      onChange={(e) => setProdPrice(e.target.value)}
+                      placeholder="199"
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm font-mono font-bold focus:border-[#ff1e4b] focus:outline-none"
+                      required
                     />
                   </div>
-                  <span>Visible in store</span>
-                </button>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsProductModalOpen(false)}
-                    className="px-4 py-2 rounded-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSavingProduct}
-                    className="px-5 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingProduct && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{editingProduct ? 'Save Product' : 'Add Product'}</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Product Confirm Modal */}
-      {confirmDeleteProduct && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/85 backdrop-blur-md"
-          onClick={() => setConfirmDeleteProduct(null)}
-        >
-          <div
-            className="w-full max-w-sm rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.28)] p-6 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="font-display text-sm font-bold text-white">Delete product?</h3>
-            <p className="text-xs text-[#d4c2c7] leading-relaxed">
-              Remove <strong className="text-white">{confirmDeleteProduct.name}</strong> from your store catalog? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={Boolean(deletingProductId)}
-                onClick={() => setConfirmDeleteProduct(null)}
-                className="px-4 py-2 rounded-[10px] bg-white/[0.06] text-xs font-semibold text-white cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(deletingProductId)}
-                onClick={handleConfirmDeleteProduct}
-                className="px-4 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {deletingProductId && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Delete</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Order Detail Drawer */}
-      {selectedOrder && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-xs"
-          onClick={() => setSelectedOrder(null)}
-        >
-          <div
-            className="w-full max-w-md h-full bg-[#110508] border-l border-[rgba(255,23,68,0.22)] flex flex-col shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#83686e]">
-                  Order Details
-                </div>
-                <div className="font-display text-sm font-bold text-white mt-0.5">
-                  {selectedOrder.order_code}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="w-8 h-8 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
-              <div className="flex items-center justify-between p-3.5 rounded-[12px] bg-[#0a0204] border border-white/10">
-                <div className="flex items-center gap-2">
-                  {selectedOrder.status === 'paid' ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#22c55e]" />
-                  ) : selectedOrder.status === 'pending' ? (
-                    <Clock className="w-4 h-4 text-[#ffb020]" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-rose-400" />
-                  )}
-                  <span className="font-semibold text-white capitalize">
-                    Payment {selectedOrder.status}
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#b89fa5] tabular-nums">
-                  {selectedOrder.paid_at
-                    ? `Paid ${formatDateTime(selectedOrder.paid_at)}`
-                    : formatDateTime(selectedOrder.created_at)}
-                </span>
-              </div>
-
-              {/* Customer Info */}
-              <div className="space-y-2.5 p-4 rounded-[12px] bg-[#0a0204] border border-white/10">
-                <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#83686e]">
-                  Customer
-                </div>
-                <div className="font-display font-bold text-sm text-white">
-                  {selectedOrder.customer_name}
-                </div>
-                <div className="flex items-center gap-2 text-[#d4c2c7] font-mono">
-                  <Phone className="w-3.5 h-3.5 text-[#83686e]" />
-                  <span>{selectedOrder.customer_phone}</span>
-                </div>
-                {selectedOrder.customer_email && (
-                  <div className="flex items-center gap-2 text-[#d4c2c7]">
-                    <Mail className="w-3.5 h-3.5 text-[#83686e]" />
-                    <span>{selectedOrder.customer_email}</span>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-[#e8d8dc]">
+                      Stock (Optional)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={prodStock}
+                      onChange={(e) => setProdStock(e.target.value)}
+                      placeholder="Unlimited"
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm font-mono focus:border-[#ff1e4b] focus:outline-none"
+                    />
                   </div>
-                )}
-                {selectedOrder.address && (
-                  <div className="flex items-start gap-2 text-[#d4c2c7]">
-                    <MapPin className="w-3.5 h-3.5 text-[#83686e] shrink-0 mt-0.5" />
-                    <span>{selectedOrder.address}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Items */}
-              <div className="space-y-2.5 p-4 rounded-[12px] bg-[#0a0204] border border-white/10">
-                <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#83686e]">
-                  Items
                 </div>
-                <div className="divide-y divide-white/5">
-                  {(selectedOrder.items || []).map((item, idx) => (
-                    <div
-                      key={`${item.name}-${idx}`}
-                      className="py-2 flex items-center justify-between gap-2"
-                    >
-                      <div className="text-white font-medium">
-                        {item.name}{' '}
-                        <span className="text-[#83686e] font-mono">× {item.qty}</span>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-[#e8d8dc]">
+                    Image URL (Optional)
+                  </label>
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="url"
+                      value={prodImageUrl}
+                      onChange={(e) => setProdImageUrl(e.target.value)}
+                      placeholder="https://.../product.jpg"
+                      className="flex-1 h-11 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
+                    />
+                    {prodImageUrl.trim() && (
+                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/10 shrink-0">
+                        <ProductImage src={prodImageUrl.trim()} name={prodName || 'Product'} />
                       </div>
-                      <div className="font-mono font-semibold text-[#d4c2c7] tabular-nums">
-                        {formatCurrency(Number(item.price) * Number(item.qty || 1))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between font-display font-bold text-sm text-white">
-                  <span>Total</span>
-                  <span className="tabular-nums text-[#22c55e]">
-                    {formatCurrency(selectedOrder.total)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Digital Deliveries (paid orders) */}
-              {selectedOrder.status === 'paid' &&
-                selectedOrder.deliveries &&
-                selectedOrder.deliveries.length > 0 && (
-                  <div className="space-y-3 p-4 rounded-[12px] bg-violet-500/[0.07] border border-violet-500/25">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-violet-200">
-                        <Zap className="w-3.5 h-3.5 text-[#ffb020]" />
-                        <span>Delivered Digital Links</span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-[#22c55e]">
-                        Unlocked on payment
-                      </span>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      {selectedOrder.deliveries.map((del, idx) => {
-                        const safeLink =
-                          /^https?:\/\//i.test(del.link || '') ? del.link : '';
-                        const linkKey = `link-${idx}`;
-                        const noteKey = `note-${idx}`;
-                        return (
-                          <div
-                            key={`${del.product_id || del.name}-${idx}`}
-                            className="p-3 rounded-[10px] bg-[#0a0204] border border-white/10 space-y-2"
-                          >
-                            <div className="font-semibold text-white text-xs">
-                              {del.name}
-                            </div>
-
-                            {del.link && (
-                              <div className="flex items-center gap-1.5">
-                                <div className="flex-1 min-w-0 px-2.5 py-1.5 rounded-[8px] bg-black/60 border border-white/10 font-mono text-[11px] text-[#e5d2d6] truncate select-all flex items-center gap-1.5">
-                                  <Link2 className="w-3 h-3 text-violet-300 shrink-0" />
-                                  <span className="truncate">{del.link}</span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleCopyText(del.link, linkKey, 'Delivery link copied.')
-                                  }
-                                  className="h-7 px-2.5 rounded-[8px] bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer shrink-0"
-                                >
-                                  {copiedDeliveryKey === linkKey ? (
-                                    <Check className="w-3 h-3 text-[#22c55e]" />
-                                  ) : (
-                                    <Copy className="w-3 h-3" />
-                                  )}
-                                  <span>
-                                    {copiedDeliveryKey === linkKey ? 'Copied' : 'Copy'}
-                                  </span>
-                                </button>
-                                {safeLink && (
-                                  <a
-                                    href={safeLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="h-7 w-7 rounded-[8px] bg-white/10 hover:bg-white/15 text-white grid place-items-center shrink-0"
-                                    title="Open delivery link"
-                                  >
-                                    <ExternalLink className="w-3 h-3 text-[#5b8dff]" />
-                                  </a>
-                                )}
-                              </div>
-                            )}
-
-                            {del.note && (
-                              <div className="p-2 rounded-[8px] bg-white/[0.04] border border-white/10 flex items-start justify-between gap-2">
-                                <p className="text-[11px] text-[#d4c2c7] whitespace-pre-line select-all flex-1">
-                                  {del.note}
-                                </p>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleCopyText(del.note || '', noteKey, 'Delivery note copied.')
-                                  }
-                                  className="px-2 py-1 rounded-[6px] bg-white/10 hover:bg-white/15 text-[10px] font-semibold text-white flex items-center gap-1 cursor-pointer shrink-0"
-                                >
-                                  {copiedDeliveryKey === noteKey ? (
-                                    <Check className="w-2.5 h-2.5 text-[#22c55e]" />
-                                  ) : (
-                                    <Copy className="w-2.5 h-2.5" />
-                                  )}
-                                  <span>
-                                    {copiedDeliveryKey === noteKey ? 'Copied' : 'Copy'}
-                                  </span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                    )}
                   </div>
-                )}
+                </div>
 
-              {/* Fulfilment update for paid orders */}
-              {selectedOrder.status === 'paid' && (
-                <div className="space-y-3 p-4 rounded-[12px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)]">
-                  <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#83686e]">
-                    Fulfilment &amp; Note
-                  </div>
-                  <select
-                    value={drawerFulfilment}
-                    onChange={(e) =>
-                      setDrawerFulfilment(e.target.value as StoreFulfilmentStatus)
-                    }
-                    className="w-full px-3 py-2.5 rounded-[10px] bg-[#110508] border border-white/15 text-xs font-semibold text-white outline-none focus:border-[#ff1744]"
-                  >
-                    {FULFILMENT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value} className="bg-[#120306]">
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-[#e8d8dc]">
+                    Description (Optional)
+                  </label>
                   <textarea
                     rows={2}
-                    value={drawerNote}
-                    onChange={(e) => setDrawerNote(e.target.value)}
-                    placeholder="Optional tracking ID or fulfilment note..."
-                    className="w-full px-3 py-2 rounded-[10px] bg-[#110508] border border-white/15 text-xs text-white focus:border-[#ff1744] focus:outline-none resize-none"
+                    value={prodDescription}
+                    onChange={(e) => setProdDescription(e.target.value)}
+                    placeholder="Key details about this product..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-sm focus:border-[#ff1e4b] focus:outline-none resize-none"
                   />
+                </div>
 
+                {/* Digital Delivery */}
+                <div className="pt-3 border-t border-white/[0.08] space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Zap className="w-3.5 h-3.5 text-[#ffb834]" />
+                    <span>Instant Digital Delivery (Optional)</span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[#b89fa5]">
+                      Delivery link (unlocked after payment)
+                    </label>
+                    <input
+                      type="url"
+                      value={prodDeliveryLink}
+                      onChange={(e) => {
+                        setProdDeliveryLink(e.target.value);
+                        if (prodFormError) setProdFormError(null);
+                      }}
+                      placeholder="https://drive.google.com/... or https://t.me/+..."
+                      className="w-full h-10 px-3.5 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-xs font-mono focus:border-[#ff1e4b] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-medium text-[#b89fa5]">
+                        Delivery note (optional)
+                      </label>
+                      <span className="text-[11px] font-mono text-[#83686e] tabular-nums">
+                        {prodDeliveryNote.length}/500
+                      </span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={prodDeliveryNote}
+                      onChange={(e) => setProdDeliveryNote(e.target.value)}
+                      placeholder="License key, password, or instructions..."
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#070102] border border-white/[0.1] text-white text-xs focus:border-[#ff1e4b] focus:outline-none resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
                   <button
                     type="button"
-                    disabled={isSavingOrder}
-                    onClick={handleSaveOrderDrawer}
-                    className="w-full py-2.5 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    onClick={() => setProdActive(!prodActive)}
+                    className="h-10 flex items-center gap-2.5 text-xs font-bold text-[#d4c2c7] cursor-pointer"
                   >
-                    {isSavingOrder && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>Update Order</span>
+                    <div
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors ${
+                        prodActive ? 'bg-[#2bf29a]' : 'bg-white/15'
+                      }`}
+                    >
+                      <div
+                        className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                          prodActive ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </div>
+                    <span>Visible in store</span>
                   </button>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsProductModalOpen(false)}
+                      className="h-10 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-bold text-white cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSavingProduct}
+                      className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingProduct && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>{editingProduct ? 'Save Product' : 'Add Product'}</span>
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Product Confirm Modal */}
+      <AnimatePresence>
+        {confirmDeleteProduct && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setConfirmDeleteProduct(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={OVERLAY_TRANSITION}
+              className="w-full max-w-sm rounded-2xl bg-[#0e0306] border border-rose-500/25 p-6 space-y-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="font-display text-base font-bold text-white">Delete product?</h3>
+              <p className="text-xs text-[#d4c2c7] leading-relaxed">
+                Remove <strong className="text-white">{confirmDeleteProduct.name}</strong> from your
+                store catalog? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(deletingProductId)}
+                  onClick={() => setConfirmDeleteProduct(null)}
+                  className="h-10 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-bold text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(deletingProductId)}
+                  onClick={handleConfirmDeleteProduct}
+                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {deletingProductId && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Delete</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Order Detail Slide-Over Drawer */}
+      <AnimatePresence>
+        {selectedOrder && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
+            className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-xs"
+            onClick={() => setSelectedOrder(null)}
+          >
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-md h-full bg-[#0e0306] border-l border-rose-500/20 flex flex-col shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] font-semibold text-[#83686e]">Order Details</div>
+                  <div className="font-mono text-sm font-bold text-white mt-0.5">
+                    {selectedOrder.order_code}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+                {/* Payment Status Header */}
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+                  <div className="flex items-center gap-2">
+                    {selectedOrder.status === 'paid' ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#2bf29a]" />
+                    ) : selectedOrder.status === 'pending' ? (
+                      <Clock className="w-4 h-4 text-[#ffb834]" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-[#ff4d6d]" />
+                    )}
+                    <span className="font-bold text-white capitalize">
+                      Payment {selectedOrder.status}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#b89fa5] tabular-nums">
+                    {selectedOrder.paid_at
+                      ? `Paid ${formatDateTime(selectedOrder.paid_at)}`
+                      : formatDateTime(selectedOrder.created_at)}
+                  </span>
+                </div>
+
+                {/* Customer */}
+                <div className="space-y-2 pb-4 border-b border-white/[0.08]">
+                  <div className="text-[11px] font-semibold text-[#83686e]">Customer</div>
+                  <div className="font-display font-bold text-sm text-white">
+                    {selectedOrder.customer_name}
+                  </div>
+                  <div className="flex items-center gap-2 text-[#d4c2c7] font-mono tabular-nums">
+                    <Phone className="w-3.5 h-3.5 text-[#83686e]" />
+                    <span>{selectedOrder.customer_phone}</span>
+                  </div>
+                  {selectedOrder.customer_email && (
+                    <div className="flex items-center gap-2 text-[#d4c2c7]">
+                      <Mail className="w-3.5 h-3.5 text-[#83686e]" />
+                      <span>{selectedOrder.customer_email}</span>
+                    </div>
+                  )}
+                  {selectedOrder.address && (
+                    <div className="flex items-start gap-2 text-[#d4c2c7]">
+                      <MapPin className="w-3.5 h-3.5 text-[#83686e] shrink-0 mt-0.5" />
+                      <span>{selectedOrder.address}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Items */}
+                <div className="space-y-2 pb-4 border-b border-white/[0.08]">
+                  <div className="text-[11px] font-semibold text-[#83686e]">Items</div>
+                  <div className="divide-y divide-white/[0.06]">
+                    {(selectedOrder.items || []).map((item, idx) => (
+                      <div
+                        key={`${item.name}-${idx}`}
+                        className="py-2 flex items-center justify-between gap-2"
+                      >
+                        <div className="text-white font-medium">
+                          {item.name}{' '}
+                          <span className="text-[#83686e] font-mono">× {item.qty}</span>
+                        </div>
+                        <div className="font-mono font-semibold text-[#d4c2c7] tabular-nums">
+                          {formatCurrency(Number(item.price) * Number(item.qty || 1))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between font-display font-bold text-sm text-white">
+                    <span>Total</span>
+                    <span className="tabular-nums text-[#2bf29a]">
+                      {formatCurrency(selectedOrder.total)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Digital Deliveries */}
+                {selectedOrder.status === 'paid' &&
+                  selectedOrder.deliveries &&
+                  selectedOrder.deliveries.length > 0 && (
+                    <div className="space-y-3 pb-4 border-b border-white/[0.08]">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
+                          <Zap className="w-3.5 h-3.5 text-[#ffb834]" />
+                          <span>Delivered Digital Links</span>
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#2bf29a]">Unlocked</span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {selectedOrder.deliveries.map((del, idx) => {
+                          const safeLink = /^https?:\/\//i.test(del.link || '') ? del.link : '';
+                          const linkKey = `link-${idx}`;
+                          const noteKey = `note-${idx}`;
+                          return (
+                            <div
+                              key={`${del.product_id || del.name}-${idx}`}
+                              className="p-3 rounded-xl bg-[#070102] border border-white/[0.08] space-y-2"
+                            >
+                              <div className="font-semibold text-white text-xs">{del.name}</div>
+
+                              {del.link && (
+                                <div className="flex items-center gap-1.5">
+                                  <div className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/[0.08] font-mono text-[11px] text-[#e5d2d6] truncate select-all flex items-center gap-1.5">
+                                    <Link2 className="w-3 h-3 text-[#a78bfa] shrink-0" />
+                                    <span className="truncate">{del.link}</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyText(del.link, linkKey, 'Delivery link copied.')
+                                    }
+                                    className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                  >
+                                    {copiedDeliveryKey === linkKey ? (
+                                      <Check className="w-3 h-3 text-[#2bf29a]" />
+                                    ) : (
+                                      <Copy className="w-3 h-3" />
+                                    )}
+                                    <span>
+                                      {copiedDeliveryKey === linkKey ? 'Copied' : 'Copy'}
+                                    </span>
+                                  </button>
+                                  {safeLink && (
+                                    <a
+                                      href={safeLink}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/15 text-white grid place-items-center shrink-0"
+                                      title="Open delivery link"
+                                    >
+                                      <ExternalLink className="w-3 h-3 text-[#5b8dff]" />
+                                    </a>
+                                  )}
+                                </div>
+                              )}
+
+                              {del.note && (
+                                <div className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-start justify-between gap-2">
+                                  <p className="text-[11px] text-[#d4c2c7] whitespace-pre-line select-all flex-1">
+                                    {del.note}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyText(
+                                        del.note || '',
+                                        noteKey,
+                                        'Delivery note copied.'
+                                      )
+                                    }
+                                    className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/15 text-[10px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                  >
+                                    {copiedDeliveryKey === noteKey ? (
+                                      <Check className="w-2.5 h-2.5 text-[#2bf29a]" />
+                                    ) : (
+                                      <Copy className="w-2.5 h-2.5" />
+                                    )}
+                                    <span>
+                                      {copiedDeliveryKey === noteKey ? 'Copied' : 'Copy'}
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Fulfilment update for paid orders */}
+                {selectedOrder.status === 'paid' && (
+                  <div className="space-y-3">
+                    <div className="text-[11px] font-semibold text-[#83686e]">
+                      Fulfilment &amp; Note
+                    </div>
+                    <select
+                      value={drawerFulfilment}
+                      onChange={(e) =>
+                        setDrawerFulfilment(e.target.value as StoreFulfilmentStatus)
+                      }
+                      className="w-full h-10 px-3 rounded-xl bg-[#070102] border border-white/15 text-xs font-semibold text-white outline-none focus:border-[#ff1e4b]"
+                    >
+                      {FULFILMENT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value} className="bg-[#120306]">
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <textarea
+                      rows={2}
+                      value={drawerNote}
+                      onChange={(e) => setDrawerNote(e.target.value)}
+                      placeholder="Optional tracking ID or fulfilment note..."
+                      className="w-full px-3 py-2 rounded-xl bg-[#070102] border border-white/15 text-xs text-white focus:border-[#ff1e4b] focus:outline-none resize-none"
+                    />
+
+                    <button
+                      type="button"
+                      disabled={isSavingOrder}
+                      onClick={handleSaveOrderDrawer}
+                      className="w-full h-10 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingOrder && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>Update Order</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
