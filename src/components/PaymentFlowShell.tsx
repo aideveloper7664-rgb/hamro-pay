@@ -343,10 +343,9 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           --hp-ok: #22c55e;
           min-height: 100dvh;
           width: 100%;
-          background: radial-gradient(circle at 50% 0%, #2a0910 0%, #0a0507 58%);
+          background: var(--hp-cream);
           display: flex;
-          align-items: center;
-          justify-content: center;
+          flex-direction: column;
           font-family: 'Poppins', system-ui, -apple-system, sans-serif;
           -webkit-tap-highlight-color: transparent;
           box-sizing: border-box;
@@ -354,7 +353,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         .hp-pay-shell {
           position: relative;
           width: 100%;
-          max-width: 430px;
           height: 100dvh;
           overflow: hidden;
           overflow: clip;
@@ -363,17 +361,11 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           display: flex;
           flex-direction: column;
         }
-        @media (min-width: 640px) {
-          .hp-pay-shell:not(.hp-pay-embedded) {
-            height: min(860px, calc(100dvh - 32px));
-            border-radius: 26px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85), 0 0 70px rgba(255, 45, 45, 0.14);
-          }
-        }
         .hp-pay-page {
           position: absolute;
           inset: 0;
+          display: flex;
+          flex-direction: column;
           overflow-y: auto;
           overflow-x: hidden;
           background: var(--hp-cream);
@@ -391,9 +383,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           position: sticky;
           top: 0;
           z-index: 10;
-          display: flex;
-          align-items: center;
-          gap: 12px;
           padding: 13px 16px;
           background: #1a1216;
           border-bottom: 2px solid var(--hp-crimson);
@@ -437,6 +426,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           background: linear-gradient(180deg, #26141a 0%, #3d1a20 55%, #2a1418 100%);
           position: relative;
           overflow: hidden;
+          flex-shrink: 0;
         }
         .hp-pay-hero::before {
           content: "";
@@ -454,7 +444,8 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           text-shadow: 0 0 14px rgba(255, 45, 45, 0.55);
         }
         .hp-pay-body {
-          padding: 14px 14px 92px;
+          flex: 1;
+          padding: 18px 16px 92px;
           background: var(--hp-cream);
         }
         .hp-pay-card {
@@ -462,7 +453,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           border-radius: 16px;
           border: 1px solid #f6dfe2;
           padding: 16px;
-          margin-bottom: 14px;
           box-shadow: 0 4px 18px rgba(200, 16, 46, 0.08);
         }
         .hp-pay-qrw {
@@ -647,6 +637,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         }
         .hp-pay-modal {
           width: 100%;
+          max-width: 400px;
           background: #ffffff;
           border-radius: 18px;
           padding: 24px 22px 20px;
@@ -858,106 +849,117 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         <div className={`hp-pay-page ${showPageBlur ? 'is-blur' : ''} ${isLoading ? 'is-hidden' : ''}`}>
           {/* Sticky Merchant Header */}
           <header className="hp-pay-head">
-            <div className="hp-pay-logo">
-              {logoUrl && !logoError ? (
-                <img
-                  src={logoUrl}
-                  alt={merchantName}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                  onError={() => setLogoError(true)}
-                />
-              ) : (
-                <Store className="w-5 h-5 text-white stroke-[2]" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="m-0 text-[15px] font-semibold text-white leading-tight truncate">
-                {merchantName}
-              </h1>
-              <div className="flex items-center gap-1.5 text-[11px] text-[#ffb3b3] mt-0.5 font-medium">
-                <span className="w-3.5 h-3.5 rounded-full bg-[#ff2d2d] inline-flex items-center justify-center shrink-0">
-                  <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
-                </span>
-                <span>Verified Merchant</span>
+            <div className="w-full max-w-[880px] mx-auto flex items-center gap-3">
+              <div className="hp-pay-logo">
+                {logoUrl && !logoError ? (
+                  <img
+                    src={logoUrl}
+                    alt={merchantName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    onError={() => setLogoError(true)}
+                  />
+                ) : (
+                  <Store className="w-5 h-5 text-white stroke-[2]" />
+                )}
               </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="m-0 text-[15px] font-semibold text-white leading-tight truncate">
+                  {merchantName}
+                </h1>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#ffb3b3] mt-0.5 font-medium">
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#ff2d2d] inline-flex items-center justify-center shrink-0">
+                    <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+                  </span>
+                  <span>Verified Merchant</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="hp-pay-close"
+                aria-label="Cancel payment"
+                onClick={() => {
+                  if (status === 'active') {
+                    setShowCancelModal(true);
+                  } else if (onDone) {
+                    onDone();
+                  }
+                }}
+              >
+                <X className="w-4 h-4 stroke-[2.4]" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="hp-pay-close"
-              aria-label="Cancel payment"
-              onClick={() => {
-                if (status === 'active') {
-                  setShowCancelModal(true);
-                } else if (onDone) {
-                  onDone();
-                }
-              }}
-            >
-              <X className="w-4 h-4 stroke-[2.4]" />
-            </button>
           </header>
 
           {/* Crimson Amount Hero */}
           <section className="hp-pay-hero">
-            <div className="text-[11px] uppercase tracking-[0.2em] text-[#c4aeb2] font-medium">
-              TOTAL AMOUNT DUE
-            </div>
-            <div className="mt-2 text-[14.5px] text-white font-medium flex items-center justify-center gap-1.5">
-              <ArrowRight className="w-3.5 h-3.5 text-[#ff2d2d] shrink-0" />
-              <span>Pay to</span>
-              <span className="truncate max-w-[230px] font-semibold">{merchantName}</span>
-            </div>
-
-            {title && title !== merchantName && (
-              <div className="text-[11.5px] text-[#d6bfc4] mt-1 truncate max-w-[300px] mx-auto">
-                {title}
+            <div className="relative w-full max-w-[680px] mx-auto">
+              <div className="text-[11px] uppercase tracking-[0.2em] text-[#c4aeb2] font-medium">
+                TOTAL AMOUNT DUE
               </div>
-            )}
-
-            <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono text-[#c9b4b9] tracking-wide">
-              <span>#</span>
-              <span className="truncate max-w-[240px]">{txnId}</span>
-            </div>
-
-            <div className="mt-1 text-[50px] sm:text-[52px] font-bold tracking-tight leading-[1.12] tabular-nums text-white">
-              <span className="text-[25px] font-semibold mr-0.5 opacity-90">₹</span>
-              {displayAmountClean}
-            </div>
-
-            {hasUniqueAmount && !isTestMode && (
-              <div className="mt-2 mx-auto max-w-[300px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]">
-                {uniqueAmountMessage || `Pay exact ₹${displayAmountClean} for instant auto-verification`}
+              <div className="mt-2 text-[14.5px] text-white font-medium flex items-center justify-center gap-1.5">
+                <ArrowRight className="w-3.5 h-3.5 text-[#ff2d2d] shrink-0" />
+                <span>Pay to</span>
+                <span className="truncate max-w-[260px] font-semibold">{merchantName}</span>
               </div>
-            )}
 
-            {note && (
-              <p className="mt-1.5 text-[11.5px] text-[#cbb6bb] max-w-[310px] mx-auto leading-snug">
-                {note}
-              </p>
-            )}
+              {title && title !== merchantName && (
+                <div className="text-[11.5px] text-[#d6bfc4] mt-1 truncate max-w-[340px] mx-auto">
+                  {title}
+                </div>
+              )}
 
-            <div className="mt-3.5 text-[10.5px] uppercase tracking-[0.14em] text-[#c4aeb2]">
-              EXPIRES IN
-            </div>
-            <div
-              className={`mt-0.5 text-[22px] font-bold tracking-[0.14em] tabular-nums text-white ${
-                isLowTime ? 'hp-pay-timer-low' : ''
-              }`}
-            >
-              {formatMmSs(secondsLeft)}
-            </div>
-
-            {isTestMode && (
-              <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-semibold">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>Test Mode — No real money charged</span>
+              <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono text-[#c9b4b9] tracking-wide">
+                <span>#</span>
+                <span className="truncate max-w-[280px]">{txnId}</span>
               </div>
-            )}
+
+              <div className="mt-1 text-[50px] sm:text-[52px] font-bold tracking-tight leading-[1.12] tabular-nums text-white">
+                <span className="text-[25px] font-semibold mr-0.5 opacity-90">₹</span>
+                {displayAmountClean}
+              </div>
+
+              {hasUniqueAmount && !isTestMode && (
+                <div className="mt-2 mx-auto max-w-[340px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]">
+                  {uniqueAmountMessage || `Pay exact ₹${displayAmountClean} for instant auto-verification`}
+                </div>
+              )}
+
+              {note && (
+                <p className="mt-1.5 text-[11.5px] text-[#cbb6bb] max-w-[360px] mx-auto leading-snug">
+                  {note}
+                </p>
+              )}
+
+              <div className="mt-3.5 text-[10.5px] uppercase tracking-[0.14em] text-[#c4aeb2]">
+                EXPIRES IN
+              </div>
+              <div
+                className={`mt-0.5 text-[22px] font-bold tracking-[0.14em] tabular-nums text-white ${
+                  isLowTime ? 'hp-pay-timer-low' : ''
+                }`}
+              >
+                {formatMmSs(secondsLeft)}
+              </div>
+
+              {isTestMode && (
+                <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-semibold">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Test Mode — No real money charged</span>
+                </div>
+              )}
+            </div>
           </section>
 
           {/* Cream Scrollable Cards */}
           <main className="hp-pay-body">
+            <div
+              className={`w-full mx-auto grid grid-cols-1 gap-4 items-start ${
+                ((isTestMode && testActions) || !isTestMode) && enableUtrEntry
+                  ? 'max-w-[820px] md:grid-cols-2'
+                  : 'max-w-[460px]'
+              }`}
+            >
             {/* Test Mode Simulator Controls (Developer API Orders) */}
             {isTestMode && testActions ? (
               <div className="hp-pay-card">
@@ -1249,30 +1251,34 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               </div>
             )}
 
-            {/* Trust Strip & Brand Footer */}
-            <div className="flex justify-center items-center gap-4 text-[10.5px] text-[#7a828e] my-2 flex-wrap">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#c8102e]" />
-                <span>SSL Secured</span>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5 text-[#c8102e]" />
-                <span>256-bit Encrypted</span>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Check className="w-3.5 h-3.5 text-[#c8102e]" />
-                <span>UPI Verified</span>
-              </span>
             </div>
 
-            {footerText && footerText.trim() && (
-              <p className="text-center text-[11px] text-[#7a828e] mt-1 px-2 break-words">
-                {footerText.trim()}
-              </p>
-            )}
+            {/* Trust Strip & Brand Footer */}
+            <div className="w-full max-w-[820px] mx-auto mt-4">
+              <div className="flex justify-center items-center gap-4 text-[10.5px] text-[#7a828e] my-2 flex-wrap">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <span>SSL Secured</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <span>256-bit Encrypted</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <span>UPI Verified</span>
+                </span>
+              </div>
 
-            <div className="text-center text-[10.5px] text-[#8a8f98] mt-1">
-              Powered by <span className="font-semibold text-[#5a4a4e]">{brandPoweredBy}</span>
+              {footerText && footerText.trim() && (
+                <p className="text-center text-[11px] text-[#7a828e] mt-1 px-2 break-words">
+                  {footerText.trim()}
+                </p>
+              )}
+
+              <div className="text-center text-[10.5px] text-[#8a8f98] mt-1">
+                Powered by <span className="font-semibold text-[#5a4a4e]">{brandPoweredBy}</span>
+              </div>
             </div>
           </main>
         </div>
@@ -1415,7 +1421,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
           {/* Pane A: Cancelling Progress */}
           {isCancelFlowActive && (
-            <div className="my-auto w-full flex flex-col items-center text-center">
+            <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center">
               <div className="hp-pay-orb">
                 <div className="hp-pay-orb-glow" />
                 <div className="hp-pay-orb-inner" />
@@ -1476,7 +1482,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           {/* Pane B: Failed / Cancelled / Expired / Error */}
           {!isCancelFlowActive &&
             (status === 'failed' || status === 'cancelled' || status === 'expired' || status === 'error') && (
-              <div className="my-auto w-full flex flex-col items-center text-center py-4">
+              <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
                 <div className="hp-pay-badge is-fail">
                   <svg viewBox="0 0 24 24">
                     <path d="M6 6l12 12" />
@@ -1561,7 +1567,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
           {/* Pane C: Payment Successful */}
           {!isCancelFlowActive && status === 'paid' && (
-            <div className="my-auto w-full flex flex-col items-center text-center py-4">
+            <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
               <div className="hp-pay-badge is-ok">
                 <svg viewBox="0 0 24 24">
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
