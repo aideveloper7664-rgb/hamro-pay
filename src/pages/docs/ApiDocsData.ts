@@ -252,15 +252,6 @@ export const ERRORS: ErrorItem[] = [
   },
   {
     "cat": "limits",
-    "code": "400",
-    "name": "Wallet full",
-    "msg": "Your Hamro wallet is full...",
-    "why": "Wallet balance plus this order would exceed your plan's wallet limit. Live mode only.",
-    "fix": "Withdraw funds or upgrade your plan. It is an account limit that no request parameter can change.",
-    "payload": "{ \"success\": false, \"message\": \"Your Hamro wallet is full. Upgrade your plan or withdraw first.\" }"
-  },
-  {
-    "cat": "limits",
     "code": "429",
     "name": "Rate limited",
     "msg": "Too many API requests...",
@@ -413,9 +404,13 @@ export function generateFullDoc(filterLang?: LangKey): string {
       timestamp: 1739281729,
       test: false
     }, null, 2),
-    'Header: X-HamroPay-Signature (hex HMAC-SHA256 of the raw JSON body signed with your merchant API key).',
-    'Verify with crypto.createHmac("sha256", apiKey).update(rawBody).digest("hex") and crypto.timingSafeEqual.',
-    'Always verify the signature before trusting a webhook. Webhook requests time out after 8 seconds and redirects are not followed.',
+    'Header: X-HamroPay-Signature (hex HMAC-SHA256 of the raw body using your merchant API key).',
+    'Verify with:',
+    "  const crypto = require('crypto');",
+    "  const expected = crypto.createHmac('sha256', process.env.HAMROPAY_API_KEY).update(rawBody).digest('hex');",
+    "  const sig = req.headers['x-hamropay-signature'] || '';",
+    "  const ok = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));",
+    'Always verify the signature. Requests time out after 8 seconds and redirects are not followed.',
     'Always confirm on your server with order-status before fulfilling.',
     '',
     'TEST MODE vs LIVE MODE:',

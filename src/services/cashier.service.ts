@@ -188,14 +188,16 @@ export const deleteCashier = async (id: string) => {
 
 export const getActiveCashier = async (apiKey?: string): Promise<CashierAccount | null> => {
   try {
-    const res = await apiCall(
-      '/api/cashier/active',
+    const res: any = await apiCall(
+      '/api/cashier/active?soft=1',
       'GET',
       undefined,
       apiKey ? { 'x-api-key': apiKey } : undefined
     );
-    if (!res) return null;
-    return (res.cashier || res.data || res) as CashierAccount;
+    if (!res || res.active === false) return null;
+    const account = res.cashier ?? res.data ?? null;
+    if (!account || typeof account !== 'object') return null;
+    return account as CashierAccount;
   } catch (err: unknown) {
     const typedErr = err as { message?: string; status?: number };
     const errMsg = (typedErr?.message || '').toLowerCase();

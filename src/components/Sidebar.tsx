@@ -10,7 +10,6 @@ interface SidebarProps {
   currentView: string;
   onViewChange: (view: string) => void;
   credits?: number;
-  balance?: number;
   profileName: string;
   profileEmail: string;
   unreadNotifications?: number;
@@ -25,7 +24,6 @@ function SidebarInner({
   currentView,
   onViewChange,
   credits = 0,
-  balance = 0,
   profileName,
   profileEmail,
   planState,
@@ -34,7 +32,7 @@ function SidebarInner({
   onClose,
 }: SidebarProps) {
   const { user } = useAuth();
-  const displayCredits = credits !== undefined ? credits : balance;
+  const displayCredits = credits ?? 0;
   const apiOrdersLocked = !planState || !hasDeveloperPortalAccess(planState.plan);
   const apiDocsLocked = !planState || !hasApiDocsAccess(planState.plan);
 
@@ -484,7 +482,7 @@ function SidebarInner({
               >
                 <FontAwesomeIcon icon={faBolt} className="text-[14px]" />
               </span>
-              <span className="flex-1 min-w-0 truncate">Hamro Credits</span>
+              <span className="flex-1 min-w-0 truncate">Credits &amp; Bonus</span>
             </div>
 
             {/* Transactions */}

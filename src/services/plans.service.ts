@@ -102,9 +102,6 @@ export const getCurrentPlan = async (
   return normalizeCurrentPlan(res, catalog);
 };
 
-export const upgradePlan = async (plan_id: string, months = 1) =>
-  apiCall('/api/plans/upgrade', 'POST', { plan_id, months });
-
 const FALLBACK_DURATIONS: Array<{ months: number; discount_percent: number; duration_days: number }> = [
   { months: 1, discount_percent: 0, duration_days: 30 },
   { months: 3, discount_percent: 2, duration_days: 90 },

@@ -16,9 +16,7 @@ import {
   AlertCircle,
   QrCode,
   Receipt,
-  Wallet,
   X,
-  CheckCircle2,
 } from 'lucide-react';
 import { CurrentPlanState, PlanDefinition, PlanDurationOption } from '../types';
 import {
@@ -26,7 +24,6 @@ import {
   getCurrentPlan,
   getPlanDurations,
   buildFallbackPlanDurations,
-  upgradePlan,
   getDaysLeftFromExpiry,
   hasDeveloperPortalAccess,
   hasApiDocsAccess,
@@ -39,7 +36,6 @@ import {
   formatBillingError,
 } from '../services/billing.service';
 import { getCreditBalance } from '../services/credits.service';
-import { getWalletBalance } from '../services/wallet.service';
 import BillingCheckoutModal from './BillingCheckoutModal';
 
 interface PricingViewProps {
@@ -184,17 +180,8 @@ export default function PricingView({
   const [planDurationsMap, setPlanDurationsMap] = useState<Record<string, PlanDurationOption[]>>({});
   const [loadingPlanDurations, setLoadingPlanDurations] = useState<boolean>(false);
 
-  const [walletBalance, setWalletBalance] = useState<number>(0);
-
   const [selectedPlanForModal, setSelectedPlanForModal] = useState<PlanDefinition | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
-  const [isUpgradingCash, setIsUpgradingCash] = useState<boolean>(false);
-  const [cashSuccessInfo, setCashSuccessInfo] = useState<{
-    planName: string;
-    months: number;
-    charged: number;
-    expiresAt: string | null;
-  } | null>(null);
 
   const [checkingOutPlan, setCheckingOutPlan] = useState<string | null>(null);
   const [checkoutOrder, setCheckoutOrder] = useState<BillingOrder | null>(null);
@@ -217,16 +204,6 @@ export default function PricingView({
       // Keep existing orders on transient failure
     } finally {
       setLoadingOrders(false);
-    }
-  }, []);
-
-  const refreshWalletCash = useCallback(async () => {
-    try {
-      const w = await getWalletBalance();
-      const bal = Number(w?.balance ?? w?.available_balance ?? 0);
-      if (Number.isFinite(bal)) setWalletBalance(bal);
-    } catch {
-      // Keep existing wallet balance
     }
   }, []);
 
@@ -284,14 +261,13 @@ export default function PricingView({
       } catch {
         // Keep propPlanState if /current temporarily unavailable
       }
-      refreshWalletCash();
       loadBillingOrders();
     } catch (err: any) {
       setLoadError(err?.message || 'Failed to load plans');
     } finally {
       setIsLoading(false);
     }
-  }, [onPlanUpdated, loadBillingOrders, refreshWalletCash]);
+  }, [onPlanUpdated, loadBillingOrders]);
 
   useEffect(() => {
     fetchData();
@@ -346,12 +322,11 @@ export default function PricingView({
   const openPlanPurchaseModal = (plan: PlanDefinition) => {
     setModalError(null);
     setSelectedPlanForModal(plan);
-    refreshWalletCash();
     fetchPlanDurationsFor(plan.name, Number(plan.price));
   };
 
   const startPlanCheckout = async (planName: string, months: number) => {
-    if (checkingOutPlan || isUpgradingCash) return;
+    if (checkingOutPlan) return;
     setCheckingOutPlan(planName);
     setPendingRetryPlan({ plan: planName, months });
     setModalError(null);
@@ -370,50 +345,6 @@ export default function PricingView({
       notify(msg, 'error');
     } finally {
       setCheckingOutPlan(null);
-    }
-  };
-
-  const handleHamroCashUpgrade = async (planName: string, months: number) => {
-    if (checkingOutPlan || isUpgradingCash) return;
-    setIsUpgradingCash(true);
-    setModalError(null);
-    try {
-      const res: any = await upgradePlan(planName, months);
-      const data = res?.data !== undefined ? res.data : res;
-      const charged = Number(data?.charged ?? 0);
-      const expiresAt: string | null = data?.expires_at || null;
-      const resolvedMonths = Number(data?.months ?? months);
-
-      const updated = await getCurrentPlan(plans).catch(() => null);
-      if (updated) {
-        setCurrentState(updated);
-        onPlanUpdated?.(updated);
-      }
-      await refreshWalletCash();
-      setSelectedPlanForModal(null);
-      setCashSuccessInfo({
-        planName: data?.plan_name || planName,
-        months: resolvedMonths,
-        charged,
-        expiresAt: expiresAt || updated?.expires_at || null,
-      });
-      const expFormatted = formatDateShort(expiresAt || updated?.expires_at);
-      notify(
-        expFormatted
-          ? `${data?.plan_name || planName} (${resolvedMonths}m) activated until ${expFormatted}!`
-          : `${data?.plan_name || planName} (${resolvedMonths}m) activated!`,
-        'success'
-      );
-    } catch (err: any) {
-      const code = String(err?.code || err?.data?.code || '').toUpperCase();
-      const msg = err?.message || 'Unable to upgrade plan using Hamro Cash.';
-      if (code === 'MIGRATION_NEEDED') {
-        setSelectedMonths(1);
-      }
-      setModalError(msg);
-      notify(msg, 'error');
-    } finally {
-      setIsUpgradingCash(false);
     }
   };
 
@@ -456,7 +387,7 @@ export default function PricingView({
         setCurrentState(updated);
         onPlanUpdated?.(updated);
       }
-      await Promise.allSettled([getCreditBalance(), refreshWalletCash()]);
+      await getCreditBalance().catch(() => {});
       const expStr = formatDateShort(
         fulfilledOrder.plan_expires_at || updated?.expires_at || null
       );
@@ -520,9 +451,6 @@ export default function PricingView({
     modalDurationOptions.find((d) => Number(d.months) === selectedMonths) ||
     modalDurationOptions[0] ||
     null;
-  const hasEnoughCash = Boolean(
-    activeModalDuration && walletBalance >= Number(activeModalDuration.final_price)
-  );
 
   return (
     <div style={{ paddingBottom: '48px' }}>
@@ -549,34 +477,6 @@ export default function PricingView({
           )}
         </div>
       </div>
-
-      {/* Hamro Cash Upgrade Confirmation Banner */}
-      {cashSuccessInfo && (
-        <div className="mb-6 p-4 rounded-[14px] bg-emerald-950/50 border border-emerald-500/40 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 text-[#2bf29a] shrink-0" />
-            <div className="text-xs text-emerald-100">
-              <strong className="text-white">
-                {cashSuccessInfo.planName} · {cashSuccessInfo.months} month
-                {cashSuccessInfo.months === 1 ? '' : 's'}
-              </strong>{' '}
-              activated via Hamro Cash (₹{formatMoney(cashSuccessInfo.charged)} charged)
-              {formatDateShort(cashSuccessInfo.expiresAt)
-                ? ` — Valid until ${formatDateShort(cashSuccessInfo.expiresAt)}`
-                : ''}
-              .
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCashSuccessInfo(null)}
-            className="text-emerald-300 hover:text-white cursor-pointer"
-            aria-label="Dismiss"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Current Plan & Usage Summary */}
       {!currentState || !activePlan || !activePlanName ? (
@@ -609,7 +509,7 @@ export default function PricingView({
               <p className="text-[11.5px] text-[#b89fa5] mt-0.5">
                 {activePlan.price > 0 && currentState.expires_at
                   ? `Valid until ${formatDateShort(currentState.expires_at)} (${daysLeft ?? 0} day${daysLeft === 1 ? '' : 's'} left)`
-                  : 'Free tier — upgrade anytime via instant UPI QR or Hamro Cash'}
+                  : 'Free tier — upgrade anytime via instant UPI QR'}
               </p>
             </div>
             <button
@@ -829,7 +729,7 @@ export default function PricingView({
                     <button
                       type="button"
                       onClick={() => openPlanPurchaseModal(plan)}
-                      disabled={Boolean(checkingOutPlan) || isUpgradingCash}
+                      disabled={Boolean(checkingOutPlan)}
                       className="plan-action-btn upgrade"
                     >
                       {isUpgrading ? (
@@ -852,7 +752,7 @@ export default function PricingView({
                     <button
                       type="button"
                       onClick={() => openPlanPurchaseModal(plan)}
-                      disabled={Boolean(checkingOutPlan) || isUpgradingCash}
+                      disabled={Boolean(checkingOutPlan)}
                       className="plan-action-btn upgrade"
                     >
                       {isUpgrading ? (
@@ -867,7 +767,7 @@ export default function PricingView({
                       </span>
                     </button>
                     <span style={{ fontSize: '10px', color: '#ff8ca3', textAlign: 'center', fontWeight: 600 }}>
-                      Pay via UPI QR or Hamro Cash
+                      Pay via UPI QR
                     </span>
                   </div>
                 )}
@@ -879,7 +779,7 @@ export default function PricingView({
 
       {/* Note */}
       <div className="plan-note">
-        Choose <strong>1 to 24 months</strong> (save up to 25%). Upgrades &amp; renewals activate automatically via <strong>UPI QR</strong> or <strong>Hamro Cash</strong>.
+        Choose <strong>1 to 24 months</strong> (save up to 25%). Upgrades &amp; renewals activate automatically via <strong>UPI QR</strong>.
       </div>
 
       {/* Billing Order History */}
@@ -977,11 +877,11 @@ export default function PricingView({
         </div>
       )}
 
-      {/* CHOOSE DURATION & PAYMENT METHOD MODAL */}
+      {/* CHOOSE DURATION & PAY VIA UPI MODAL */}
       {selectedPlanForModal && activeModalDuration && (
         <div
           className="hp-w-modal-scrim"
-          onClick={() => !(checkingOutPlan || isUpgradingCash) && setSelectedPlanForModal(null)}
+          onClick={() => !checkingOutPlan && setSelectedPlanForModal(null)}
         >
           <div
             className="hp-w-credit-modal"
@@ -1000,7 +900,7 @@ export default function PricingView({
               </div>
               <button
                 type="button"
-                disabled={Boolean(checkingOutPlan) || isUpgradingCash}
+                disabled={Boolean(checkingOutPlan)}
                 onClick={() => setSelectedPlanForModal(null)}
                 className="hp-w-modal-close"
               >
@@ -1027,7 +927,7 @@ export default function PricingView({
                       <button
                         key={opt.months}
                         type="button"
-                        disabled={Boolean(checkingOutPlan) || isUpgradingCash}
+                        disabled={Boolean(checkingOutPlan)}
                         onClick={() => {
                           setSelectedMonths(opt.months);
                           setModalError(null);
@@ -1084,20 +984,14 @@ export default function PricingView({
                     ₹{formatMoney(activeModalDuration.final_price)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#b89fa5]">Hamro Cash balance</span>
-                  <span className="font-bold text-[#2bf29a] tabular-nums">
-                    ₹{formatMoney(walletBalance)}
-                  </span>
-                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="pt-1">
                 <button
                   type="button"
-                  disabled={Boolean(checkingOutPlan) || isUpgradingCash}
+                  disabled={Boolean(checkingOutPlan)}
                   onClick={() => startPlanCheckout(selectedPlanForModal.name, selectedMonths)}
-                  className="hp-w-modal-btn hp-w-btn-proceed justify-center"
+                  className="hp-w-modal-btn hp-w-btn-proceed justify-center w-full"
                 >
                   {checkingOutPlan ? (
                     <Loader2 className="animate-spin w-4 h-4" />
@@ -1105,28 +999,6 @@ export default function PricingView({
                     <>
                       <QrCode className="w-4 h-4" />
                       <span>Pay via UPI QR</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!hasEnoughCash || Boolean(checkingOutPlan) || isUpgradingCash}
-                  onClick={() => handleHamroCashUpgrade(selectedPlanForModal.name, selectedMonths)}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 border transition ${
-                    hasEnoughCash
-                      ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/45 text-[#2bf29a] cursor-pointer'
-                      : 'bg-white/5 border-white/10 text-[#83686e] cursor-not-allowed'
-                  }`}
-                >
-                  {isUpgradingCash ? (
-                    <Loader2 className="animate-spin w-4 h-4" />
-                  ) : (
-                    <>
-                      <Wallet className="w-4 h-4" />
-                      <span>
-                        {hasEnoughCash ? 'Pay with Hamro Cash' : 'Insufficient Hamro Cash'}
-                      </span>
                     </>
                   )}
                 </button>

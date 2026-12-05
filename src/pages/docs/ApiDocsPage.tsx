@@ -529,43 +529,21 @@ export const ApiDocsPage: React.FC<ApiDocsPageProps> = ({ onBackToDashboard }) =
                   <button
                     className="cp"
                     onClick={() => copyWithFeedback('wh_verify', `const crypto = require('crypto');
-
-// Capture raw request body (e.g. express.raw({ type: 'application/json' }))
-function verifyHamroWebhook(rawBody, signatureHeader, apiKey) {
-  if (!signatureHeader || typeof signatureHeader !== 'string') return false;
-  const expected = crypto
-    .createHmac('sha256', apiKey)
-    .update(rawBody)
-    .digest('hex');
-
-  const sigBuf = Buffer.from(signatureHeader, 'utf8');
-  const expBuf = Buffer.from(expected, 'utf8');
-  if (sigBuf.length !== expBuf.length) return false;
-  return crypto.timingSafeEqual(sigBuf, expBuf);
-}`, 'Webhook verification code copied')}
+const expected = crypto.createHmac('sha256', process.env.HAMROPAY_API_KEY).update(rawBody).digest('hex');
+const sig = req.headers['x-hamropay-signature'] || '';
+const ok = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));`, 'Webhook verification code copied')}
                   >
                     {copiedButtons['wh_verify'] ? 'Copied' : 'Copy'}
                   </button>
                 </div>
                 <pre>{`const crypto = require('crypto');
-
-// Capture raw request body (e.g. express.raw({ type: 'application/json' }))
-function verifyHamroWebhook(rawBody, signatureHeader, apiKey) {
-  if (!signatureHeader || typeof signatureHeader !== 'string') return false;
-  const expected = crypto
-    .createHmac('sha256', apiKey)
-    .update(rawBody)
-    .digest('hex');
-
-  const sigBuf = Buffer.from(signatureHeader, 'utf8');
-  const expBuf = Buffer.from(expected, 'utf8');
-  if (sigBuf.length !== expBuf.length) return false;
-  return crypto.timingSafeEqual(sigBuf, expBuf);
-}`}</pre>
+const expected = crypto.createHmac('sha256', process.env.HAMROPAY_API_KEY).update(rawBody).digest('hex');
+const sig = req.headers['x-hamropay-signature'] || '';
+const ok = expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig));`}</pre>
               </div>
               <ul>
-                <li>Every webhook includes an <code>X-HamroPay-Signature</code> header: the hex HMAC-SHA256 digest of the raw JSON request body signed with your merchant API key.</li>
-                <li>Always verify the signature before trusting a webhook. Webhook requests time out after 8 seconds and redirects are not followed.</li>
+                <li>Every webhook includes header <code>X-HamroPay-Signature</code> = hex HMAC-SHA256 of the raw body using your merchant API key.</li>
+                <li>Always verify the signature. Requests time out after 8 seconds and redirects are not followed.</li>
                 <li><code>link_id</code> is <code>null</code> for API orders, and set for payment-link payments.</li>
                 <li>In Test mode the event is <code>payment.test</code> with <code>"test": true</code> and no money moves.</li>
                 <li>Treat a webhook as an instant trigger: confirm with <code>order-status</code> from your server before fulfilling.</li>

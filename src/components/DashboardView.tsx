@@ -17,7 +17,6 @@ import PaymentRoutingCard from './PaymentRoutingCard';
 
 interface DashboardViewProps {
   profileName: string;
-  balance?: number;
   credits?: number;
   paymentLinks: PaymentLink[];
   transactions: Transaction[];

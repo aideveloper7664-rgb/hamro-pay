@@ -18,7 +18,7 @@ export interface PaymentLink {
 
 export interface Transaction {
   id: string;
-  type: 'received' | 'withdrawal';
+  type: 'received';
   ref: string;
   name: string;
   amount: number;

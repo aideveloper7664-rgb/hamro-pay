@@ -39,8 +39,6 @@ export const ApiService = {
           phone: '',
           emailReceipts: true,
           withdrawalAlerts: true,
-          availableBalance: 0,
-          pendingPayout: 0,
           plan: merchant.plan_name || undefined,
           plan_name: merchant.plan_name || undefined,
           plan_expires_at: merchant.plan_expires_at || null,
@@ -61,7 +59,7 @@ export const ApiService = {
         ref: item.ref || item.order_id || item.utr || `TXN${1000 + idx}`,
         name: item.customer_name || item.name || item.upi_id || 'UPI Customer',
         amount: Number(item.amount || item.net_amount || 0),
-        type: item.type === 'withdraw' || item.type === 'withdrawal' ? 'withdrawal' : 'received',
+        type: 'received',
         status: item.status === 'success' || item.status === 'PAID' ? 'Success' : item.status === 'failed' ? 'Failed' : 'Pending',
         date: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Recent'
       }));
@@ -190,11 +188,6 @@ export const ApiService = {
 
   async getReferral() {
     return { isSimulated: false, referralCode: 'HAMRO-VIP', referralsCount: 0, referralEarnings: 0 };
-  },
-
-  async upgradePlan(plan: string, months = 1) {
-    const data = await apiCall('/api/plans/upgrade', 'POST', { plan_id: plan, months });
-    return { success: true, isSimulated: false, data };
   },
 
   async submitSupport(topic: string, message: string, name?: string, email?: string) {

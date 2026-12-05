@@ -75,14 +75,12 @@ export default function ProfileView({
   const [email, setEmail] = useState(profile.email || stored.email || '');
   const [phone, setPhone] = useState(profile.phone || '');
   const [emailReceipts, setEmailReceipts] = useState(profile.emailReceipts ?? true);
-  const [withdrawalAlerts, setWithdrawalAlerts] = useState(profile.withdrawalAlerts ?? true);
 
   useEffect(() => {
     if (profile.name) setName(profile.name);
     if (profile.email) setEmail(profile.email);
     setPhone(profile.phone || '');
     setEmailReceipts(profile.emailReceipts ?? true);
-    setWithdrawalAlerts(profile.withdrawalAlerts ?? true);
   }, [profile]);
 
   const portalAllowed = Boolean(planState && hasDeveloperPortalAccess(planState.plan));
@@ -219,7 +217,7 @@ export default function ProfileView({
       email: email.trim(),
       phone: phone.trim(),
       emailReceipts,
-      withdrawalAlerts
+      withdrawalAlerts: true
     };
 
     try {
@@ -243,22 +241,9 @@ export default function ProfileView({
       email,
       phone,
       emailReceipts: newVal,
-      withdrawalAlerts
+      withdrawalAlerts: true
     });
     showToast(`Email receipts ${newVal ? 'enabled' : 'disabled'}.`, 'info');
-  };
-
-  const handleToggleAlerts = () => {
-    const newVal = !withdrawalAlerts;
-    setWithdrawalAlerts(newVal);
-    onProfileSave({
-      name,
-      email,
-      phone,
-      emailReceipts,
-      withdrawalAlerts: newVal
-    });
-    showToast(`Settlement alerts ${newVal ? 'enabled' : 'disabled'}.`, 'info');
   };
 
   return (
@@ -590,30 +575,6 @@ export default function ProfileView({
                 <div className={`
                   w-5 h-5 rounded-full bg-white shadow-md transition-transform transform
                   ${emailReceipts ? 'translate-x-5' : 'translate-x-0'}
-                `} />
-              </button>
-            </div>
-
-            {/* Settlement Alerts Toggle */}
-            <div className="flex items-start justify-between gap-4 py-1 border-t border-white/5 pt-3">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <b className="text-xs font-extrabold text-white block">Settlement &amp; Fee Alerts</b>
-                <span className="text-[11px] text-[#b89fa5] font-medium block leading-relaxed">
-                  Receive instant system notifications for platform fee deductions and credit updates.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleToggleAlerts}
-                className={`
-                  w-11 h-6 rounded-full p-0.5 transition-colors outline-none relative shrink-0 cursor-pointer mt-0.5
-                  ${withdrawalAlerts ? 'bg-rose-600' : 'bg-white/15'}
-                `}
-                aria-label="Toggle settlement alerts"
-              >
-                <div className={`
-                  w-5 h-5 rounded-full bg-white shadow-md transition-transform transform
-                  ${withdrawalAlerts ? 'translate-x-5' : 'translate-x-0'}
                 `} />
               </button>
             </div>

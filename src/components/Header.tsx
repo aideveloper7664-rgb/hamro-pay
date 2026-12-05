@@ -6,7 +6,6 @@ interface HeaderProps {
   onViewChange: (view: string) => void;
   unreadNotifications: number;
   credits?: number;
-  balance?: number;
   apiBaseUrl: string;
   apiEnabled: boolean;
   isSimulated: boolean;
@@ -19,7 +18,6 @@ function HeaderInner({
   onViewChange,
   unreadNotifications,
   credits = 0,
-  balance = 0,
   apiBaseUrl,
   apiEnabled,
   isSimulated,
@@ -36,12 +34,12 @@ function HeaderInner({
     displayHost = 'API Offline';
   }
 
-  const displayCredits = credits !== undefined ? credits : balance;
+  const displayCredits = credits ?? 0;
 
   const getViewTitle = () => {
     switch (currentView) {
       case 'customize': return 'Customize Page';
-      case 'wallet': return 'Hamro Credits';
+      case 'wallet': return 'Credits & Bonus';
       case 'transactions': return 'Payment History';
       case 'notifications': return 'Notifications';
       case 'profile': return 'Account Profile';

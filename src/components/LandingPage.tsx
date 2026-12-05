@@ -2485,7 +2485,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             <b className="hp-rn">{refCashVal}%</b>
             <h3 className="text-2xl font-extrabold text-white mt-1 mb-2">Referral cashback</h3>
             <p className="text-sm text-[#d4b8be]">
-              Credited straight to your HamroPay wallet. No cap on how many businesses you invite.
+              Credited straight to your Hamro Credits balance on their first credit purchase. No cap on how many businesses you invite.
             </p>
           </div>
         </div>

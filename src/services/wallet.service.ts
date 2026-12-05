@@ -13,41 +13,14 @@ export interface PaymentsResponse {
 }
 
 export interface WalletBalanceInfo {
-  balance?: number;
-  available_balance?: number;
-  total_earned?: number;
   credits?: number;
   plan_name?: string;
   plan_expires_at?: string | null;
 }
 
-export interface WithdrawPayload {
-  amount: number;
-  method: 'upi' | 'bank';
-  upi_id?: string;
-  account_number?: string;
-  ifsc?: string;
-  bank_name?: string;
-  account_holder?: string;
-}
-
 export const getWalletBalance = async (): Promise<WalletBalanceInfo> => {
   const res: any = await apiCall('/api/wallet/balance');
   return (res?.data !== undefined ? res.data : res) || {};
-};
-
-export const withdrawFromWallet = async (payload: WithdrawPayload) =>
-  apiCall('/wallet/withdraw', 'POST', payload);
-
-export const convertCashToCredit = async (amount: number) => {
-  try {
-    return await apiCall('/wallet/convert-to-credit', 'POST', { amount });
-  } catch (err: any) {
-    if (err?.status === 404) {
-      return apiCall('/api/wallet/convert-to-credit', 'POST', { amount });
-    }
-    throw err;
-  }
 };
 
 export const getTransactions = async () => apiCall('/wallet/transactions');

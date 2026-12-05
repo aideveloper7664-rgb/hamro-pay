@@ -9,6 +9,7 @@ export interface ReferralInfo {
   successful_referrals?: number;
   total_earnings?: number;
   referralEarnings?: number;
+  cashback_percent?: number;
   referred_merchants?: Array<{
     id?: string;
     name?: string;

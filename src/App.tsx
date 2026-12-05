@@ -121,7 +121,6 @@ export default function App() {
   }, []);
 
   const [credits, setCredits] = useState<number>(0);
-  const [balance, setBalance] = useState<number>(0);
   const [activeCashier, setActiveCashier] = useState<CashierAccount | null>(null);
   const [plansCatalog, setPlansCatalog] = useState<PlanDefinition[]>([]);
   const [isPlanLoaded, setIsPlanLoaded] = useState<boolean>(false);
@@ -252,9 +251,7 @@ export default function App() {
   const [apiStatus, setApiStatus] = useState<Record<string, { status: 'REAL' | 'SIMULATED'; route: string; error?: string }>>({
     auth: { status: 'SIMULATED', route: 'POST /api/auth/login' },
     paymentLinks: { status: 'SIMULATED', route: 'GET /api/payment' },
-    balance: { status: 'SIMULATED', route: 'GET /api/user' },
-    transactions: { status: 'SIMULATED', route: 'GET /api/withdrawal' },
-    withdrawals: { status: 'SIMULATED', route: 'POST /api/withdrawal' },
+    transactions: { status: 'SIMULATED', route: 'GET /wallet/transactions' },
     notifications: { status: 'SIMULATED', route: 'GET /api/notification' },
     profile: { status: 'SIMULATED', route: 'POST /api/user' },
     plans: { status: 'SIMULATED', route: 'POST /api/billing/checkout' },
@@ -404,8 +401,6 @@ export default function App() {
 
       if (walletRes.status === 'fulfilled' && walletRes.value) {
         const w = walletRes.value;
-        const nextBalance = Number(w.balance ?? (w as { available_balance?: number }).available_balance ?? 0);
-        setBalance(nextBalance);
         if (typeof w.credits === 'number') {
           setCredits(w.credits);
         }
@@ -466,7 +461,6 @@ export default function App() {
       setApiStatus(prev => ({
         ...prev,
         auth: { status: 'REAL', route: 'GET /api/auth/me' },
-        withdrawals: { status: 'REAL', route: 'POST /api/withdrawal' },
         plans: { status: 'REAL', route: 'GET /api/plans/current' },
         support: { status: 'REAL', route: 'POST /api/support' }
       }));
@@ -575,7 +569,6 @@ export default function App() {
       setPaymentLinks([]);
       setTransactions([]);
       setCredits(0);
-      setBalance(0);
       setActiveCashier(null);
       setAuthMode('login');
       showToast('Session expired or invalid API key. Please sign in again.', 'error');
@@ -684,7 +677,6 @@ export default function App() {
     setPaymentLinks([]);
     setTransactions([]);
     setCredits(0);
-    setBalance(0);
     setAuthMode(null);
     setActiveCashier(null);
     showToast('You have been signed out of your merchant workspace.', 'info');
@@ -926,8 +918,8 @@ export default function App() {
   const handleExportTransactionsCSV = () => {
     const headers = 'Type,Reference ID,Customer/Destination,Amount,Status,Date\n';
     const rows = transactions.map(tx => {
-      const typeStr = tx.type === 'withdrawal' ? 'Withdrawal' : 'Collection';
-      const amtStr = tx.type === 'withdrawal' ? `-${tx.amount}` : `+${tx.amount}`;
+      const typeStr = 'Collection';
+      const amtStr = `+${tx.amount}`;
       return `"${typeStr}","${tx.ref}","${tx.name.replace(/"/g, '""')}","${amtStr}","${tx.status}","${tx.date}"`;
     }).join('\n');
 
@@ -961,7 +953,6 @@ export default function App() {
         return (
           <DashboardView
             profileName={profile.name}
-            balance={balance}
             credits={credits}
             paymentLinks={paymentLinks}
             transactions={transactions}
@@ -1202,7 +1193,6 @@ export default function App() {
         return (
           <DashboardView
             profileName={profile.name}
-            balance={balance}
             credits={credits}
             paymentLinks={paymentLinks}
             transactions={transactions}
@@ -1388,7 +1378,6 @@ export default function App() {
         currentView={currentView}
         onViewChange={handleSafeViewChange}
         credits={credits}
-        balance={balance}
         profileName={profile.name}
         profileEmail={profile.email}
         unreadNotifications={unreadNotificationsCount}
