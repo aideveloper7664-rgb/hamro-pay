@@ -12,6 +12,7 @@ import { copyTextWithFallback } from '../utils/clipboard';
 
 interface BillingCheckoutModalProps {
   order: BillingOrder | null;
+  fulfilledExpiresAt?: string | null;
   onClose: () => void;
   onRetry: () => Promise<void> | void;
   onFulfilled: (order: BillingOrder) => void;
@@ -22,6 +23,7 @@ const FINAL_UNFULFILLED_STATUSES = new Set(['expired', 'cancelled', 'failed']);
 
 export default function BillingCheckoutModal({
   order: initialOrder,
+  fulfilledExpiresAt,
   onClose,
   onRetry,
   onFulfilled,
@@ -39,6 +41,7 @@ export default function BillingCheckoutModal({
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
   const [isDownloadingQr, setIsDownloadingQr] = useState<boolean>(false);
 
@@ -153,9 +156,10 @@ export default function BillingCheckoutModal({
   if (!order) return null;
 
   const payAmountStr = Number(order.pay_amount ?? order.base_amount ?? 0).toFixed(2);
+  const planMonths = Number(order.months || 1);
   const itemTitle =
     order.kind === 'plan'
-      ? `Activate ${order.plan_name || 'Plan'} Plan`
+      ? `${order.plan_name || 'Plan'} · ${planMonths} month${planMonths === 1 ? '' : 's'}`
       : `Buy ${(order.credits ?? order.base_amount).toLocaleString('en-IN')} Hamro Credits`;
 
   const triggerShake = () => {
@@ -248,6 +252,8 @@ export default function BillingCheckoutModal({
   };
 
   const handleCancel = async () => {
+    if (isCancelling) return;
+    setIsCancelling(true);
     try {
       const res = await cancelBillingOrder(order.order_id);
       setOrder((prev) =>
@@ -256,6 +262,8 @@ export default function BillingCheckoutModal({
       notify('Payment order cancelled', 'info');
     } catch (err: any) {
       notify(formatBillingError(err, 'Failed to cancel order'), 'error');
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -290,9 +298,21 @@ export default function BillingCheckoutModal({
       ? 'Payment not confirmed'
       : 'Payment window expired');
 
+  const rawExpiry = order.plan_expires_at || fulfilledExpiresAt || null;
+  const formattedExpiry =
+    rawExpiry && !isNaN(Date.parse(rawExpiry))
+      ? new Date(rawExpiry).toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
+      : null;
+
   const successSubtitle =
     order.kind === 'plan'
-      ? `Your ${order.plan_name || 'upgraded'} plan is now active.`
+      ? formattedExpiry
+        ? `Your ${order.plan_name || 'upgraded'} plan (${planMonths} month${planMonths === 1 ? '' : 's'}) is active until ${formattedExpiry}.`
+        : `Your ${order.plan_name || 'upgraded'} plan (${planMonths} month${planMonths === 1 ? '' : 's'}) is now active.`
       : `${(order.credits ?? order.base_amount).toLocaleString('en-IN')} Hamro Credits added to your wallet.`;
 
   return (

@@ -14,6 +14,7 @@ import {
   EyeOff,
   CheckCircle2,
   ArrowRight,
+  Gift,
 } from 'lucide-react';
 import { supabase } from '../config/supabase';
 import CurvedLoop from './CurvedLoop';
@@ -98,6 +99,20 @@ export default function AuthScreen({
   resetPwdRef.current = resetPassword;
   resetConfirmPwdRef.current = resetConfirmPassword;
 
+  const [referralCode, setReferralCode] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('ref')?.trim();
+      if (fromUrl) {
+        localStorage.setItem('hamropay_ref', fromUrl);
+        return fromUrl;
+      }
+      return (localStorage.getItem('hamropay_ref') || '').trim();
+    } catch {
+      return '';
+    }
+  });
+
   const isBusy = isGoogleLoading || isSubmittingForm;
 
   useEffect(() => {
@@ -105,6 +120,19 @@ export default function AuthScreen({
       setView(initialIsSignUp ? 'signup' : 'login');
     }
   }, [initialIsSignUp]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('ref')?.trim();
+      if (fromUrl) {
+        localStorage.setItem('hamropay_ref', fromUrl);
+        setReferralCode(fromUrl);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const notify = useCallback(
     (msg: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -196,6 +224,13 @@ export default function AuthScreen({
       localStorage.setItem('hamropay_token', data.token);
       localStorage.setItem('hamropay_merchant', JSON.stringify(data.merchant));
       localStorage.setItem('hamro_is_logged_in', 'true');
+      if (data.is_new_user || view === 'signup') {
+        try {
+          localStorage.removeItem('hamropay_ref');
+        } catch {
+          // Ignore
+        }
+      }
       refreshUser();
 
       if (data.is_new_user) {
@@ -208,7 +243,7 @@ export default function AuthScreen({
         navigate('/dashboard', { replace: true });
       }
     },
-    [navigate, notify, onLoginSuccess, refreshUser]
+    [navigate, notify, onLoginSuccess, refreshUser, view]
   );
 
   // --- Supabase Google OAuth Flow ---
@@ -274,6 +309,7 @@ export default function AuthScreen({
         email: normalizedEmail,
         password: signupPassword,
         confirm_password: signupConfirmPassword,
+        ...(referralCode ? { referral_code: referralCode } : {}),
       });
       setOtpExpiresIn(res.data?.expires_in && res.data.expires_in > 0 ? res.data.expires_in : 600);
       setOtpResendAfter(
@@ -832,6 +868,15 @@ export default function AuthScreen({
                 className="space-y-3.5"
                 noValidate
               >
+                {referralCode && (
+                  <div className="p-2.5 px-3 rounded-xl bg-emerald-950/60 border border-emerald-600/40 text-emerald-200 text-xs font-bold flex items-center gap-2">
+                    <Gift className="w-4 h-4 text-[#2bf29a] shrink-0" />
+                    <span>
+                      Referral code applied: <strong className="text-white font-mono">{referralCode}</strong>
+                    </span>
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <label htmlFor="signup-name" className="block text-xs font-bold text-[#e8d8dc]">
                     Full name

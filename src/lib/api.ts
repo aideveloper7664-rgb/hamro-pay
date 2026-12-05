@@ -192,8 +192,8 @@ export const ApiService = {
     return { isSimulated: false, referralCode: 'HAMRO-VIP', referralsCount: 0, referralEarnings: 0 };
   },
 
-  async upgradePlan(plan: string) {
-    const data = await apiCall('/api/plans/upgrade', 'POST', { plan_id: plan });
+  async upgradePlan(plan: string, months = 1) {
+    const data = await apiCall('/api/plans/upgrade', 'POST', { plan_id: plan, months });
     return { success: true, isSimulated: false, data };
   },
 

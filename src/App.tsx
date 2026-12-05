@@ -1341,16 +1341,18 @@ export default function App() {
     );
   }
 
-  // If not signed in, show LandingPage or AuthScreen (handling /login)
+  // If not signed in, show LandingPage or AuthScreen (handling /login and /register)
   if (!isLoggedIn) {
-    const isLoginRoute = typeof window !== 'undefined' && window.location.pathname.includes('/login');
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isLoginRoute = pathname.includes('/login');
+    const isRegisterRoute = pathname.includes('/register');
 
-    if (authMode || isLoginRoute) {
+    if (authMode || isLoginRoute || isRegisterRoute) {
       return (
         <div className="min-h-screen bg-[#070102] text-white font-sans">
           <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
             <AuthScreen 
-              initialIsSignUp={authMode === 'signup'}
+              initialIsSignUp={authMode === 'signup' || isRegisterRoute}
               onLoginSuccess={(token, user) => {
                 setAuthMode(null);
                 handleLoginSuccess(token, user);
@@ -1358,7 +1360,7 @@ export default function App() {
               showToast={showToast} 
               onBackToLanding={() => {
                 setAuthMode(null);
-                if (isLoginRoute) {
+                if (isLoginRoute || isRegisterRoute) {
                   window.history.pushState({}, '', '/');
                 }
               }}

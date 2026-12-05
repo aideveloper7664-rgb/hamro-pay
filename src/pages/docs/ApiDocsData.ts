@@ -413,6 +413,9 @@ export function generateFullDoc(filterLang?: LangKey): string {
       timestamp: 1739281729,
       test: false
     }, null, 2),
+    'Header: X-HamroPay-Signature (hex HMAC-SHA256 of the raw JSON body signed with your merchant API key).',
+    'Verify with crypto.createHmac("sha256", apiKey).update(rawBody).digest("hex") and crypto.timingSafeEqual.',
+    'Always verify the signature before trusting a webhook. Webhook requests time out after 8 seconds and redirects are not followed.',
     'Always confirm on your server with order-status before fulfilling.',
     '',
     'TEST MODE vs LIVE MODE:',

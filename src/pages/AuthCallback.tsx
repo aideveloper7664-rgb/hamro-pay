@@ -30,11 +30,15 @@ export const AuthCallback: React.FC = () => {
           if (isMounted) setStatus('Exchanging credentials with HamroPay backend...');
           
           // Send to our backend
+          const refCode = (localStorage.getItem('hamropay_ref') || '').trim();
           const res = await fetch(`${API_URL}/auth/google`, {
             method: 'POST',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ access_token: session.access_token })
+            body: JSON.stringify({
+              access_token: session.access_token,
+              ...(refCode ? { referral_code: refCode } : {}),
+            })
           });
           const data = await res.json();
           if (data.success) {
@@ -42,6 +46,7 @@ export const AuthCallback: React.FC = () => {
             localStorage.setItem('hamropay_token', data.data.token);
             localStorage.setItem('hamropay_merchant', JSON.stringify(data.data.merchant));
             localStorage.setItem('hamro_is_logged_in', 'true');
+            localStorage.removeItem('hamropay_ref');
             if (isMounted) setStatus('Authentication successful! Redirecting...');
             window.location.href = '/dashboard';
           } else {
@@ -60,11 +65,15 @@ export const AuthCallback: React.FC = () => {
               subscription.unsubscribe();
               if (isMounted) setStatus('Exchanging credentials with HamroPay backend...');
               
+              const refCode = (localStorage.getItem('hamropay_ref') || '').trim();
               const res = await fetch(`${API_URL}/auth/google`, {
                 method: 'POST',
                 cache: 'no-store',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ access_token: currentSession.access_token })
+                body: JSON.stringify({
+                  access_token: currentSession.access_token,
+                  ...(refCode ? { referral_code: refCode } : {}),
+                })
               });
               const data = await res.json();
               if (data.success) {
@@ -72,6 +81,7 @@ export const AuthCallback: React.FC = () => {
                 localStorage.setItem('hamropay_token', data.data.token);
                 localStorage.setItem('hamropay_merchant', JSON.stringify(data.data.merchant));
                 localStorage.setItem('hamro_is_logged_in', 'true');
+                localStorage.removeItem('hamropay_ref');
                 window.location.href = '/dashboard';
               } else {
                 window.location.href = '/login?error=auth_failed';

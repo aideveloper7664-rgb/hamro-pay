@@ -92,6 +92,7 @@ export default function DeveloperPortalView({
     Boolean(activePlan && activePlan.webhooks !== 0)
   );
   const [whInput, setWhInput] = useState('');
+  const [webhookError, setWebhookError] = useState<string | null>(null);
   const [isSavingWebhook, setIsSavingWebhook] = useState(false);
   const [deletingUrl, setDeletingUrl] = useState<string | null>(null);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
@@ -366,7 +367,88 @@ export default function DeveloperPortalView({
     }
   };
 
+  const isPrivateOrDisallowedIpv4 = (parts: number[]): boolean => {
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a >= 224) return true;
+    return false;
+  };
+
+  const validatePublicWebhookUrl = (raw: string): string | null => {
+    if (!raw) return 'Please enter a valid HTTP/HTTPS URL.';
+    let parsed: URL;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      return 'Webhook URL not allowed: invalid URL format.';
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'Webhook URL not allowed: only http:// or https:// URLs are supported.';
+    }
+    const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    if (!host) {
+      return 'Webhook URL not allowed: missing hostname.';
+    }
+    if (
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host.endsWith('.arpa')
+    ) {
+      return 'Webhook URL not allowed: localhost and internal domains are blocked.';
+    }
+    if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host)) {
+      return 'Webhook URL not allowed: numeric IP hostnames are blocked.';
+    }
+    const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4Match) {
+      const octets = ipv4Match.slice(1).map(Number);
+      if (octets.some((n) => n < 0 || n > 255)) {
+        return 'Webhook URL not allowed: invalid IPv4 address.';
+      }
+      if (isPrivateOrDisallowedIpv4(octets)) {
+        return 'Webhook URL not allowed: private, loopback, or link-local IP addresses are blocked.';
+      }
+      return null;
+    }
+    if (host.includes(':')) {
+      if (
+        host === '::' ||
+        host === '::1' ||
+        /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(host) ||
+        /^fe[89ab][0-9a-f]:/i.test(host) ||
+        /^fe[89ab]$/i.test(host) ||
+        /^f[cd][0-9a-f]*:/i.test(host) ||
+        /^ff[0-9a-f]*:/i.test(host)
+      ) {
+        return 'Webhook URL not allowed: loopback, link-local, or private IPv6 addresses are blocked.';
+      }
+      const mappedMatch = host.match(/^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/i);
+      if (mappedMatch) {
+        const octets = mappedMatch.slice(1).map(Number);
+        if (octets.some((n) => n < 0 || n > 255) || isPrivateOrDisallowedIpv4(octets)) {
+          return 'Webhook URL not allowed: private or loopback IP addresses are blocked.';
+        }
+      } else if (host.startsWith('::ffff:')) {
+        return 'Webhook URL not allowed: mapped IPv6 addresses are blocked.';
+      }
+      return null;
+    }
+    if (!host.includes('.')) {
+      return 'Webhook URL not allowed: please enter a valid public domain name.';
+    }
+    return null;
+  };
+
   const handleAddWebhook = async () => {
+    if (isSavingWebhook) return;
+    setWebhookError(null);
     if (isWebhookLocked) {
       showToast(`Webhooks require ${reqWebhookPlan} plan.`, 'error', {
         label: 'Upgrade',
@@ -375,8 +457,10 @@ export default function DeveloperPortalView({
       return;
     }
     const url = whInput.trim();
-    if (!url || !url.startsWith('http')) {
-      showToast('Please enter a valid HTTP/HTTPS URL.', 'error');
+    const urlError = validatePublicWebhookUrl(url);
+    if (urlError) {
+      setWebhookError(urlError);
+      showToast(urlError, 'error');
       return;
     }
     if (effectiveWebhookLimit !== null && webhooksList.length >= effectiveWebhookLimit) {
@@ -392,6 +476,7 @@ export default function DeveloperPortalView({
     try {
       await addWebhook(url);
       setWhInput('');
+      setWebhookError(null);
       await fetchWebhooks();
       showToast('Webhook URL saved successfully!', 'success');
       onDeveloperUpdated?.();
@@ -399,6 +484,9 @@ export default function DeveloperPortalView({
       if (isApiDisabledError(err)) {
         setApiDisabledLocked(true);
         return;
+      }
+      if (err?.message) {
+        setWebhookError(err.message);
       }
       notifyApiOrPlanError(err, 'Failed to save webhook.', showToast, goToPlans);
     } finally {
@@ -1003,25 +1091,35 @@ export default function DeveloperPortalView({
               )}
 
               {canAddMoreWebhooks ? (
-                <div className="wh-input-row flex flex-col sm:flex-row gap-2">
-                  <div className="input-wrap flex-1">
-                    <input 
-                      className="wh-input w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs font-mono text-white" 
-                      type="url" 
-                      value={whInput} 
-                      onChange={(e) => setWhInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAddWebhook()}
-                      placeholder="https://yourdomain.com/api/hamropay/webhook" 
-                    />
+                <div className="space-y-2">
+                  <div className="wh-input-row flex flex-col sm:flex-row gap-2">
+                    <div className="input-wrap flex-1">
+                      <input 
+                        className={`wh-input w-full bg-black/60 border rounded-xl px-3 py-2.5 text-xs font-mono text-white ${webhookError ? 'border-rose-500/70' : 'border-white/15'}`}
+                        type="url" 
+                        value={whInput} 
+                        onChange={(e) => {
+                          setWhInput(e.target.value);
+                          if (webhookError) setWebhookError(null);
+                        }}
+                        onKeyDown={(e) => e.key === 'Enter' && handleAddWebhook()}
+                        placeholder="https://yourdomain.com/api/hamropay/webhook" 
+                      />
+                    </div>
+                    <button 
+                      className="btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed" 
+                      onClick={handleAddWebhook}
+                      disabled={isSavingWebhook}
+                    >
+                      {isSavingWebhook ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                      <span>Add Webhook</span>
+                    </button>
                   </div>
-                  <button 
-                    className="btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0" 
-                    onClick={handleAddWebhook}
-                    disabled={isSavingWebhook}
-                  >
-                    {isSavingWebhook ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                    <span>Add Webhook</span>
-                  </button>
+                  {webhookError && (
+                    <div className="text-[11.5px] font-semibold text-rose-400 px-1">
+                      {webhookError}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">

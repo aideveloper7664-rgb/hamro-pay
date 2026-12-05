@@ -92,7 +92,13 @@ const performApiCall = async (
   }
 
   if (!res.ok || (data && data.success === false)) {
-    const errorMsg = data?.message || data?.error || res.statusText || 'API Error';
+    const errorMsg =
+      data?.message ||
+      data?.error ||
+      (res.status === 429
+        ? 'Too many requests. Please slow down and try again.'
+        : res.statusText) ||
+      'API Error';
     const isPlanCode = Boolean(data?.code && PLAN_ERROR_CODES.has(String(data.code)));
     if (
       res.status === 401 &&
@@ -162,7 +168,13 @@ const performPublicApiCall = async (
   }
 
   if (!res.ok || (data && data.success === false)) {
-    const errorMsg = data?.message || data?.error || res.statusText || 'API Error';
+    const errorMsg =
+      data?.message ||
+      data?.error ||
+      (res.status === 429
+        ? 'Too many requests. Please slow down and try again.'
+        : res.statusText) ||
+      'API Error';
     const errObj: any = new Error(errorMsg);
     errObj.status = res.status;
     errObj.code = data?.code;

@@ -523,7 +523,49 @@ export const ApiDocsPage: React.FC<ApiDocsPageProps> = ({ onBackToDashboard }) =
   "test": false
 }`}</pre>
               </div>
+              <div className="cb">
+                <div className="cbh">
+                  <span>Verify X-HamroPay-Signature (Node.js)</span>
+                  <button
+                    className="cp"
+                    onClick={() => copyWithFeedback('wh_verify', `const crypto = require('crypto');
+
+// Capture raw request body (e.g. express.raw({ type: 'application/json' }))
+function verifyHamroWebhook(rawBody, signatureHeader, apiKey) {
+  if (!signatureHeader || typeof signatureHeader !== 'string') return false;
+  const expected = crypto
+    .createHmac('sha256', apiKey)
+    .update(rawBody)
+    .digest('hex');
+
+  const sigBuf = Buffer.from(signatureHeader, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}`, 'Webhook verification code copied')}
+                  >
+                    {copiedButtons['wh_verify'] ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre>{`const crypto = require('crypto');
+
+// Capture raw request body (e.g. express.raw({ type: 'application/json' }))
+function verifyHamroWebhook(rawBody, signatureHeader, apiKey) {
+  if (!signatureHeader || typeof signatureHeader !== 'string') return false;
+  const expected = crypto
+    .createHmac('sha256', apiKey)
+    .update(rawBody)
+    .digest('hex');
+
+  const sigBuf = Buffer.from(signatureHeader, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}`}</pre>
+              </div>
               <ul>
+                <li>Every webhook includes an <code>X-HamroPay-Signature</code> header: the hex HMAC-SHA256 digest of the raw JSON request body signed with your merchant API key.</li>
+                <li>Always verify the signature before trusting a webhook. Webhook requests time out after 8 seconds and redirects are not followed.</li>
                 <li><code>link_id</code> is <code>null</code> for API orders, and set for payment-link payments.</li>
                 <li>In Test mode the event is <code>payment.test</code> with <code>"test": true</code> and no money moves.</li>
                 <li>Treat a webhook as an instant trigger: confirm with <code>order-status</code> from your server before fulfilling.</li>
@@ -669,7 +711,7 @@ export const ApiDocsPage: React.FC<ApiDocsPageProps> = ({ onBackToDashboard }) =
                 It applies to every <code>create-order</code> call. New accounts start in <strong>Live</strong>.
               </p>
               <ul>
-                <li><strong>Live</strong>: real UPI checkout, real money, wallet credited.</li>
+                <li><strong>Live</strong>: real UPI checkout, real money settled directly to your connected payment account.</li>
                 <li>
                   <strong>Test</strong>: <code>create-order</code> returns a <code>payment_url</code> that opens a simulator
                   with three buttons: <strong>Success</strong>, <strong>Failed</strong>, <strong>Cancelled</strong>.

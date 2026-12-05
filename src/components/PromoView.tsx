@@ -6,7 +6,7 @@ import {
   Loader2,
   Coins,
   X,
-  Sparkles
+  AlertCircle,
 } from 'lucide-react';
 import { applyPromo, getBonusBalance, convertBonusToCredit } from '../services/promo.service';
 
@@ -15,8 +15,11 @@ interface PromoViewProps {
   onRefreshWallet?: () => void;
 }
 
+const MAX_TWO_DECIMALS_REGEX = /^\d+(\.\d{1,2})?$/;
+
 export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps) {
   const [promoCode, setPromoCode] = useState('');
+  const [promoError, setPromoError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
 
   // Bonus balance state
@@ -25,6 +28,7 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
 
   // Convert Bonus state
   const [convertAmount, setConvertAmount] = useState('100');
+  const [convertError, setConvertError] = useState<string | null>(null);
   const [isConverting, setIsConverting] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
 
@@ -58,9 +62,11 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
   // Submit Promo Code
   const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isApplying) return;
+    setPromoError(null);
     const code = promoCode.trim().toUpperCase();
-    if (!code || code.length < 3) {
-      notify('Enter a valid promo code', 'error');
+    if (!code || code.length < 1 || code.length > 40) {
+      setPromoError('Enter a valid promo code (1–40 characters).');
       return;
     }
 
@@ -73,7 +79,9 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
       loadBonus();
       if (onRefreshWallet) onRefreshWallet();
     } catch (err: any) {
-      notify(err?.message || 'Invalid or expired promo code', 'error');
+      const msg = err?.message || 'Invalid or expired promo code';
+      setPromoError(msg);
+      notify(msg, 'error');
     } finally {
       setIsApplying(false);
     }
@@ -82,13 +90,20 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
   // Convert Bonus to Credit
   const handleConvertBonusSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amt = Number(convertAmount);
-    if (isNaN(amt) || amt <= 0) {
-      notify('Please enter a valid conversion amount.', 'error');
+    if (isConverting) return;
+    setConvertError(null);
+    const trimmed = convertAmount.trim();
+    if (!trimmed || !MAX_TWO_DECIMALS_REGEX.test(trimmed)) {
+      setConvertError('Enter a valid number with up to 2 decimal places.');
+      return;
+    }
+    const amt = Number(trimmed);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setConvertError('Conversion amount must be greater than 0.');
       return;
     }
     if (amt > bonusBalance) {
-      notify('Entered amount exceeds your current Hamro Bonus balance.', 'error');
+      setConvertError('Entered amount exceeds your current Hamro Bonus balance.');
       return;
     }
 
@@ -100,7 +115,9 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
       loadBonus();
       if (onRefreshWallet) onRefreshWallet();
     } catch (err: any) {
-      notify(err?.message || 'Failed to convert bonus to credits.', 'error');
+      const msg = err?.message || 'Failed to convert bonus to credits.';
+      setConvertError(msg);
+      notify(msg, 'error');
     } finally {
       setIsConverting(false);
     }
@@ -144,21 +161,32 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
             </div>
           </div>
 
-          <form onSubmit={handleApplyPromo}>
+          <form onSubmit={handleApplyPromo} noValidate>
             <div className="promo-field-label">Promo Code</div>
 
             <div className="code-input-wrap">
               <input
                 type="text"
                 value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                disabled={isApplying}
+                onChange={(e) => {
+                  setPromoCode(e.target.value.toUpperCase().slice(0, 40));
+                  if (promoError) setPromoError(null);
+                }}
                 className="code-input"
                 placeholder="E.G. HAMRO100"
                 autoComplete="off"
                 spellCheck="false"
-                maxLength={16}
+                maxLength={40}
               />
             </div>
+
+            {promoError && (
+              <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ff8ca3', fontSize: '12px', fontWeight: 700, marginBottom: '12px' }}>
+                <AlertCircle style={{ width: 14, height: 14, flexShrink: 0 }} />
+                <span>{promoError}</span>
+              </div>
+            )}
 
             <button
               type="submit"
@@ -201,13 +229,17 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
           </div>
 
           <div className="bonus-desc">
-            Bonus funds accumulated from promo codes and referral rewards.
+            Bonus funds accumulated from promo codes and vouchers.
           </div>
 
           <button
             type="button"
             onClick={() => {
-              if (bonusBalance > 0) setIsConvertModalOpen(true);
+              if (bonusBalance > 0) {
+                setConvertError(null);
+                setConvertAmount(String(Math.min(100, bonusBalance)));
+                setIsConvertModalOpen(true);
+              }
             }}
             disabled={bonusBalance <= 0}
             className={`convert-btn ${bonusBalance > 0 ? 'enabled' : ''}`}
@@ -220,7 +252,7 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
 
       {/* Convert Bonus Modal */}
       {isConvertModalOpen && (
-        <div className="hp-w-modal-scrim" onClick={() => setIsConvertModalOpen(false)}>
+        <div className="hp-w-modal-scrim" onClick={() => !isConverting && setIsConvertModalOpen(false)}>
           <div className="hp-w-credit-modal" onClick={(e) => e.stopPropagation()}>
             <div className="hp-w-modal-head">
               <div className="hp-w-modal-head-icon">
@@ -229,17 +261,22 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
               <div className="hp-w-modal-head-text">
                 <div className="hp-w-modal-title">Convert Bonus to Credits</div>
               </div>
-              <button onClick={() => setIsConvertModalOpen(false)} className="hp-w-modal-close">
+              <button
+                type="button"
+                disabled={isConverting}
+                onClick={() => setIsConvertModalOpen(false)}
+                className="hp-w-modal-close"
+              >
                 <X />
               </button>
             </div>
 
             <div className="hp-w-credit-body">
               <p style={{ fontSize: '12.5px', color: 'var(--hp-w-muted, #b89fa5)', marginBottom: '14px' }}>
-                Available Bonus: <strong style={{ color: '#fff' }}>₹{bonusBalance.toLocaleString('en-IN')}</strong>. Converted credits can be used for API transactions and fees.
+                Available Bonus: <strong style={{ color: '#fff' }}>₹{bonusBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>. Converted credits can be used for API transactions and fees.
               </p>
 
-              <form onSubmit={handleConvertBonusSubmit}>
+              <form onSubmit={handleConvertBonusSubmit} noValidate>
                 <div className="hp-w-field">
                   <div className="hp-w-field-label">
                     <span>Amount to Convert (₹)</span>
@@ -248,19 +285,29 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
                   <div className="hp-w-input-wrap-f">
                     <input
                       type="number"
-                      min="1"
-                      max={bonusBalance}
+                      step="0.01"
                       value={convertAmount}
-                      onChange={(e) => setConvertAmount(e.target.value)}
+                      disabled={isConverting}
+                      onChange={(e) => {
+                        setConvertAmount(e.target.value);
+                        if (convertError) setConvertError(null);
+                      }}
                       className="hp-w-input-field"
-                      required
                     />
                   </div>
                 </div>
 
+                {convertError && (
+                  <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255, 30, 75, 0.14)', border: '1px solid rgba(255, 45, 85, 0.45)', color: '#ffb3c1', fontSize: '12px', marginBottom: '12px' }}>
+                    <AlertCircle style={{ width: 15, height: 15, flexShrink: 0, marginTop: '1px' }} />
+                    <span>{convertError}</span>
+                  </div>
+                )}
+
                 <div className="hp-w-modal-foot" style={{ borderTop: 'none', padding: '12px 0 0' }}>
                   <button
                     type="button"
+                    disabled={isConverting}
                     onClick={() => setIsConvertModalOpen(false)}
                     className="hp-w-modal-btn hp-w-btn-cancel"
                   >
@@ -282,3 +329,4 @@ export default function PromoView({ showToast, onRefreshWallet }: PromoViewProps
     </div>
   );
 }
+

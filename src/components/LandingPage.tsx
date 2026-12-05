@@ -34,6 +34,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { PaytmIcon, AmazonPayIcon } from './BrandIcons';
 import Hero3DScene from './Hero3DScene';
+import { getPlans } from '../services/plans.service';
 
 interface LandingPageProps {
   onOpenAuth: (mode?: 'login' | 'signup') => void;
@@ -154,11 +155,11 @@ const STUDIO_TABS: Array<{
   },
 ];
 
-const PLAN_TIERS = [
+const FALLBACK_PLAN_TIERS = [
   { id: 'free', name: 'Free', monthlyCost: 0, rateLabel: '₹0 / month · Starter limits' },
-  { id: 'starter', name: 'Growth', monthlyCost: 499, rateLabel: '0% per transaction · Flat plan' },
-  { id: 'pro', name: 'Scale', monthlyCost: 1499, rateLabel: '0% per transaction · Priority API' },
-] as const;
+  { id: 'growth', name: 'Growth', monthlyCost: 499, rateLabel: '0% per transaction · Flat plan' },
+  { id: 'business', name: 'Scale', monthlyCost: 1499, rateLabel: '0% per transaction · Priority API' },
+];
 
 const ARTICLES = [
   {
@@ -328,7 +329,35 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
   // Interactive Savings Calculator state
   const [monthlyVolume, setMonthlyVolume] = useState(150000);
   const [avgOrderVal, setAvgOrderVal] = useState(499);
-  const [selectedPlan, setSelectedPlan] = useState<(typeof PLAN_TIERS)[number]['id']>('free');
+  const [planTiers, setPlanTiers] = useState<Array<{ id: string; name: string; monthlyCost: number; rateLabel: string }>>(FALLBACK_PLAN_TIERS);
+  const [selectedPlan, setSelectedPlan] = useState<string>('free');
+
+  useEffect(() => {
+    let active = true;
+    getPlans()
+      .then((apiPlans) => {
+        if (!active || !Array.isArray(apiPlans) || apiPlans.length === 0) return;
+        const mapped = apiPlans.slice(0, 4).map((p) => ({
+          id: p.name.toLowerCase(),
+          name: p.name.charAt(0).toUpperCase() + p.name.slice(1).toLowerCase(),
+          monthlyCost: Number(p.price || 0),
+          rateLabel:
+            Number(p.price) === 0
+              ? `₹0 / month · ${p.commission}% commission`
+              : `${p.commission}% per transaction`,
+        }));
+        setPlanTiers(mapped);
+        setSelectedPlan((prev) =>
+          mapped.some((m) => m.id === prev) ? prev : mapped[0].id
+        );
+      })
+      .catch(() => {
+        // Keep FALLBACK_PLAN_TIERS
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Selected product dialog
   const [selectedProduct, setSelectedProduct] = useState<(typeof PRODUCTS)[number] | null>(null);
@@ -521,7 +550,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
   };
 
   const currentOrder = HERO_ORDERS[orderIdx];
-  const activePlanObj = PLAN_TIERS.find((p) => p.id === selectedPlan) || PLAN_TIERS[0];
+  const activePlanObj = planTiers.find((p) => p.id === selectedPlan) || planTiers[0];
   const legacyGatewayFee = Math.round(monthlyVolume * 0.02); // 2% standard gateway MDR
   const hamroMonthlyCost = activePlanObj.monthlyCost;
   const monthlySavings = Math.max(0, legacyGatewayFee - hamroMonthlyCost);
@@ -2198,7 +2227,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
                 <div className="p-4 rounded-2xl bg-[#130408] border border-[rgba(255,45,85,0.22)]">
                   <div className="text-xs font-bold text-[#c2a7ad] mb-2.5">HamroPay Plan</div>
                   <div className="flex flex-col gap-1.5">
-                    {PLAN_TIERS.map((tier) => (
+                    {planTiers.map((tier) => (
                       <button
                         key={tier.id}
                         type="button"

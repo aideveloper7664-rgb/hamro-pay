@@ -21,7 +21,4 @@ export interface CreditTransaction {
 
 export const getCreditBalance = async () => apiCall('/api/credits/balance');
 
-export const purchaseCredits = async (amount: number, utr: string) =>
-  apiCall('/api/credits/purchase', 'POST', { amount, utr });
-
 export const getCreditHistory = async () => apiCall('/api/credits/history');

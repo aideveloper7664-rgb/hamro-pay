@@ -6,6 +6,7 @@ export interface BillingOrder {
   order_id: string;
   kind: 'plan' | 'credits';
   plan_name?: string | null;
+  months?: number;
   credits?: number | null;
   base_amount: number;
   pay_amount: number;
@@ -13,6 +14,7 @@ export interface BillingOrder {
   fulfilled?: boolean;
   utr?: string | null;
   expires_at: string;
+  plan_expires_at?: string | null;
   server_time?: string;
   upi_id?: string;
   upi_uri?: string;
@@ -23,7 +25,7 @@ export interface BillingOrder {
 }
 
 export type BillingCheckoutRequest =
-  | { kind: 'plan'; plan: string }
+  | { kind: 'plan'; plan: string; months?: number }
   | { kind: 'credits'; amount: number };
 
 export const createBillingCheckout = async (
@@ -63,6 +65,9 @@ export const formatBillingError = (
   fallback = 'Unable to start payment checkout'
 ): string => {
   const code = String(err?.code || err?.data?.code || '').toUpperCase();
+  if (code === 'MIGRATION_NEEDED') {
+    return err?.message || 'Multi-month plans are temporarily unavailable. Please choose 1 month.';
+  }
   if (err?.status === 503 || code === 'PLATFORM_ACCOUNT_MISSING') {
     return 'Payments temporarily unavailable';
   }

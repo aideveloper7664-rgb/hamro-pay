@@ -30,6 +30,7 @@ export const startRegister = async (payload: {
   email: string;
   password: string;
   confirm_password: string;
+  referral_code?: string;
 }): Promise<AuthApiEnvelope<OtpStartData>> =>
   publicApiCallFull('/auth/register/start', 'POST', payload);
 

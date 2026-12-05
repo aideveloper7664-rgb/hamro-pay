@@ -1,5 +1,5 @@
 import { apiCall, publicApiCall, PLAN_ERROR_CODES } from './api';
-import { CurrentPlanState, PlanDefinition, PlanType } from '../types';
+import { CurrentPlanState, PlanDefinition, PlanDurationOption, PlanType } from '../types';
 
 export type ToastAction = {
   label: string;
@@ -102,8 +102,72 @@ export const getCurrentPlan = async (
   return normalizeCurrentPlan(res, catalog);
 };
 
-export const upgradePlan = async (plan_id: string) =>
-  apiCall('/api/plans/upgrade', 'POST', { plan_id });
+export const upgradePlan = async (plan_id: string, months = 1) =>
+  apiCall('/api/plans/upgrade', 'POST', { plan_id, months });
+
+const FALLBACK_DURATIONS: Array<{ months: number; discount_percent: number; duration_days: number }> = [
+  { months: 1, discount_percent: 0, duration_days: 30 },
+  { months: 3, discount_percent: 2, duration_days: 90 },
+  { months: 6, discount_percent: 5, duration_days: 180 },
+  { months: 12, discount_percent: 12, duration_days: 365 },
+  { months: 24, discount_percent: 25, duration_days: 730 },
+];
+
+export const buildFallbackPlanDurations = (monthlyPrice = 0): PlanDurationOption[] =>
+  FALLBACK_DURATIONS.map((d) => {
+    const base_price = Math.round(monthlyPrice * d.months * 100) / 100;
+    const discount_amount = Math.round(((base_price * d.discount_percent) / 100) * 100) / 100;
+    const final_price = Math.max(0, Math.round((base_price - discount_amount) * 100) / 100);
+    return {
+      months: d.months,
+      monthly_price: monthlyPrice,
+      base_price,
+      discount_percent: d.discount_percent,
+      discount_amount,
+      final_price,
+      duration_days: d.duration_days,
+    };
+  });
+
+export const getPlanDurations = async (
+  plan?: string,
+  fallbackMonthlyPrice = 0
+): Promise<PlanDurationOption[]> => {
+  try {
+    const query = plan ? `?plan=${encodeURIComponent(plan)}` : '';
+    const res = await publicApiCall(`/api/plans/durations${query}`);
+    const list = Array.isArray(res) ? res : (res?.durations || res?.data || []);
+    if (Array.isArray(list) && list.length > 0) {
+      return list.map((item: any) => {
+        const months = Number(item.months || 1);
+        const monthly_price = Number(item.monthly_price ?? fallbackMonthlyPrice);
+        const discount_percent = Number(item.discount_percent ?? 0);
+        const base_price = Number(item.base_price ?? monthly_price * months);
+        const discount_amount = Number(
+          item.discount_amount ?? Math.round(((base_price * discount_percent) / 100) * 100) / 100
+        );
+        const final_price = Number(
+          item.final_price ?? Math.max(0, Math.round((base_price - discount_amount) * 100) / 100)
+        );
+        const fallbackDays =
+          FALLBACK_DURATIONS.find((f) => f.months === months)?.duration_days ?? months * 30;
+        const duration_days = Number(item.duration_days ?? fallbackDays);
+        return {
+          months,
+          monthly_price,
+          base_price,
+          discount_percent,
+          discount_amount,
+          final_price,
+          duration_days,
+        };
+      });
+    }
+  } catch {
+    // Fallback strictly when endpoint is unreachable
+  }
+  return buildFallbackPlanDurations(fallbackMonthlyPrice);
+};
 
 export const isPlanBlockError = (err: any): boolean => {
   const code = err?.code || err?.data?.code;

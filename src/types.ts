@@ -107,6 +107,16 @@ export interface CurrentPlanState {
   usage: PlanUsage;
 }
 
+export interface PlanDurationOption {
+  months: number;
+  monthly_price: number;
+  base_price: number;
+  discount_percent: number;
+  discount_amount: number;
+  final_price: number;
+  duration_days: number;
+}
+
 export interface StoreConfig {
   id: string;
   slug: string;

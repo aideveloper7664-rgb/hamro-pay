@@ -17,6 +17,17 @@ function RootApp() {
     (window.location.pathname.startsWith('/pay/') ||
       window.location.pathname.startsWith('/auth/callback'));
 
+  if (typeof window !== 'undefined') {
+    try {
+      const refParam = new URLSearchParams(window.location.search).get('ref');
+      if (refParam && refParam.trim()) {
+        localStorage.setItem('hamropay_ref', refParam.trim());
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   const [splashDone, setSplashDone] = useState<boolean>(skipSplash);
   const handleSplashComplete = useCallback(() => {
     setSplashDone(true);
@@ -36,6 +47,7 @@ function RootApp() {
           <Routes>
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/login" element={<AuthScreen />} />
+            <Route path="/register" element={<AuthScreen initialIsSignUp={true} />} />
             <Route path="/pay/:id" element={<PayPage />} />
             <Route path="*" element={<App />} />
           </Routes>

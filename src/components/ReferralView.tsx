@@ -79,7 +79,7 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           </div>
           <div className="hp-w-page-info">
             <h1>Refer &amp; Earn</h1>
-            <p>Invite merchants to HamroPay and earn <strong>18% cashback</strong> on their first deposit!</p>
+            <p>Invite merchants to HamroPay and earn <strong>25% cashback in Hamro Credits</strong> after their first credit purchase!</p>
           </div>
         </div>
 
@@ -97,10 +97,10 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
       {/* Hero Banner: Referral Code & URL */}
       <div className="hp-ref-hero-card">
         <div className="hp-ref-hero-title">
-          Share your link. Earn <span style={{ color: '#ffb834' }}>18% Cashback</span> instantly.
+          Share your link. Earn <span style={{ color: '#ffb834' }}>25% Cashback</span> in Credits.
         </div>
         <div className="hp-ref-hero-desc">
-          When a merchant creates an account using your referral link, <strong>18% cashback reward</strong> is instantly credited to your Hamro Credits balance.
+          When a merchant signs up using your referral link and completes their first credit purchase, <strong>25% cashback in Hamro Credits</strong> is credited to your Hamro Credits balance.
         </div>
 
         {/* Code Display Box */}
@@ -162,9 +162,9 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           <div className="hp-ref-info-icon red">
             <Zap />
           </div>
-          <div className="hp-ref-info-title">18% Instant Deposit Cashback</div>
+          <div className="hp-ref-info-title">25% First Credit Purchase Cashback</div>
           <div className="hp-ref-info-desc">
-            Earn an unbeatable 18% instant cashback reward whenever a merchant you referred completes their first successful cash deposit.
+            Earn a 25% cashback reward in Hamro Credits after a merchant you referred completes their first credit purchase.
           </div>
         </div>
 
@@ -174,7 +174,7 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           </div>
           <div className="hp-ref-info-title">Instant Credit Clearance</div>
           <div className="hp-ref-info-desc">
-            Commissions and rewards are automatically credited directly to your Hamro Credits balance with zero delay.
+            Referral rewards are credited directly to your Hamro Credits balance with zero delay.
           </div>
         </div>
       </div>
@@ -195,7 +195,7 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
             </div>
             <div className="hp-ref-empty-title">No Referred Merchants Yet</div>
             <div className="hp-ref-empty-sub">
-              Share your referral code or invitation link with merchants to start earning 18% instant cashback rewards.
+              Share your referral code or invitation link with merchants to earn 25% cashback in Hamro Credits on their first credit purchase.
             </div>
           </div>
         ) : (
