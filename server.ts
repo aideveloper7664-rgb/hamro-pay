@@ -732,8 +732,9 @@ app.get('/api/cashier/active', (req: any, res) => {
 // -------------------------------------------------------------
 app.use((req, res, next) => {
   if (req.path === '/pay' || req.path.startsWith('/pay/')) {
+    // No frame-ancestors header: "frame-ancestors *" does not match file:// or app WebView parents.
     res.removeHeader('X-Frame-Options');
-    res.setHeader('Content-Security-Policy', 'frame-ancestors *');
+    res.removeHeader('Content-Security-Policy');
   }
   next();
 });
