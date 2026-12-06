@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Zap,
   Check,
@@ -17,6 +18,9 @@ import {
   QrCode,
   Receipt,
   X,
+  ArrowUpRight,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { CurrentPlanState, PlanDefinition, PlanDurationOption } from '../types';
 import {
@@ -50,21 +54,77 @@ const getPlanStyleMeta = (name: string) => {
   const upper = name.toUpperCase();
   switch (upper) {
     case 'FREE':
-      return { iconType: 'slate', Icon: Zap, tag: null, isPopular: false };
+      return {
+        accentText: 'text-slate-300',
+        iconBg: 'bg-slate-400/12 border-slate-400/25 text-slate-300',
+        Icon: Zap,
+        subtitle: 'For testing and personal links',
+        tag: null,
+        isPopular: false,
+      };
     case 'BASIC':
-      return { iconType: 'gold', Icon: Award, tag: 'Starter', isPopular: false };
+      return {
+        accentText: 'text-[#ffb834]',
+        iconBg: 'bg-[#ffb834]/12 border-[#ffb834]/25 text-[#ffb834]',
+        Icon: Award,
+        subtitle: 'For solo creators & freelancers',
+        tag: 'Starter',
+        isPopular: false,
+      };
     case 'STARTER':
-      return { iconType: 'purple', Icon: Rocket, tag: null, isPopular: false };
+      return {
+        accentText: 'text-[#a78bfa]',
+        iconBg: 'bg-[#a78bfa]/12 border-[#a78bfa]/25 text-[#a78bfa]',
+        Icon: Rocket,
+        subtitle: 'For early-stage storefronts',
+        tag: null,
+        isPopular: false,
+      };
     case 'GROWTH':
-      return { iconType: 'blue', Icon: Star, tag: null, isPopular: true };
+      return {
+        accentText: 'text-[#5b8dff]',
+        iconBg: 'bg-[#5b8dff]/15 border-[#5b8dff]/30 text-[#5b8dff]',
+        Icon: Star,
+        subtitle: 'For growing merchants & API apps',
+        tag: 'Most Popular',
+        isPopular: true,
+      };
     case 'BUSINESS':
-      return { iconType: 'red', Icon: Code2, tag: 'API + Themes', isPopular: false };
+      return {
+        accentText: 'text-[#ff4d6d]',
+        iconBg: 'bg-[#ff1e4b]/15 border-[#ff1e4b]/30 text-[#ff4d6d]',
+        Icon: Code2,
+        subtitle: 'For high-volume stores & webhooks',
+        tag: 'API + Themes',
+        isPopular: false,
+      };
     case 'ADVANCE':
-      return { iconType: 'gold', Icon: Crown, tag: 'Branding', isPopular: false };
+      return {
+        accentText: 'text-[#ffb834]',
+        iconBg: 'bg-[#ffb834]/15 border-[#ffb834]/30 text-[#ffb834]',
+        Icon: Crown,
+        subtitle: 'White-label checkout & priority limits',
+        tag: 'Branding',
+        isPopular: false,
+      };
     case 'ELITE':
-      return { iconType: 'purple', Icon: Sparkles, tag: 'Max Scale', isPopular: false };
+      return {
+        accentText: 'text-[#c084fc]',
+        iconBg: 'bg-[#a78bfa]/15 border-[#a78bfa]/30 text-[#c084fc]',
+        Icon: Sparkles,
+        subtitle: 'Maximum scale with lowest fees',
+        tag: 'Max Scale',
+        isPopular: false,
+      };
     default:
-      return { iconType: 'blue', Icon: Shield, tag: null, isPopular: false };
+      return {
+        accentText: 'text-[#5b8dff]',
+        iconBg: 'bg-[#5b8dff]/12 border-[#5b8dff]/25 text-[#5b8dff]',
+        Icon: Shield,
+        subtitle: 'Merchant payment tier',
+        tag: null,
+        isPopular: false,
+      };
   }
 };
 
@@ -85,28 +145,19 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
   const linksText =
     plan.links_per_month === null
       ? 'Unlimited payment links'
-      : `${plan.links_per_month.toLocaleString('en-IN')}/month payment links`;
-  const linksBold =
-    plan.links_per_month === null
-      ? 'Unlimited'
-      : `${plan.links_per_month.toLocaleString('en-IN')}/month`;
+      : `${plan.links_per_month.toLocaleString('en-IN')}/mo payment links`;
 
   const expiryText =
     plan.link_expiry_days === null
-      ? 'Never expires'
-      : `${plan.link_expiry_days} day link expiry`;
-  const expiryBold =
-    plan.link_expiry_days === null ? 'Never expires' : `${plan.link_expiry_days} day`;
+      ? 'Links never expire'
+      : `${plan.link_expiry_days}-day link validity`;
 
   const maxAmountText =
     plan.max_amount === null
-      ? 'Unlimited amount per link'
-      : `Up to ₹${plan.max_amount.toLocaleString('en-IN')} per link`;
-  const maxAmountBold =
-    plan.max_amount === null ? 'Unlimited' : `₹${plan.max_amount.toLocaleString('en-IN')}`;
+      ? 'No per-link amount cap'
+      : `Up to ₹${plan.max_amount.toLocaleString('en-IN')} per transaction`;
 
-  const commissionText = `${plan.commission}% commission`;
-  const commissionBold = `${plan.commission}%`;
+  const commissionText = `${plan.commission}% platform commission`;
 
   const webhooksLocked = plan.webhooks === 0;
   const webhooksText =
@@ -114,14 +165,12 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
       ? 'Unlimited webhooks'
       : plan.webhooks === 0
         ? 'Webhooks'
-        : `${plan.webhooks} webhook${plan.webhooks === 1 ? '' : 's'}`;
-  const webhooksBold =
-    plan.webhooks === null ? 'Unlimited' : plan.webhooks === 0 ? '' : String(plan.webhooks);
+        : `${plan.webhooks} webhook endpoint${plan.webhooks === 1 ? '' : 's'}`;
 
   const accountsText = formatAccountsText(plan.accounts);
 
-  const storeProductsFeature =
-    plan.store_products !== undefined
+  const storeFeatures = [
+    ...(plan.store_products !== undefined
       ? [
           {
             text:
@@ -131,18 +180,10 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
                   ? 'Store products'
                   : `${plan.store_products.toLocaleString('en-IN')} store products`,
             locked: plan.store_products === 0,
-            bold:
-              plan.store_products === null
-                ? 'Unlimited'
-                : plan.store_products === 0
-                  ? ''
-                  : String(plan.store_products),
           },
         ]
-      : [];
-
-  const storeOrdersFeature =
-    plan.store_orders_per_month !== undefined
+      : []),
+    ...(plan.store_orders_per_month !== undefined
       ? [
           {
             text:
@@ -152,38 +193,32 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
                   ? 'Store orders'
                   : `${plan.store_orders_per_month.toLocaleString('en-IN')}/mo store orders`,
             locked: plan.store_orders_per_month === 0,
-            bold:
-              plan.store_orders_per_month === null
-                ? 'Unlimited'
-                : plan.store_orders_per_month === 0
-                  ? ''
-                  : `${plan.store_orders_per_month.toLocaleString('en-IN')}/mo`,
           },
         ]
-      : [];
-
-  const storeCustomFeature =
-    plan.store_custom !== undefined
-      ? [{ text: 'Custom store design', locked: !plan.store_custom, bold: '' }]
-      : [];
-
-  return [
-    { text: linksText, locked: false, bold: linksBold },
-    { text: expiryText, locked: false, bold: expiryBold },
-    { text: maxAmountText, locked: false, bold: maxAmountBold },
-    { text: commissionText, locked: false, bold: commissionBold },
-    { text: accountsText, locked: false, bold: '' },
-    { text: webhooksText, locked: webhooksLocked, bold: webhooksBold },
-    ...storeProductsFeature,
-    ...storeOrdersFeature,
-    ...storeCustomFeature,
-    { text: 'Developer Portal & API', locked: !hasDeveloperPortalAccess(plan), bold: '' },
-    { text: 'API integration docs', locked: !hasApiDocsAccess(plan), bold: '' },
-    { text: 'Custom themes & QR styling', locked: !(plan.custom_pages || plan.qr_theme), bold: '' },
-    { text: 'Custom branding & logo', locked: !plan.branding, bold: '' },
-    ...(plan.advanced_api ? [{ text: 'Advanced API access', locked: false, bold: '' }] : []),
-    ...(plan.multiple_pages ? [{ text: 'Multiple checkout pages', locked: false, bold: '' }] : []),
+      : []),
+    ...(plan.store_custom !== undefined
+      ? [{ text: 'Custom store design', locked: !plan.store_custom }]
+      : []),
   ];
+
+  const all = [
+    { text: linksText, locked: false },
+    { text: expiryText, locked: false },
+    { text: maxAmountText, locked: false },
+    { text: commissionText, locked: false },
+    { text: accountsText, locked: false },
+    { text: webhooksText, locked: webhooksLocked },
+    ...storeFeatures,
+    { text: 'Developer Portal & API', locked: !hasDeveloperPortalAccess(plan) },
+    { text: 'API integration docs', locked: !hasApiDocsAccess(plan) },
+    { text: 'Custom themes & QR styling', locked: !(plan.custom_pages || plan.qr_theme) },
+    { text: 'Custom branding & logo', locked: !plan.branding },
+    ...(plan.advanced_api ? [{ text: 'Advanced API access', locked: false }] : []),
+    ...(plan.multiple_pages ? [{ text: 'Multiple checkout pages', locked: false }] : []),
+  ];
+
+  // Put unlocked capabilities cleanly before locked ones for effortless scanning
+  return [...all.filter((f) => !f.locked), ...all.filter((f) => f.locked)];
 };
 
 const computeTotalAccountLimit = (accounts?: PlanDefinition['accounts']): number | null => {
@@ -210,6 +245,8 @@ const formatDateShort = (iso?: string | null): string | null => {
     year: 'numeric',
   });
 };
+
+const OVERLAY_TRANSITION = { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const };
 
 export default function PricingView({
   currentPlanState: propPlanState,
@@ -283,7 +320,6 @@ export default function PricingView({
       setPlans(fetchedPlans);
       setGlobalDurations(baseDurations);
 
-      // Prefetch duration pricing for paid plans in parallel
       const paidPlans = fetchedPlans.filter((p) => Number(p.price) > 0);
       Promise.allSettled(
         paidPlans.map((p) =>
@@ -454,41 +490,37 @@ export default function PricingView({
     }
   };
 
-  const renderUsageBar = (
+  const renderUsageColumn = (
     label: string,
     used: number,
     limit: number | null,
-    subHint?: string
+    subHint: string
   ) => {
     const isUnlimited = limit === null;
     const pct = isUnlimited || limit <= 0 ? 0 : Math.min(100, Math.round((used / limit) * 100));
     const isNearLimit = !isUnlimited && limit > 0 && pct >= 85;
 
     return (
-      <div className="p-3.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] space-y-2">
+      <div className="p-4 flex flex-col justify-between gap-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#b89fa5]">
-            {label}
-          </span>
-          <span className="text-xs font-bold font-display tabular-nums text-white">
+          <span className="text-[11.5px] font-semibold text-[#83686e]">{label}</span>
+          <span className="text-xs font-extrabold font-display tabular-nums text-white">
             {used.toLocaleString('en-IN')} / {isUnlimited ? '∞' : limit.toLocaleString('en-IN')}
           </span>
         </div>
-        <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+        <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
+            className={`h-full rounded-full transition-all duration-300 ${
               isUnlimited
-                ? 'bg-[#22c55e]/75'
+                ? 'bg-[#2bf29a]'
                 : isNearLimit
-                  ? 'bg-gradient-to-r from-[#ffb020] to-[#ff1744]'
-                  : 'bg-gradient-to-r from-[#22c55e] to-[#16a34a]'
+                  ? 'bg-gradient-to-r from-[#ffb020] to-[#ff1e4b]'
+                  : 'bg-gradient-to-r from-[#2bf29a] to-[#00b4d8]'
             }`}
             style={{ width: isUnlimited ? '100%' : `${Math.max(used > 0 ? 6 : 0, pct)}%` }}
           />
         </div>
-        {subHint && (
-          <div className="text-[10.5px] text-[#83686e] font-semibold">{subHint}</div>
-        )}
+        <span className="text-[11px] text-[#b89fa5] tabular-nums">{subHint}</span>
       </div>
     );
   };
@@ -502,112 +534,134 @@ export default function PricingView({
     modalDurationOptions[0] ||
     null;
 
-  return (
-    <div style={{ paddingBottom: '48px' }}>
-      {/* Page Head */}
-      <div className="plan-page-head">
-        <h1 className="plan-page-title">Choose Your Plan</h1>
-        <p className="plan-page-sub">
-          Upgrade to unlock higher amounts, more links, API orders, webhooks, and custom checkout branding.
-        </p>
-        <div className="current-badge">
-          <span style={{ color: 'var(--muted, #b89fa5)' }}>Current:</span>
-          {!activePlanName ? (
-            <span className="inline-block w-20 h-4 rounded-md bg-white/10 animate-pulse align-middle" />
-          ) : (
-            <span className="plan-name-badge">
-              <span className="bolt">⚡</span> {activePlanName}
-            </span>
-          )}
-          {activePlan && activePlan.price > 0 && daysLeft !== null && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2bf29a] pl-2 border-l border-white/15">
-              <Clock className="w-3 h-3" />
-              {daysLeft === 0 ? 'Expires today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
-            </span>
-          )}
-        </div>
-      </div>
+  const maxDiscountPercent = globalDurations.reduce(
+    (m, d) => Math.max(m, Number(d.discount_percent || 0)),
+    0
+  );
 
-      {/* Current Plan & Usage Summary */}
-      {!currentState || !activePlan || !activePlanName ? (
-        <div className="mb-7 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[rgba(24,6,10,0.86)] to-[rgba(12,2,6,0.96)] border border-[rgba(255,45,85,0.2)] shadow-xl space-y-4 animate-pulse">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[rgba(255,45,85,0.12)]">
-            <div className="space-y-2">
-              <div className="h-4 w-48 rounded bg-white/10" />
-              <div className="h-3 w-64 rounded bg-white/5" />
-            </div>
-            <div className="h-8 w-32 rounded-xl bg-white/10" />
+  return (
+    <div className="page-content space-y-6 pb-16">
+      {/* Compact Native Header */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#ff1e4b] to-[#b8002c] grid place-items-center text-white shrink-0 shadow-[0_8px_22px_rgba(255,30,75,0.28)]">
+            <Crown className="w-6 h-6" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 rounded-xl bg-black/40 border border-white/5" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-white">
+              Upgrade Plan
+            </h1>
+            {activePlanName && activePlan ? (
+              <div className="flex items-center gap-2 text-xs text-[#b89fa5] mt-0.5 flex-wrap">
+                <span className="text-[#2bf29a] font-bold">{activePlanName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{activePlan.commission}% commission</span>
+                {activePlan.price > 0 && daysLeft !== null && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 tabular-nums text-[#e5d2d6]">
+                      <Clock className="w-3 h-3 text-[#2bf29a]" />
+                      {daysLeft === 0
+                        ? 'Expires today'
+                        : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+                    </span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-[#b89fa5] mt-0.5">
+                Scale limits, lower commission, and unlock Store &amp; Developer API features
+              </p>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onViewChange?.('wallet')}
+          className="h-10 px-4 rounded-xl bg-[#0e0306] hover:bg-[#1a060c] border border-white/10 hover:border-rose-500/35 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+        >
+          <span>Buy Credits</span>
+          <ArrowUpRight className="w-3.5 h-3.5 text-[#ff4d6d]" />
+        </button>
+      </header>
+
+      {/* Unified Active Plan & Usage Strip (Single Elevation, Hairline Dividers) */}
+      {!currentState || !activePlan || !activePlanName ? (
+        <div className="rounded-2xl bg-[#0e0306] border border-white/[0.08] p-5 animate-pulse">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-16 rounded-xl bg-white/[0.04]" />
             ))}
           </div>
         </div>
       ) : (
-        <div className="mb-7 p-4 sm:p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[rgba(255,23,68,0.12)]">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-sm font-bold text-[#f5eef0] tracking-tight">
-                  Active Plan Usage — {activePlanName}
-                </h2>
-                <span className="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  {activePlan.commission}% Commission
+        <section className="rounded-2xl bg-[#0e0306] border border-rose-500/20 overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+            <div className="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11.5px] font-semibold text-[#83686e]">Current Plan</span>
+                <span className="text-[11.5px] font-bold text-[#2bf29a] tabular-nums">
+                  {activePlan.commission}% fee
                 </span>
               </div>
-              <p className="text-[11.5px] text-[#b89fa5] mt-0.5">
+              <div className="font-display text-lg font-extrabold text-white tracking-tight">
+                {activePlanName}
+              </div>
+              <p className="text-[11.5px] text-[#b89fa5]">
                 {activePlan.price > 0 && currentState.expires_at
-                  ? `Valid until ${formatDateShort(currentState.expires_at)} (${daysLeft ?? 0} day${daysLeft === 1 ? '' : 's'} left)`
-                  : 'Free tier — upgrade anytime via instant UPI QR'}
+                  ? `Active until ${formatDateShort(currentState.expires_at)}`
+                  : 'Free tier · instant activation via UPI QR'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onViewChange?.('wallet')}
-              className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-extrabold text-white transition cursor-pointer self-start sm:self-auto"
-            >
-              + Buy Hamro Credits
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {renderUsageBar(
-              'Links this month',
-              linksUsed,
-              linksLimit,
-              linksLimit === null ? 'Unlimited monthly links' : `${Math.max(0, linksLimit - linksUsed)} remaining`
-            )}
-            {renderUsageBar(
-              'Webhooks',
-              webhooksUsed,
-              webhooksLimit,
-              webhooksLimit === 0
-                ? 'Locked on current plan'
-                : webhooksLimit === null
-                  ? 'Unlimited webhooks'
-                  : `${Math.max(0, webhooksLimit - webhooksUsed)} slots available`
-            )}
-            {renderUsageBar(
-              'Cashier accounts',
-              accountsUsed,
-              accountsLimit,
-              accountsLimit === null ? 'Unlimited cashier accounts' : 'Across FamPay, Paytm & Amazon Pay'
-            )}
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+              {renderUsageColumn(
+                'Monthly links',
+                linksUsed,
+                linksLimit,
+                linksLimit === null
+                  ? 'Unlimited monthly links'
+                  : `${Math.max(0, linksLimit - linksUsed)} remaining`
+              )}
+              {renderUsageColumn(
+                'Webhooks',
+                webhooksUsed,
+                webhooksLimit,
+                webhooksLimit === 0
+                  ? 'Available on paid tiers'
+                  : webhooksLimit === null
+                    ? 'Unlimited endpoints'
+                    : `${Math.max(0, webhooksLimit - webhooksUsed)} slots open`
+              )}
+              {renderUsageColumn(
+                'Cashier accounts',
+                accountsUsed,
+                accountsLimit,
+                accountsLimit === null ? 'Unlimited connections' : 'FamPay, Paytm & Amazon'
+              )}
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Duration Segmented Selector */}
+      {/* Segmented Billing Duration Bar */}
       {!isLoading && !loadError && plans.length > 0 && (
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)]">
-          <div className="text-xs font-bold text-[#f5eef0]">
-            Choose duration
-            <span className="ml-2 text-[11px] font-medium text-[#b89fa5]">
-              Longer durations reduce your monthly rate
-            </span>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-sm font-bold text-white">Billing cycle</h2>
+            <p className="text-xs text-[#b89fa5]">
+              {maxDiscountPercent > 0
+                ? `Lock a longer duration to save up to ${maxDiscountPercent}%`
+                : 'Choose how long to activate or extend your plan'}
+            </p>
           </div>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Plan duration">
+
+          <div
+            role="radiogroup"
+            aria-label="Plan duration"
+            className="relative inline-flex items-center gap-1 p-1 rounded-2xl bg-[#0e0306] border border-rose-500/20 overflow-x-auto max-w-full"
+          >
             {globalDurations.map((opt) => {
               const isSelected = selectedMonths === opt.months;
               return (
@@ -617,24 +671,27 @@ export default function PricingView({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => setSelectedMonths(opt.months)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
-                    isSelected
-                      ? 'bg-[#ff1e4b] text-white border-[#ff4d6d] shadow-[0_4px_14px_rgba(255,30,75,0.35)]'
-                      : 'bg-white/5 text-[#d4c2c7] border-white/10 hover:bg-white/10'
+                  className={`relative z-10 h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isSelected ? 'text-white' : 'text-[#b89fa5] hover:text-white'
                   }`}
                 >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="pricing-duration-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] shadow-[0_4px_14px_rgba(255,30,75,0.32)] -z-10"
+                    />
+                  )}
                   <span>
                     {opt.months} {opt.months === 1 ? 'Month' : 'Months'}
                   </span>
                   {opt.discount_percent > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        isSelected
-                          ? 'bg-emerald-950/80 text-[#2bf29a]'
-                          : 'bg-emerald-500/15 text-[#2bf29a]'
+                      className={`text-[10.5px] font-extrabold tabular-nums ${
+                        isSelected ? 'text-[#2bf29a]' : 'text-[#2bf29a]/90'
                       }`}
                     >
-                      Save {opt.discount_percent}%
+                      -{opt.discount_percent}%
                     </span>
                   )}
                 </button>
@@ -644,32 +701,31 @@ export default function PricingView({
         </div>
       )}
 
-      {/* Plans Grid */}
+      {/* Plans Comparison Grid */}
       {isLoading ? (
-        <div className="plans-grid">
-          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-pulse">
+          {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="plan-card animate-pulse"
-              style={{ minHeight: '420px', opacity: 0.6 }}
+              className="h-[440px] rounded-2xl bg-[#0e0306] border border-white/[0.06]"
             />
           ))}
         </div>
       ) : loadError ? (
-        <div className="p-8 rounded-2xl bg-[rgba(24,6,10,0.85)] border border-rose-500/30 text-center space-y-3 mb-6">
-          <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
-          <div className="text-sm font-bold text-white">{loadError}</div>
+        <div className="rounded-2xl bg-[#0e0306] border border-rose-500/25 p-8 text-center space-y-3">
+          <AlertCircle className="w-8 h-8 text-[#ff4d6d] mx-auto" />
+          <div className="font-display text-sm font-bold text-white">{loadError}</div>
           <button
             type="button"
             onClick={fetchData}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition"
+            className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition hover:brightness-110"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
           </button>
         </div>
       ) : (
-        <div className="plans-grid">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
           {plans.map((plan) => {
             const meta = getPlanStyleMeta(plan.name);
             const PlanIcon = meta.Icon;
@@ -679,182 +735,222 @@ export default function PricingView({
             const isUpgrading = checkingOutPlan === plan.name;
             const durationOpt = getOptionForPlan(plan, selectedMonths);
             const displayPrice = isFree ? 0 : durationOpt.final_price;
+            const originalTotal = isFree ? 0 : durationOpt.base_price;
             const displayDays = isFree ? plan.duration_days || 30 : durationOpt.duration_days;
             const perMonthPrice =
               selectedMonths > 1 && !isFree
                 ? Math.round((displayPrice / selectedMonths) * 100) / 100
                 : null;
 
+            const cardBorder = isCurrent
+              ? 'border-[#2bf29a]/45 shadow-[0_12px_32px_rgba(43,242,154,0.08)]'
+              : meta.isPopular
+                ? 'border-[#5b8dff]/45 shadow-[0_12px_32px_rgba(91,141,255,0.08)]'
+                : 'border-white/[0.08] hover:border-rose-500/35';
+
             return (
-              <div
+              <article
                 key={plan.name}
-                className={`plan-card ${isCurrent ? 'active' : ''} ${meta.isPopular ? 'popular' : ''}`}
+                className={`rounded-2xl bg-[#0e0306] border ${cardBorder} p-5 flex flex-col transition-colors duration-200`}
               >
-                {/* Ribbon */}
-                {isCurrent ? (
-                  <div className="plan-ribbon active-plan">
-                    <Check style={{ width: 10, height: 10, strokeWidth: 3 }} />
-                    <span>Active Plan</span>
+                {/* Header: Icon + Name + Quiet Status Label */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl border grid place-items-center shrink-0 ${meta.iconBg}`}
+                    >
+                      <PlanIcon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-extrabold text-white tracking-tight truncate">
+                        {plan.name}
+                      </h3>
+                      <p className="text-[11px] text-[#83686e] truncate">{meta.subtitle}</p>
+                    </div>
                   </div>
-                ) : meta.isPopular ? (
-                  <div className="plan-ribbon popular-plan">
-                    <Star style={{ width: 10, height: 10, fill: 'currentColor' }} />
-                    <span>Most Popular</span>
-                  </div>
-                ) : null}
 
-                {/* Plan Icon */}
-                <div className={`plan-icon ${meta.iconType}`}>
-                  <PlanIcon />
+                  {isCurrent ? (
+                    <span className="text-[11px] font-bold text-[#2bf29a] shrink-0 whitespace-nowrap">
+                      Active
+                    </span>
+                  ) : meta.tag ? (
+                    <span className={`text-[11px] font-bold shrink-0 whitespace-nowrap ${meta.accentText}`}>
+                      {meta.tag}
+                    </span>
+                  ) : null}
                 </div>
 
-                {/* Plan Name */}
-                <div className="plan-name-title">
-                  <span>{plan.name}</span>
-                  {meta.tag && <span className="plan-tag">{meta.tag}</span>}
+                {/* Price Block */}
+                <div className="mt-5 pb-4 border-b border-white/[0.08]">
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className="font-display text-3xl font-extrabold text-white tabular-nums tracking-tight">
+                      ₹{formatMoney(displayPrice)}
+                    </span>
+                    {!isFree && (
+                      <span className="text-xs font-medium text-[#83686e] tabular-nums">
+                        / {displayDays}d
+                      </span>
+                    )}
+                    {!isFree && durationOpt.discount_percent > 0 && originalTotal > displayPrice && (
+                      <span className="ml-auto text-[11px] font-bold text-[#2bf29a] tabular-nums">
+                        Save {durationOpt.discount_percent}%
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11.5px] text-[#b89fa5] mt-1 min-h-[18px] tabular-nums">
+                    {isFree ? (
+                      'Free forever'
+                    ) : perMonthPrice !== null ? (
+                      <>
+                        <span>₹{formatMoney(perMonthPrice)}/mo</span>
+                        {durationOpt.discount_percent > 0 && (
+                          <>
+                            <span className="mx-1.5 text-[#83686e]">·</span>
+                            <span className="line-through text-[#83686e]">
+                              ₹{formatMoney(originalTotal)}
+                            </span>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      `${selectedMonths} month billing`
+                    )}
+                  </div>
                 </div>
 
-                {/* Price */}
-                <div className="plan-price-box">
-                  {isFree ? (
-                    <span className="amount free">₹0</span>
-                  ) : (
-                    <>
-                      <span className="amount">₹{formatMoney(displayPrice)}</span>
-                      <span className="period">/{displayDays} days</span>
-                      {durationOpt.discount_percent > 0 && (
-                        <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-[#2bf29a] border border-emerald-500/30">
-                          Save {durationOpt.discount_percent}%
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-                {perMonthPrice !== null && (
-                  <div style={{ fontSize: '11px', color: '#b89fa5', marginTop: '-6px', marginBottom: '10px', fontWeight: 600 }}>
-                    ₹{formatMoney(perMonthPrice)}/mo · {selectedMonths} months
+                {/* Quick Limit Matrix (3 At-a-Glance Metrics) */}
+                <div className="grid grid-cols-3 divide-x divide-white/[0.08] py-3 border-b border-white/[0.08] text-center">
+                  <div className="px-1">
+                    <div className="text-[10.5px] text-[#83686e] font-medium">Fee</div>
+                    <div className="text-xs font-bold text-white tabular-nums mt-0.5">
+                      {plan.commission}%
+                    </div>
                   </div>
-                )}
+                  <div className="px-1">
+                    <div className="text-[10.5px] text-[#83686e] font-medium">Links/mo</div>
+                    <div className="text-xs font-bold text-white tabular-nums mt-0.5">
+                      {plan.links_per_month === null
+                        ? 'Unlimited'
+                        : plan.links_per_month.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="px-1">
+                    <div className="text-[10.5px] text-[#83686e] font-medium">Max/Txn</div>
+                    <div className="text-xs font-bold text-white tabular-nums mt-0.5">
+                      {plan.max_amount === null
+                        ? 'Unlimited'
+                        : `₹${plan.max_amount >= 1000 ? `${Math.round(plan.max_amount / 1000)}k` : plan.max_amount}`}
+                    </div>
+                  </div>
+                </div>
 
                 {/* Features List */}
-                <div className="plan-features-list">
+                <ul className="py-4 space-y-2.5 flex-1">
                   {features.map((feat, idx) => (
-                    <div
+                    <li
                       key={idx}
-                      className={`plan-feature-item ${feat.locked ? 'locked' : ''}`}
+                      className={`flex items-start gap-2 text-xs leading-snug ${
+                        feat.locked ? 'text-[#6c555b]' : 'text-[#d4c2c7]'
+                      }`}
                     >
-                      <span className="plan-feature-icon">
-                        {feat.locked ? (
-                          <Lock style={{ width: 9, height: 9 }} />
-                        ) : (
-                          <Check style={{ width: 9, height: 9, strokeWidth: 3 }} />
-                        )}
+                      {feat.locked ? (
+                        <Lock className="w-3.5 h-3.5 text-[#5c454b] shrink-0 mt-0.5" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5 text-[#2bf29a] shrink-0 mt-0.5" />
+                      )}
+                      <span className={feat.locked ? 'line-through decoration-white/15' : ''}>
+                        {feat.text}
                       </span>
-                      <span>
-                        {feat.bold ? (
-                          <>
-                            <strong>{feat.bold}</strong>
-                            {feat.text.replace(feat.bold, '')}
-                          </>
-                        ) : (
-                          feat.text
-                        )}
-                      </span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
 
-                {/* Action Button */}
-                {isCurrent && isFree ? (
-                  <button className="plan-action-btn current" disabled>
-                    <Check style={{ width: 13, height: 13, strokeWidth: 2.6 }} />
-                    <span>Current Plan</span>
-                  </button>
-                ) : isFree ? (
-                  <button className="plan-action-btn current" disabled>
-                    <span>Free Tier</span>
-                  </button>
-                ) : isCurrent ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
+                {/* Card Action Button */}
+                <div className="pt-2">
+                  {isCurrent && isFree ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full h-11 rounded-xl bg-white/[0.04] border border-white/10 text-[#2bf29a] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-default"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Current Plan</span>
+                    </button>
+                  ) : isFree ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full h-11 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[#83686e] text-xs font-bold inline-flex items-center justify-center cursor-default"
+                    >
+                      <span>Free Tier</span>
+                    </button>
+                  ) : isCurrent ? (
                     <button
                       type="button"
                       onClick={() => openPlanPurchaseModal(plan)}
                       disabled={Boolean(checkingOutPlan)}
-                      className="plan-action-btn upgrade"
+                      className="w-full h-11 px-4 rounded-xl bg-[#2bf29a]/12 hover:bg-[#2bf29a]/20 border border-[#2bf29a]/35 text-[#2bf29a] text-xs font-bold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       {isUpgrading ? (
-                        <Loader2 className="animate-spin" style={{ width: 14, height: 14 }} />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <RefreshCw style={{ width: 13, height: 13 }} />
+                        <RefreshCw className="w-3.5 h-3.5" />
                       )}
-                      <span>
+                      <span className="tabular-nums">
                         {isUpgrading
-                          ? 'Processing...'
-                          : `Renew (+${displayDays}d) — ₹${formatMoney(displayPrice)}`}
+                          ? 'Opening...'
+                          : `Extend +${displayDays}d · ₹${formatMoney(displayPrice)}`}
                       </span>
                     </button>
-                    <span style={{ fontSize: '10px', color: '#2bf29a', textAlign: 'center', fontWeight: 700 }}>
-                      Extends active plan by {displayDays} days
-                    </span>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => openPlanPurchaseModal(plan)}
                       disabled={Boolean(checkingOutPlan)}
-                      className="plan-action-btn upgrade"
+                      className="w-full h-11 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 active:scale-[0.98] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.28)] inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       {isUpgrading ? (
-                        <Loader2 className="animate-spin" style={{ width: 14, height: 14 }} />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <QrCode style={{ width: 13, height: 13 }} />
+                        <QrCode className="w-4 h-4" />
                       )}
-                      <span>
+                      <span className="tabular-nums">
                         {isUpgrading
-                          ? 'Processing...'
-                          : `Upgrade — ₹${formatMoney(displayPrice)}`}
+                          ? 'Opening...'
+                          : `Upgrade · ₹${formatMoney(displayPrice)}`}
                       </span>
                     </button>
-                    <span style={{ fontSize: '10px', color: '#ff8ca3', textAlign: 'center', fontWeight: 600 }}>
-                      Pay via UPI QR
-                    </span>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Note */}
-      <div className="plan-note">
-        Choose <strong>1 to 24 months</strong>
-        {(() => {
-          const maxDisc = globalDurations.reduce(
-            (m, d) => Math.max(m, Number(d.discount_percent || 0)),
-            0
-          );
-          return maxDisc > 0 ? ` (save up to ${maxDisc}%)` : '';
-        })()}
-        . Upgrades &amp; renewals activate automatically via <strong>UPI QR</strong>.
-      </div>
+      {/* Quiet Billing Footer Note */}
+      <p className="text-center text-xs text-[#83686e]">
+        Instant activation &amp; automatic renewals via <span className="text-[#d4c2c7] font-semibold">UPI QR</span>.
+        {maxDiscountPercent > 0 && (
+          <> Save up to <span className="text-[#2bf29a] font-semibold">{maxDiscountPercent}%</span> on 24-month plans.</>
+        )}
+      </p>
 
       {/* Billing Order History */}
       {billingOrders.length > 0 && (
-        <div className="mt-8 p-4 sm:p-5 rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-xl space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,23,68,0.12)]">
-            <div className="flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-[#ff8ca3]" />
-              <h3 className="font-display text-sm font-bold text-[#f5eef0]">Billing Orders History</h3>
+        <section className="rounded-2xl bg-[#0e0306] border border-white/[0.08] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Receipt className="w-4 h-4 text-[#ff4d6d]" />
+              <h3 className="font-display text-sm font-bold text-white">Billing History</h3>
             </div>
             <button
               type="button"
               onClick={loadBillingOrders}
               disabled={loadingOrders}
-              className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-[#d4c2c7] flex items-center gap-1 cursor-pointer"
+              className="h-8 px-3 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-[#d4c2c7] inline-flex items-center gap-1.5 cursor-pointer transition"
             >
-              <RefreshCw className={`w-3 h-3 ${loadingOrders ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
@@ -862,47 +958,54 @@ export default function PricingView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-[#a08b92]">
-                  <th className="py-2 pr-3">Item</th>
-                  <th className="py-2 pr-3">Pay Amount</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">UTR</th>
-                  <th className="py-2 pr-3">Date</th>
-                  <th className="py-2 text-right">Action</th>
+                <tr className="border-b border-white/[0.08] text-[11px] font-semibold text-[#83686e]">
+                  <th className="py-2.5 px-5">Plan / Item</th>
+                  <th className="py-2.5 px-4 text-right">Amount</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4">UTR</th>
+                  <th className="py-2.5 px-4">Date</th>
+                  <th className="py-2.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-white/[0.06]">
                 {billingOrders.slice(0, 10).map((ord) => {
                   const statusLower = String(ord.status || '').toLowerCase();
                   const isPaid = statusLower === 'paid';
                   const isPending = statusLower === 'pending';
                   return (
-                    <tr key={ord.order_id} className="border-b border-white/5 last:border-b-0">
-                      <td className="py-2.5 pr-3 font-semibold text-[#f5eef0] whitespace-nowrap">
+                    <tr key={ord.order_id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3 px-5 font-semibold text-white whitespace-nowrap">
                         {ord.kind === 'plan'
                           ? `${ord.plan_name || 'Plan'}${ord.months ? ` · ${ord.months}m` : ' Plan'}`
                           : `${(ord.credits ?? ord.base_amount).toLocaleString('en-IN')} Credits`}
                       </td>
-                      <td className="py-2.5 pr-3 font-display font-bold tabular-nums text-[#22c55e] whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#2bf29a] whitespace-nowrap">
                         ₹{Number(ord.pay_amount ?? ord.base_amount).toFixed(2)}
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                          className={`inline-flex items-center gap-1.5 font-semibold capitalize ${
                             isPaid
-                              ? 'bg-emerald-500/15 text-[#22c55e] border border-emerald-500/30'
+                              ? 'text-[#2bf29a]'
                               : isPending
-                                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                                : 'bg-white/5 text-[#b89fa5] border border-white/10'
+                                ? 'text-[#ffb834]'
+                                : 'text-[#83686e]'
                           }`}
                         >
-                          {ord.status}
+                          {isPaid ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          ) : isPending ? (
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <XCircle className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{ord.status}</span>
                         </span>
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#b89fa5]">
+                      <td className="py-3 px-4 font-mono text-[11.5px] text-[#b89fa5]">
                         {ord.utr || '—'}
                       </td>
-                      <td className="py-2.5 pr-3 text-[#83686e] whitespace-nowrap">
+                      <td className="py-3 px-4 text-[#83686e] tabular-nums whitespace-nowrap">
                         {ord.created_at
                           ? new Date(ord.created_at).toLocaleDateString('en-IN', {
                               day: 'numeric',
@@ -910,13 +1013,13 @@ export default function PricingView({
                             })
                           : '—'}
                       </td>
-                      <td className="py-2.5 text-right whitespace-nowrap">
+                      <td className="py-3 px-5 text-right whitespace-nowrap">
                         {isPending ? (
                           <button
                             type="button"
                             disabled={checkingOutPlan === ord.order_id}
                             onClick={() => resumeOrderCheckout(ord)}
-                            className="px-2.5 py-1 rounded-lg bg-[#ff1e4b]/20 hover:bg-[#ff1e4b]/30 border border-[#ff2d55]/40 text-[11px] font-bold text-white cursor-pointer"
+                            className="h-8 px-3 rounded-lg bg-[#ff1e4b]/15 hover:bg-[#ff1e4b]/25 border border-[#ff1e4b]/35 text-[11.5px] font-bold text-white cursor-pointer transition"
                           >
                             {checkingOutPlan === ord.order_id ? 'Opening...' : 'Pay QR'}
                           </button>
@@ -932,139 +1035,164 @@ export default function PricingView({
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* CHOOSE DURATION & PAY VIA UPI MODAL */}
-      {selectedPlanForModal && activeModalDuration && (
-        <div
-          className="hp-w-modal-scrim"
-          onClick={() => !checkingOutPlan && setSelectedPlanForModal(null)}
-        >
-          <div
-            className="hp-w-credit-modal"
-            style={{ maxWidth: '540px', width: '95%' }}
-            onClick={(e) => e.stopPropagation()}
+      {/* Native Duration & Checkout Confirmation Sheet */}
+      <AnimatePresence>
+        {selectedPlanForModal && activeModalDuration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => !checkingOutPlan && setSelectedPlanForModal(null)}
           >
-            <div className="hp-w-modal-head">
-              <div className="hp-w-modal-head-icon">
-                <Crown />
-              </div>
-              <div className="hp-w-modal-head-text">
-                <div className="hp-w-modal-title">
-                  {selectedPlanForModal.name} · {selectedMonths} month
-                  {selectedMonths === 1 ? '' : 's'}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 16 }}
+              transition={OVERLAY_TRANSITION}
+              className="w-full sm:max-w-[520px] rounded-t-3xl sm:rounded-2xl bg-[#0e0306] border border-rose-500/25 shadow-2xl overflow-hidden text-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff1e4b] to-[#b8002c] grid place-items-center text-white shrink-0">
+                    <Crown className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-bold text-white truncate">
+                      {selectedPlanForModal.name} Plan
+                    </h3>
+                    <p className="text-xs text-[#b89fa5]">
+                      {selectedMonths} month{selectedMonths === 1 ? '' : 's'} · {activeModalDuration.duration_days} days validity
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <button
-                type="button"
-                disabled={Boolean(checkingOutPlan)}
-                onClick={() => setSelectedPlanForModal(null)}
-                className="hp-w-modal-close"
-              >
-                <X />
-              </button>
-            </div>
-
-            <div className="hp-w-credit-body space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-extrabold text-[#fce4e8]">Choose duration</span>
-                  {loadingPlanDurations && (
-                    <span className="text-[11px] text-[#b89fa5] inline-flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Updating prices
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {modalDurationOptions.map((opt) => {
-                    const isPicked = Number(opt.months) === selectedMonths;
-                    const perMo = Math.round((opt.final_price / opt.months) * 100) / 100;
-                    return (
-                      <button
-                        key={opt.months}
-                        type="button"
-                        disabled={Boolean(checkingOutPlan)}
-                        onClick={() => {
-                          setSelectedMonths(opt.months);
-                          setModalError(null);
-                        }}
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                          isPicked
-                            ? 'bg-[#ff1e4b]/15 border-[#ff2d55] shadow-[0_0_0_1px_rgba(255,45,85,0.3)]'
-                            : 'bg-white/5 border-white/10 hover:bg-white/10'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-white">
-                            {opt.months} {opt.months === 1 ? 'Month' : 'Months'}
-                          </span>
-                          {opt.discount_percent > 0 && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-[#2bf29a] border border-emerald-500/30">
-                              Save {opt.discount_percent}%
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1.5 text-sm font-black text-white tabular-nums">
-                          ₹{formatMoney(opt.final_price)} total
-                        </div>
-                        <div className="text-[11px] text-[#b89fa5] tabular-nums">
-                          ₹{formatMoney(perMo)}/mo · {opt.duration_days} days
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {modalError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-rose-950/75 border border-rose-700/60 text-rose-200 text-xs flex items-start gap-2"
+                <button
+                  type="button"
+                  disabled={Boolean(checkingOutPlan)}
+                  onClick={() => setSelectedPlanForModal(null)}
+                  className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] grid place-items-center text-[#b89fa5] hover:text-white cursor-pointer shrink-0"
+                  aria-label="Close modal"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span className="font-semibold">{modalError}</span>
-                </div>
-              )}
-
-              <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#b89fa5]">Selected plan</span>
-                  <span className="font-bold text-white">
-                    {selectedPlanForModal.name} · {activeModalDuration.months} month
-                    {activeModalDuration.months === 1 ? '' : 's'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#b89fa5]">Total payable</span>
-                  <span className="font-black text-white tabular-nums">
-                    ₹{formatMoney(activeModalDuration.final_price)}
-                  </span>
-                </div>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="pt-1">
+              {/* Modal Body */}
+              <div className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <div>
+                  <div className="flex items-center justify-between mb-2.5">
+                    <span className="text-xs font-bold text-[#e8d8dc]">Choose duration</span>
+                    {loadingPlanDurations && (
+                      <span className="text-[11px] text-[#b89fa5] inline-flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Updating rates</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {modalDurationOptions.map((opt) => {
+                      const isPicked = Number(opt.months) === selectedMonths;
+                      const perMo = Math.round((opt.final_price / opt.months) * 100) / 100;
+                      return (
+                        <button
+                          key={opt.months}
+                          type="button"
+                          disabled={Boolean(checkingOutPlan)}
+                          onClick={() => {
+                            setSelectedMonths(opt.months);
+                            setModalError(null);
+                          }}
+                          className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                            isPicked
+                              ? 'bg-[#ff1e4b]/12 border-[#ff1e4b] shadow-[0_0_0_1px_rgba(255,30,75,0.25)]'
+                              : 'bg-[#070102] border-white/[0.08] hover:border-white/20'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-white">
+                              {opt.months} {opt.months === 1 ? 'Month' : 'Months'}
+                            </span>
+                            {opt.discount_percent > 0 && (
+                              <span className="text-[11px] font-extrabold text-[#2bf29a] tabular-nums">
+                                Save {opt.discount_percent}%
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 font-display text-base font-extrabold text-white tabular-nums">
+                            ₹{formatMoney(opt.final_price)}
+                          </div>
+                          <div className="text-[11px] text-[#b89fa5] tabular-nums mt-0.5">
+                            ₹{formatMoney(perMo)}/mo · {opt.duration_days} days
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {modalError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-[#ff4d6d] shrink-0 mt-0.5" />
+                    <span className="font-semibold">{modalError}</span>
+                  </div>
+                )}
+
+                {/* Clean Hairline Order Summary */}
+                <div className="pt-3 border-t border-white/[0.08] space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#83686e]">Plan</span>
+                    <span className="font-semibold text-white">
+                      {selectedPlanForModal.name} ({activeModalDuration.months}m)
+                    </span>
+                  </div>
+                  {activeModalDuration.discount_amount > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#83686e]">Duration savings</span>
+                      <span className="font-semibold text-[#2bf29a] tabular-nums">
+                        -₹{formatMoney(activeModalDuration.discount_amount)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
+                    <span className="font-bold text-[#e8d8dc]">Total payable</span>
+                    <span className="font-display text-lg font-extrabold text-white tabular-nums">
+                      ₹{formatMoney(activeModalDuration.final_price)}
+                    </span>
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   disabled={Boolean(checkingOutPlan)}
                   onClick={() => startPlanCheckout(selectedPlanForModal.name, selectedMonths)}
-                  className="hp-w-modal-btn hp-w-btn-proceed justify-center w-full"
+                  className="w-full h-11 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 active:scale-[0.99] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                 >
                   {checkingOutPlan ? (
                     <Loader2 className="animate-spin w-4 h-4" />
                   ) : (
                     <>
                       <QrCode className="w-4 h-4" />
-                      <span>Pay via UPI QR</span>
+                      <span className="tabular-nums">
+                        Pay ₹{formatMoney(activeModalDuration.final_price)} via UPI QR
+                      </span>
                     </>
                   )}
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* UPI QR Checkout Modal */}
       <BillingCheckoutModal
@@ -1086,5 +1214,3 @@ export default function PricingView({
     </div>
   );
 }
-
-
