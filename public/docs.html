@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hamro Pay API: Developer Documentation</title>
+<meta name="description" content="Accept UPI payments on your website or app with the Hamro Pay API. Create orders, verify payments, receive webhooks, test with a simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09040a; --bg2:#0f070f; --surface:#150a14; --surface2:#1d0f1c; --line:#2a1527; --line2:#3a1d35;
+  --ink:#f6eef5; --dim:#c2aebf; --faint:#8d7489; --ghost:#5d4659;
+  --brand:#ff2d55; --brand2:#e11d48; --brand3:#be123c; --brandsoft:#ff2d5518; --brandline:#ff2d5545;
+  --grad:linear-gradient(135deg,#ff4d6d,#ff2d55 45%,#be123c);
+  --good:#34d399; --goodsoft:#34d3991a; --warn:#fbbf24; --warnsoft:#fbbf241a; --bad:#fb7185; --badsoft:#fb71851a; --info:#38bdf8; --infosoft:#38bdf81a;
+  --code:#0b0509; --codeline:#241020;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:-20% 0 auto 0;height:720px;background:radial-gradient(ellipse at 50% 0,#ff2d5522,transparent 62%);pointer-events:none;z-index:0}
+a{color:#ff8fa5;text-decoration:none;cursor:pointer}
+code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+h1,h2,h3{letter-spacing:-.02em;margin:0}
+::selection{background:#ff2d5555}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#34202f;border-radius:99px}
+button{font-family:inherit}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;height:60px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#09040acc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.burger{width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;padding:0}
+.burger i{display:block;width:16px;height:2px;background:var(--dim);border-radius:2px;position:relative;transition:.25s}
+.burger i::before,.burger i::after{content:'';position:absolute;left:0;width:16px;height:2px;background:var(--dim);border-radius:2px;transition:.25s}
+.burger i::before{top:-5px}.burger i::after{top:5px}
+body.drawer-open .burger i{background:transparent}body.drawer-open .burger i::before{top:0;transform:rotate(45deg)}body.drawer-open .burger i::after{top:0;transform:rotate(-45deg)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-weight:800;color:#fff;box-shadow:0 6px 18px -6px #ff2d55aa}
+.brand{display:flex;flex-direction:column;line-height:1.15}.brand b{font-size:15px}.brand span{font-size:11px;color:var(--faint);font-weight:600}
+.sp{flex:1}
+.tl{display:flex;gap:4px}.tl a{padding:8px 12px;border-radius:9px;color:var(--dim);font-weight:600;font-size:13px}.tl a:hover,.tl a.on{background:var(--surface2);color:#fff}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:var(--goodsoft);border:1px solid #34d3994d;color:var(--good);font-size:12px;font-weight:700}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--good);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.35}}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:600 13px 'Inter',system-ui,sans-serif;cursor:pointer;transition:.15s}
+.btn:hover{background:var(--surface2);border-color:#573049}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 22px -10px #ff2d55}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+
+/* ---------- layout ---------- */
+.shell{position:relative;z-index:1;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;padding:0 20px}
+.side{position:sticky;top:76px;align-self:start;height:calc(100vh - 90px);overflow:auto;padding:26px 0 30px}
+.side .lbl{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ghost);margin:0 0 8px 10px}
+.side a{display:block;padding:8px 11px;border-radius:9px;color:var(--faint);font-weight:600;font-size:13.5px;margin-bottom:2px}
+.side a:hover{background:var(--surface);color:var(--dim)}
+.side a.on{background:var(--brandsoft);color:#ff9db0;box-shadow:inset 2px 0 0 var(--brand)}
+.main{min-width:0;padding-bottom:40px}
+
+/* ---------- header + quick links ---------- */
+.head{padding:44px 0 10px}
+.eyebrow{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#ff9db0;background:var(--brandsoft);border:1px solid var(--brandline);padding:4px 11px;border-radius:99px;margin-bottom:16px}
+.head h1{font-size:44px;line-height:1.08;font-weight:800}.head h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.head p{max-width:64ch;color:var(--dim);font-size:16px;margin:14px 0 0}
+.ql{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 8px}
+.qc{display:block;padding:16px;border:1px solid var(--line);background:var(--surface);border-radius:14px;transition:.15s;color:inherit}
+.qc:hover{border-color:var(--brandline);background:var(--surface2);transform:translateY(-2px)}
+.qc .qi{width:34px;height:34px;border-radius:10px;background:var(--brandsoft);border:1px solid var(--brandline);display:grid;place-items:center;font:800 12px 'JetBrains Mono',ui-monospace,monospace;color:#ff9db0;margin-bottom:10px}
+.qc b{display:block;font-size:14px;color:var(--ink)}.qc span{font-size:12px;color:var(--faint)}
+
+/* ---------- sections ---------- */
+.sec{padding-top:44px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.sh h2{font-size:24px}
+.num{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--line2);display:grid;place-items:center;color:#ff9db0;font:800 12.5px 'JetBrains Mono',ui-monospace,monospace}
+.lead{color:var(--faint);margin:4px 0 18px;max-width:70ch}
+.body{color:var(--dim)}.body p{margin:0 0 13px}.body h3{font-size:15px;color:var(--ink);margin:24px 0 9px}
+.body ul,.body ol{margin:0 0 13px;padding-left:20px}.body li{margin-bottom:6px}.body li::marker{color:var(--ghost)}
+.body strong{color:var(--ink)}
+code{background:var(--surface2);border:1px solid var(--line2);color:#ffc2cd;padding:2px 6px;border-radius:5px;font-size:12.3px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.flow div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}.flow b{display:block;font-size:13.5px;margin-bottom:4px}.flow span{font-size:12.5px;color:var(--faint)}
+
+/* endpoint card */
+.ep-card{border:1px solid var(--line);background:var(--surface);border-radius:16px;overflow:hidden;margin:6px 0 18px}
+.ep-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 14px;background:var(--code);border-bottom:1px solid var(--codeline)}
+.ep-method{font:800 11px 'JetBrains Mono',ui-monospace,monospace;padding:5px 10px;border-radius:7px}.ep-method.get{background:#0c3b2e;color:#5eead4}.ep-method.post{background:#4a1530;color:#ff9db0}
+.ep-url{flex:1;min-width:200px;font:600 13px 'JetBrains Mono',ui-monospace,monospace;word-break:break-all;color:#f3e5f1}
+.ep-name{font-size:12px;color:var(--ghost);font-weight:700}
+.ep-body{padding:16px 16px 6px}
+
+/* params */
+.params{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0 16px}
+.ph,.pr{display:grid;grid-template-columns:170px 80px 70px 1fr;gap:12px;padding:11px 14px;align-items:start}
+.ph{background:var(--surface);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ghost);border-bottom:1px solid var(--line2)}
+.pr{border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}.pr:last-child{border-bottom:none}
+.pn{font:600 12.5px 'JetBrains Mono',ui-monospace,monospace;color:#ffc2cd;word-break:break-all}.pt{font:12px 'JetBrains Mono',ui-monospace,monospace;color:var(--faint)}
+.rq{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;width:max-content;height:max-content}
+.rq.yes{background:var(--badsoft);color:var(--bad)}.rq.no{background:#ffffff0d;color:var(--faint)}.rq.always{background:var(--goodsoft);color:var(--good)}
+
+/* code blocks */
+.code-block{background:var(--code);border:1px solid var(--codeline);border-radius:12px;margin:12px 0;overflow:hidden}
+.code-top{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 10px;border-bottom:1px solid var(--codeline);background:#0e060c;overflow-x:auto}
+.code-tab,.resp-tab{border:none;background:none;color:var(--faint);font:700 12px 'Inter',system-ui,sans-serif;padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.code-tab:hover,.resp-tab:hover{color:var(--dim)}.code-tab.on,.resp-tab.on{background:var(--surface2);color:#fff}
+.resp-tab i{width:7px;height:7px;border-radius:50%;background:var(--bad)}.resp-tab i.ok{background:var(--good)}.resp-tab i.wn{background:var(--warn)}
+.code-top .grow{flex:1}
+.cp{background:var(--surface2);border:1px solid var(--line2);color:var(--dim);border-radius:7px;padding:4px 10px;font:600 11.5px 'Inter',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.cp:hover{color:#fff}.cp.ok{background:var(--goodsoft);border-color:#34d3994d;color:var(--good)}
+.code-block pre{margin:0;padding:14px;overflow-x:auto;font-size:12.4px;line-height:1.7;color:#ecdfe9}
+.cpane{display:none}.cpane.on{display:block}
+.cb-label{padding:8px 12px;font:600 11.5px 'JetBrains Mono',ui-monospace,monospace;color:var(--faint);border-bottom:1px solid var(--codeline);background:#0e060c;display:flex;justify-content:space-between;align-items:center}
+
+/* tip / callouts */
+.tip-box,.callout{display:flex;gap:11px;padding:13px 15px;border-radius:12px;margin:15px 0;font-size:13.5px;border:1px solid transparent}
+.tip-box{background:var(--goodsoft);border-color:#34d39944;color:#a7f3d0}
+.callout b:first-child,.tip-box b:first-child{flex-shrink:0}
+.callout.warn{background:var(--warnsoft);border-color:#fbbf2444;color:#fde199}.callout.bad{background:var(--badsoft);border-color:#fb718544;color:#ffc3cc}
+.callout.info{background:var(--infosoft);border-color:#38bdf844;color:#bae6fd}.callout.good{background:var(--goodsoft);border-color:#34d39944;color:#a7f3d0}
+.callout code,.tip-box code{background:#0004;border-color:#fff2;color:inherit}
+
+/* tables (plans) */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:13px 0 16px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th{text-align:left;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ghost);padding:10px 13px;background:var(--surface);border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim);white-space:nowrap}tr:last-child td{border-bottom:none}
+td.l{font-weight:800;color:var(--ink)}.yes{color:var(--good);font-weight:700}.no{color:var(--ghost)}
+
+/* lang tabs for integration guide */
+.tabs{display:flex;gap:5px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;margin:14px 0 6px}
+.tab{padding:9px 14px;border:none;border-radius:9px;background:none;color:var(--faint);font:700 13px 'Inter',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--dim)}.tab.on{background:var(--grad);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.copyall{width:100%;margin-top:14px;justify-content:center;padding:13px}
+.cb{background:var(--code);border:1px solid var(--codeline);border-radius:12px;margin:13px 0;overflow:hidden}
+.cbh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--codeline);background:#0e060c}
+.cbh span{font:600 11.5px 'JetBrains Mono',ui-monospace,monospace;color:var(--faint)}
+.cb pre{margin:0;padding:14px;overflow-x:auto;font-size:12.4px;line-height:1.7;color:#ecdfe9}
+
+/* errors */
+.ef{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 18px}
+.ec{padding:7px 13px;border-radius:99px;border:1px solid var(--line2);background:var(--surface);color:var(--dim);font:700 12px 'Inter',system-ui,sans-serif;cursor:pointer}.ec.on{background:var(--grad);border-color:transparent;color:#fff}
+.err{border:1px solid var(--line);background:var(--surface);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.err:hover{border-color:var(--line2)}
+.eh{display:flex;align-items:center;gap:12px;padding:14px 15px;cursor:pointer;user-select:none}
+.ecode{font:800 12px 'JetBrains Mono',ui-monospace,monospace;padding:5px 9px;border-radius:7px;min-width:44px;text-align:center;background:#3a1a24;color:#fca5a5}
+.ecode.c400{background:#3a2e14;color:#fcd34d}.ecode.c404{background:#16283a;color:#7dd3fc}.ecode.c429,.ecode.c503{background:#2e1a3a;color:#d8b4fe}.ecode.cjs{background:#26262e;color:#c4c4d0}
+.en{flex:1;min-width:0}.en b{display:block;font-size:13.5px}.en span{font:12px 'JetBrains Mono',ui-monospace,monospace;color:var(--ghost)}
+.chev{color:var(--ghost);transition:.2s}.err.open .chev{transform:rotate(180deg)}
+.eb{display:none;padding:0 15px 16px;border-top:1px solid var(--line)}.err.open .eb{display:block}
+.eb .lab{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:14px 0 5px}.lab.w{color:var(--warn)}.lab.f{color:var(--good)}
+.eb p{margin:0;font-size:13px;color:var(--dim)}
+.eb .pl{background:var(--code);border:1px solid var(--codeline);border-radius:9px;padding:10px 12px;font:11.5px/1.6 'JetBrains Mono',ui-monospace,monospace;color:#ecdfe9;margin-top:12px;overflow-x:auto;white-space:pre}
+
+.aic{margin:34px 0 14px;border-radius:24px;padding:2px;background:var(--grad)}
+.aii{background:#0b050b;border-radius:22px;padding:30px 28px;position:relative;overflow:hidden}
+.aii::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 12% -10%,#ff2d5540,transparent 55%);pointer-events:none}
+.aii>*{position:relative}.aii h2{font-size:25px;margin-bottom:9px}.aii p{color:#a99aa6;margin:0 0 20px;max-width:56ch}
+.aii .btn{background:#fff;color:#1a0a14;border:none;padding:14px 22px;font-size:14px;font-weight:800}
+.foot{text-align:center;color:var(--ghost);font-size:12.5px;padding:26px 0 8px}
+
+/* ---------- drawer (Documents / Plugins / AI Prompts) ---------- */
+.drawer{position:fixed;inset:0;z-index:110;background:#04020680;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.25s}
+.drawer.open{opacity:1;pointer-events:auto}
+.dp{position:absolute;top:0;bottom:0;left:0;width:min(380px,92vw);background:var(--bg2);border-right:1px solid var(--line2);transform:translateX(-100%);transition:.3s;display:flex;flex-direction:column}
+.drawer.open .dp{transform:none}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 16px 12px}
+.dh .logo{width:30px;height:30px;font-size:13px}.dh .logo{flex:none}.dh>div:nth-child(2){flex:1}.dh b{display:block;font-size:14.5px}.dh span{font-size:11.5px;color:var(--ghost)}
+.x{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--line2);color:var(--dim);cursor:pointer;flex-shrink:0}
+.dtabs{display:flex;gap:4px;padding:0 14px 12px;border-bottom:1px solid var(--line)}
+.dtab{flex:1;padding:9px 6px;border:none;border-radius:9px;background:none;color:var(--faint);font:700 13px 'Inter',system-ui,sans-serif;cursor:pointer}
+.dtab.on{background:var(--brandsoft);color:#ff9db0;box-shadow:inset 0 -2px 0 var(--brand)}
+.db{flex:1;overflow:auto;padding:16px 16px 28px}.dpane{display:none}.dpane.on{display:block}
+.dg{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ghost);margin:6px 0 9px}
+.dl{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:12px;border:1px solid transparent;background:none;color:var(--ink);text-align:left;cursor:pointer;margin-bottom:4px}
+.dl:hover{background:var(--surface);border-color:var(--line)}
+.dl .di{width:34px;height:34px;border-radius:10px;background:var(--surface2);border:1px solid var(--line2);display:grid;place-items:center;font:800 10.5px 'JetBrains Mono',ui-monospace,monospace;color:#ff9db0;flex-shrink:0}
+.dl b{display:block;font-size:13.5px}.dl span{font-size:11.5px;color:var(--ghost)}
+.pc{border:1px solid var(--line);background:var(--surface);border-radius:15px;margin-bottom:12px;padding:14px}
+.pc b{font-size:13.5px}.pc>span{display:block;font-size:11.5px;color:var(--ghost);margin-bottom:10px}
+.pv{background:var(--code);border:1px solid var(--codeline);border-radius:9px;padding:10px 11px;font:10.5px/1.6 'JetBrains Mono',ui-monospace,monospace;color:var(--ghost);max-height:70px;overflow:hidden;margin-bottom:10px}
+.pa{display:flex;gap:8px}.pa .btn{flex:1;justify-content:center;padding:8px;font-size:12px}
+.soon{text-align:center;color:var(--ghost);font-size:12.5px;border:1px dashed var(--line2);border-radius:12px;padding:14px;margin-top:6px}
+
+@media(max-width:1000px){.flow,.ql{grid-template-columns:repeat(2,1fr)}.tl{display:none}}
+@media(max-width:900px){.shell{display:block;padding:0 15px}.side{display:none}.head h1{font-size:32px}.chip span{display:none}.ph,.pr{grid-template-columns:130px 64px 60px 1fr;gap:8px;padding:10px}}
+@media(max-width:560px){.brand span,.chip{display:none}.btn{white-space:nowrap}.topbar{padding:0 12px;gap:8px}.flow,.ql{grid-template-columns:1fr}.ph,.pr{grid-template-columns:1fr;gap:3px}.ph{display:none}.pr .pt,.pr .rq{display:inline-block}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="burger" id="burger" aria-label="Menu"><i></i></button>
+  <div class="logo">H</div>
+  <div class="brand"><b>Hamro Pay</b><span>Payment Gateway API</span></div>
+  <div class="sp"></div>
+  <nav class="tl"><a data-go="overview" class="on">API Documents</a><a data-go="plans">Plans &amp; Limits</a><a href="mailto:hamaropay@gmail.com">Help &amp; Support</a></nav>
+  <div class="chip"><i></i><span>All systems operational</span></div>
+  <button class="btn primary" id="aiBtn">AI Prompts</button>
+</div>
+
+<div class="drawer" id="drawer"><div class="dp">
+  <div class="dh"><div class="logo">H</div><div><b>Hamro Pay</b><span>Documents · Plugins · AI Prompts</span></div><button class="x" data-close>✕</button></div>
+  <div class="dtabs"><button class="dtab on" data-dtab="docs">Documents</button><button class="dtab" data-dtab="plugins">Plugins</button><button class="dtab" data-dtab="ai">AI Prompts</button></div>
+  <div class="db">
+    <div class="dpane on" id="dp-docs">
+      <div class="dg">API Reference</div>
+      <button class="dl" data-go="create-order"><div class="di">POST</div><div><b>Create Order</b><span>POST /api/developer/create-order</span></div></button>
+      <button class="dl" data-go="order-status"><div class="di">GET</div><div><b>Order Status</b><span>GET /api/developer/order-status/:id</span></div></button>
+      <button class="dl" data-go="webhooks"><div class="di">WH</div><div><b>Webhook Receiver</b><span>Realtime payment events</span></div></button>
+      <button class="dl" data-go="testmode"><div class="di">TS</div><div><b>Test &amp; Live Mode</b><span>Simulator, no real money</span></div></button>
+      <button class="dl" data-go="errors"><div class="di">ER</div><div><b>Error Reference</b><span>Why it happens, how to fix</span></div></button>
+      <button class="dl" data-go="plans"><div class="di">PL</div><div><b>Plans &amp; Limits</b><span>Amount, webhooks, commission</span></div></button>
+      <div class="dg" style="margin-top:16px">Guides</div>
+      <button class="dl" data-go="integration"><div class="di">&lt;/&gt;</div><div><b>Integration Guide</b><span>HTML, PHP, Node, Python, Android</span></div></button>
+      <button class="dl" data-go="practices"><div class="di">OK</div><div><b>Best Practices</b><span>Security and safe fulfilment</span></div></button>
+    </div>
+    <div class="dpane" id="dp-plugins">
+      <div class="dg">SDKs &amp; Example Kits</div>
+      <div id="pluginList"></div>
+      <div class="soon">More plugins coming soon</div>
+    </div>
+    <div class="dpane" id="dp-ai">
+      <p style="font-size:13px;color:var(--dim);margin:0 0 14px">Give one of these to <strong>Claude, ChatGPT or any AI assistant</strong> with your project. It adds Hamro Pay with correct endpoints, validation and server-side verification. Replace <code>YOUR_HAMRO_API_KEY</code> first.</p>
+      <div id="promptList"></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="shell">
+<aside class="side" id="side">
+  <div class="lbl">Get started</div>
+  <a data-t="overview" class="on">Overview</a>
+  <a data-t="key">Your API key</a>
+  <div class="lbl" style="margin-top:18px">API reference</div>
+  <a data-t="create-order">Create Order</a>
+  <a data-t="order-status">Order Status</a>
+  <a data-t="webhooks">Webhooks</a>
+  <a data-t="testmode">Test &amp; Live mode</a>
+  <div class="lbl" style="margin-top:18px">More</div>
+  <a data-t="plans">Plans &amp; limits</a>
+  <a data-t="integration">Integration guide</a>
+  <a data-t="errors">Error reference</a>
+  <a data-t="practices">Best practices</a>
+</aside>
+
+<main class="main">
+  <div class="head" id="overview">
+    <div class="eyebrow">API Documentation</div>
+    <h1>Hamro Pay <em>API Integration</em></h1>
+    <p>Accept UPI payments on your website, app or bot with three calls: create an order, send your customer to pay, then confirm the result from your server. Money goes straight to your own UPI account and Hamro Pay detects the payment automatically.</p>
+    <div class="ql">
+      <a class="qc" data-go="create-order"><div class="qi">POST</div><b>Create Order</b><span>Get a payment_url</span></a>
+      <a class="qc" data-go="order-status"><div class="qi">GET</div><b>Order Status</b><span>Verify from your server</span></a>
+      <a class="qc" data-go="webhooks"><div class="qi">WH</div><b>Webhooks</b><span>Realtime events</span></a>
+      <a class="qc" data-go="testmode"><div class="qi">TS</div><b>Test Mode</b><span>Simulate payments</span></a>
+    </div>
+    <div class="flow">
+      <div><b>1 · Create order</b><span>Your server calls <code>create-order</code> and gets a <code>payment_url</code>.</span></div>
+      <div><b>2 · Customer pays</b><span>They pay the exact amount shown, from any UPI app.</span></div>
+      <div><b>3 · Auto-detected</b><span>Hamro Pay spots the payment within seconds.</span></div>
+      <div><b>4 · You verify</b><span>Call <code>order-status</code> (or use a webhook) and check <code>success</code>.</span></div>
+    </div>
+  </div>
+
+  <section class="sec" id="key">
+    <div class="sh"><div class="num">01</div><h2>Your API key</h2></div>
+    <p class="lead">One key per account. It authenticates every developer API call.</p>
+    <div class="body">
+      <ol>
+        <li>Log in to your Hamro Pay dashboard and open the <strong>Developer</strong> portal (available on every paid plan, BASIC and above).</li>
+        <li>Click <strong>Generate API key</strong>. The key is created only when you ask for it, and starts with <code>hmpay_</code>.</li>
+        <li>Copy it. <strong>Regenerate</strong> any time: the old key stops working immediately.</li>
+      </ol>
+      <div class="callout warn"><b>⚠</b><div>This is a different key from your dashboard login session. Treat it like a password: call the API from your <strong>server</strong>, never commit it to a public repository, and regenerate it if it leaks.</div></div>
+      <h3>Before taking live payments</h3>
+      <ul>
+        <li>Connect a payment account (FamPay, Amazon Pay or Paytm MID) in the dashboard. Customers pay <strong>directly to your UPI</strong>.</li>
+        <li>Keep some <strong>Hamro Credits</strong>: commission is deducted from credits on every successful payment (plans with 0% commission need none).</li>
+        <li>Stay in <strong>Live</strong> mode (see <a data-go="testmode">Test &amp; Live mode</a>).</li>
+      </ul>
+      <h3>Base URL</h3>
+      <div class="cb"><div class="cbh"><span>Base URL</span><button class="cp" data-copy-base>Copy</button></div><pre id="baseUrl"></pre></div>
+      <h3>Authentication</h3>
+      <p>Send the key in the JSON body as <code>hamro_api</code>, <strong>or</strong> as a header <code>X-HamroAPI-Key</code> (older <code>x-api-key</code> header also works). For <code>GET</code> calls use the header.</p>
+      <h3>Rate limit</h3>
+      <p><strong>60 requests per 15 minutes</strong> per API key (per IP if no key is sent), shared across all endpoints.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="create-order">
+    <div class="sh"><div class="num">02</div><h2>Create Order</h2></div>
+    <p class="lead">Creates a payment order and returns a <code>payment_url</code> to send your customer to.</p>
+    <div class="ep-card">
+      <div class="ep-head"><span class="ep-method post">POST</span><span class="ep-url" data-url="/api/developer/create-order"></span><button class="cp" data-copy-url>Copy URL</button></div>
+      <div class="ep-body">
+        <div class="params">
+          <div class="ph"><div>Parameter</div><div>Type</div><div>Required</div><div>Description</div></div>
+          <div class="pr"><div class="pn">hamro_api</div><div class="pt">string</div><div><span class="rq yes">yes*</span></div><div>Your API key. *Not needed if you send the <code>X-HamroAPI-Key</code> header.</div></div>
+          <div class="pr"><div class="pn">amount</div><div class="pt">number</div><div><span class="rq yes">yes</span></div><div>Amount in INR, at most 2 decimals. A plain number: <code>499</code>, never <code>"₹499"</code> or <code>"1,999"</code>. Minimum ₹1, maximum depends on your plan (<a data-go="plans">see plans</a>).</div></div>
+          <div class="pr"><div class="pn">title</div><div class="pt">string</div><div><span class="rq no">no</span></div><div>Shown on the payment page. Up to 100 characters. Default <code>"Hamro Pay Payment"</code>.</div></div>
+          <div class="pr"><div class="pn">customer_mobile</div><div class="pt">string</div><div><span class="rq no">no</span></div><div>10 digits, optionally prefixed with <code>91</code>, <code>+91</code> or <code>0</code>. No spaces or dashes.</div></div>
+          <div class="pr"><div class="pn">redirect_url</div><div class="pt">string</div><div><span class="rq no">no</span></div><div>http(s) URL where the customer lands after paying. Hamro Pay appends <code>?hp_order=&lt;id&gt;&amp;hp_result=success|failed</code>. Never treat this as proof of payment.</div></div>
+          <div class="pr"><div class="pn">useEmbedded</div><div class="pt">boolean</div><div><span class="rq no">no</span></div><div><code>true</code> for popup / in-app checkout (used by the widget). The page does not redirect.</div></div>
+        </div>
+        <div class="code-block" id="cb-create"></div>
+        <div class="code-block" id="rb-create"></div>
+        <div class="tip-box"><b>ℹ</b><div><strong>About <code>pay_amount</code>.</strong> Each waiting order is recognised by its exact amount. Your first pending order of ₹100 is exactly ₹100.00; if another ₹100 order is still waiting, the next becomes ₹100.01, ₹100.02 and so on (up to +₹0.49). <strong>Always show the customer <code>pay_amount</code></strong>, not <code>amount</code>. An order stays payable for <strong>15 minutes</strong>.</div></div>
+        <div class="callout bad"><b>⚠</b><div><strong>Most common cause of "Validation failed":</strong> sending <code>amount</code> as a formatted price string. Clean it first: <code>Number(String(price).replace(/[^0-9.]/g,''))</code>.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="order-status">
+    <div class="sh"><div class="num">03</div><h2>Order Status</h2></div>
+    <p class="lead">Server-to-server check of an order. This is the only trustworthy proof of payment.</p>
+    <div class="ep-card">
+      <div class="ep-head"><span class="ep-method get">GET</span><span class="ep-url" data-url="/api/developer/order-status/:orderId"></span><button class="cp" data-copy-url>Copy URL</button></div>
+      <div class="ep-body">
+        <div class="params">
+          <div class="ph"><div>Parameter</div><div>Type</div><div>Required</div><div>Description</div></div>
+          <div class="pr"><div class="pn">orderId</div><div class="pt">path</div><div><span class="rq always">always</span></div><div>The <code>order_id</code> returned by create-order, unmodified. You can only read your own orders.</div></div>
+          <div class="pr"><div class="pn">X-HamroAPI-Key</div><div class="pt">header</div><div><span class="rq always">always</span></div><div>Your API key.</div></div>
+        </div>
+        <div class="code-block" id="cb-status"></div>
+        <div class="code-block" id="rb-status"></div>
+        <p style="color:var(--dim);font-size:13.5px"><code>status</code> is always exactly one of <code>pending</code>, <code>success</code> or <code>failed</code>. On <code>failed</code>, <code>reason</code> is <code>timeout</code> (not paid in 15 minutes), <code>cancelled</code> (customer cancelled) or <code>processing_failed</code>. <code>utr</code> is returned only on success. Calling this endpoint also makes Hamro Pay check for the payment immediately, so it is safe to poll every 2.5 seconds or more.</p>
+        <div class="callout bad"><b>⚠</b><div><strong>Golden rule:</strong> a customer landing on your <code>redirect_url</code>, or a browser callback firing, is <strong>never proof of payment</strong>. Deliver the product only after your server sees <code>status === "success"</code> here.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="webhooks">
+    <div class="sh"><div class="num">04</div><h2>Webhook Receiver</h2></div>
+    <p class="lead">Get notified the moment a payment succeeds, so you don't have to poll.</p>
+    <div class="body">
+      <p>Add your webhook URL(s) in the dashboard under <strong>Developer → Webhooks</strong>. Hamro Pay sends a <code>POST</code> with a JSON body to every saved URL when a payment succeeds. How many URLs you can add depends on your plan (BASIC 5, STARTER 10, GROWTH 25, BUSINESS 50, ADVANCE and ELITE unlimited).</p>
+      <div class="params">
+        <div class="ph"><div>Field</div><div>Type</div><div></div><div>Description</div></div>
+        <div class="pr"><div class="pn">event</div><div class="pt">string</div><div></div><div><code>payment.success</code>, or <code>payment.test</code> in Test mode.</div></div>
+        <div class="pr"><div class="pn">order_id</div><div class="pt">string</div><div></div><div>Your order id (from create-order).</div></div>
+        <div class="pr"><div class="pn">link_id</div><div class="pt">string|null</div><div></div><div><code>null</code> for API orders; set when a payment-link was paid.</div></div>
+        <div class="pr"><div class="pn">utr</div><div class="pt">string</div><div></div><div>Bank reference (UTR) of the payment.</div></div>
+        <div class="pr"><div class="pn">amount</div><div class="pt">number</div><div></div><div>Amount the customer paid (<code>pay_amount</code>).</div></div>
+        <div class="pr"><div class="pn">net_amount</div><div class="pt">number</div><div></div><div>Amount minus commission.</div></div>
+        <div class="pr"><div class="pn">commission</div><div class="pt">number</div><div></div><div>Commission charged for this payment (taken from your Hamro Credits).</div></div>
+        <div class="pr"><div class="pn">test</div><div class="pt">boolean</div><div></div><div>Only present (<code>true</code>) on <code>payment.test</code> events.</div></div>
+      </div>
+      <div class="code-block" id="cb-webhook"></div>
+      <div class="callout info"><b>ℹ</b><div><strong>Verify the signature.</strong> Every delivery has the header <code>X-HamroPay-Signature</code>: the hex <strong>HMAC-SHA256</strong> of the <strong>raw request body</strong> using your API key (<code>hmpay_…</code>). Compare in constant time and ignore requests that don't match. Requests time out after <strong>8 seconds</strong>, redirects are not followed.</div></div>
+      <div class="callout warn"><b>⚠</b><div>Deliveries are sent <strong>once</strong> and are <strong>not retried</strong>. Even with a valid signature, re-check the order with <a data-go="order-status">Order Status</a> before fulfilling, and make fulfilment idempotent (fulfil each <code>order_id</code> only once). Reply with HTTP <code>200</code> quickly.</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="testmode">
+    <div class="sh"><div class="num">05</div><h2>Test &amp; Live mode</h2></div>
+    <div class="body">
+      <p>Your account has one <strong>mode</strong>, switchable any time in the Developer portal. It applies to every <code>create-order</code> call.</p>
+      <ul>
+        <li><strong>Live</strong>: real UPI checkout and real money, paid directly to your UPI account.</li>
+        <li><strong>Test</strong>: <code>create-order</code> returns a <code>payment_url</code> that opens a simulator with <strong>Success</strong>, <strong>Failed</strong> and <strong>Cancelled</strong> buttons. No money moves, your credits are untouched, and you need no connected payment account.</li>
+      </ul>
+      <p>In Test mode <code>pay_amount</code> always equals <code>amount</code>. Nothing else changes shape: <code>order-status</code> returns the same values plus <code>"mode": "test"</code>, and a simulated success sends a <code>payment.test</code> webhook.</p>
+      <div class="callout warn"><b>⚠</b><div>Leaving Test mode on is the most common reason a "live" site stops taking real payments. If customers can't pay, check the mode first.</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="plans">
+    <div class="sh"><div class="num">06</div><h2>Plans &amp; limits</h2></div>
+    <p class="lead">API access is included from BASIC. Limits are enforced by the API; this table is loaded live from the platform.</p>
+    <div class="tw"><table><thead id="planHead"></thead><tbody id="planBody"></tbody></table></div>
+    <div class="body"><p style="font-size:13px;color:var(--faint)">FREE has no API or webhook access. If your plan doesn't include the API, calls return <code>403</code> with <code>"code": "PLAN_API_DISABLED"</code>.</p></div>
+  </section>
+
+  <section class="sec" id="integration">
+    <div class="sh"><div class="num">07</div><h2>Integration guide</h2></div>
+    <div class="body"><p>Pick your stack. Every example is complete: swap in your API key and you are live.</p>
+      <div class="tabs" id="tabs"></div>
+      <div id="panes"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="errors">
+    <div class="sh"><div class="num">08</div><h2>Error reference</h2></div>
+    <div class="body"><p>Tap an error to see why it happens and how to fix it. These come from the API's real checks.</p>
+      <div class="ef" id="ef"></div>
+      <div id="errList"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="practices">
+    <div class="sh"><div class="num">09</div><h2>Best practices &amp; security</h2></div>
+    <div class="body"><ul>
+      <li><strong>Never trust a redirect or browser callback alone.</strong> Confirm with <code>order-status</code> from your server.</li>
+      <li><strong>Create orders server-side</strong> and keep the API key out of public code.</li>
+      <li><strong>Use the amount from your own database</strong>, never from the browser.</li>
+      <li><strong>Make fulfilment idempotent.</strong> A webhook, a redirect and your own polling can all report the same payment.</li>
+      <li><strong>Poll no faster than every 2.5 seconds</strong> and stay within 60 requests / 15 minutes per key.</li>
+      <li><strong>Show the exact <code>pay_amount</code>.</strong> Paying a different amount will not be recognised automatically.</li>
+      <li><strong>Regenerate the key immediately</strong> if you suspect a leak.</li>
+    </ul></div>
+  </section>
+
+  <div class="aic"><div class="aii"><h2>Let AI integrate it for you</h2><p>Copy a ready prompt (with the full reference, error handling and working code) into Claude, ChatGPT or any assistant along with your project.</p><button class="btn" id="aiBtn2">Open AI Prompts</button></div></div>
+  <div class="foot">Hamro Pay · Developer Documentation</div>
+</main>
+</div>
+
+<script>window.HAMRO_API_BASE = "https://hamropay-backends-54xp.onrender.com";   // API server (backend). This docs page is served by the frontend.</script>
+<script src="/hamropay-docs.js"></script>
+</body>
+</html>
