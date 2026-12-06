@@ -235,7 +235,6 @@ function DashboardViewInner({
   const daysLeft = isPaidPlan
     ? getDaysLeftFromExpiry(currentPlanState?.expires_at || null)
     : null;
-  const planTag = isPaidPlan ? 'Active' : 'Free';
   const planBaseName = activePlanName;
 
   return (
@@ -263,21 +262,6 @@ function DashboardViewInner({
         <div className="topbar-center">Dashboard</div>
 
         <div className="topbar-right">
-          {/* Admin User Chip in Topbar */}
-          <div 
-            className="topbar-admin-chip"
-            onClick={() => onViewChange('profile')}
-            title={`Logged in as Admin: ${displayName}`}
-          >
-            <div className="topbar-admin-avatar">
-              {(displayName[0] || 'A').toUpperCase()}
-            </div>
-            <div className="topbar-admin-info">
-              <span className="topbar-admin-name">{displayName}</span>
-              <span className="topbar-admin-badge">Admin</span>
-            </div>
-          </div>
-
           <button 
             className="icon-btn" 
             aria-label="Notifications"
@@ -353,53 +337,6 @@ function DashboardViewInner({
               Create Payment Link
             </button>
           </div>
-        </div>
-
-        {/* Plan banner */}
-        <div className="plan-banner">
-          <div className="plan-left">
-            <div className="plan-banner-icon">
-              <FontAwesomeIcon icon={faBolt} />
-            </div>
-            {planUnknown || !planBaseName ? (
-              <div className="plan-info space-y-2">
-                <div className="h-4 w-36 rounded-md bg-white/10 animate-pulse" />
-                <div className="h-3 w-56 rounded-md bg-white/5 animate-pulse" />
-              </div>
-            ) : (
-              <div className="plan-info">
-                <strong>
-                  <span className="zap">⚡</span>
-                  {planBaseName}
-                  <span className="plan-tag">{planTag}</span>
-                </strong>
-                <p>
-                  {linksUsedThisMonth}/{isUnlimitedLinks ? 'Unlimited' : effectiveLinkLimit} links used this month
-                  {effectiveCommission !== null && (
-                    <>
-                      <span className="dot-sep"></span>
-                      {effectiveCommission}% commission
-                    </>
-                  )}
-                  {daysLeft !== null && (
-                    <>
-                      <span className="dot-sep"></span>
-                      {daysLeft} day{daysLeft === 1 ? '' : 's'} left
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
-          <button 
-            className="dash-btn btn-primary"
-            onClick={() => onViewChange('pricing')}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v18M5 12l7-7 7 7"/>
-            </svg>
-            Upgrade Plan
-          </button>
         </div>
 
         {/* Row 1: 4 cards */}
@@ -941,54 +878,6 @@ const DASHBOARD_CSS = `
     justify-content: flex-end;
   }
 
-  .topbar-admin-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 12px 4px 5px;
-    border-radius: 999px;
-    background: rgba(255, 30, 75, 0.08);
-    border: 1px solid rgba(255, 45, 85, 0.22);
-    cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease;
-  }
-  .topbar-admin-chip:hover {
-    background: rgba(255, 30, 75, 0.16);
-    border-color: rgba(255, 60, 95, 0.45);
-  }
-  .topbar-admin-avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #ff1e4b, #b8002c);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 0 10px rgba(255, 30, 75, 0.4);
-    flex-shrink: 0;
-  }
-  .topbar-admin-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.15;
-    text-align: left;
-  }
-  .topbar-admin-name {
-    font-size: 12px;
-    font-weight: 800;
-    color: #fff2f4;
-    white-space: nowrap;
-  }
-  .topbar-admin-badge {
-    font-size: 9px;
-    font-weight: 800;
-    color: #ff4d6d;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-
   /* ============ MAIN LAYOUT ============ */
   .dash-container {
     width: min(1400px, 100% - 40px);
@@ -1091,93 +980,6 @@ const DASHBOARD_CSS = `
   .btn-primary:hover {
     transform: translateY(-1px);
     box-shadow: 0 10px 26px rgba(255,30,75,0.45);
-  }
-
-  /* ============ PLAN BANNER ============ */
-  .plan-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-    padding: 18px 22px;
-    border-radius: var(--radius);
-    background:
-      radial-gradient(circle at 10% 0%, rgba(255,30,75,0.14), transparent 45%),
-      linear-gradient(135deg, rgba(35,9,14,0.92), rgba(18,4,8,0.96));
-    border: 1px solid var(--card-border);
-    margin-bottom: 22px;
-    position: relative;
-    overflow: hidden;
-    contain: layout style;
-  }
-  .plan-banner::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(255,30,75,0.7), transparent);
-  }
-
-  .plan-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex: 1;
-    min-width: 280px;
-  }
-  .plan-banner-icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #ff1e4b, #b8002c);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    box-shadow: 0 0 18px rgba(255,30,75,0.42);
-    margin: 0 !important;
-  }
-  .plan-banner-icon svg {
-    width: 22px;
-    height: 22px;
-    color: #fff;
-  }
-  .plan-info strong {
-    font-size: 15px;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-    color: #fff;
-  }
-  .plan-info strong .zap {
-    font-size: 16px;
-  }
-  .plan-tag {
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(91,141,255,0.14);
-    color: #9ab4ff;
-    border: 1px solid rgba(91,141,255,0.35);
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-  }
-  .plan-info p {
-    font-size: 12px;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .plan-info .dot-sep {
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--muted-dim);
   }
 
   /* ============ STATS GRID ============ */
@@ -1509,18 +1311,27 @@ const DASHBOARD_CSS = `
     .greet-row {
       flex-direction: column;
       align-items: stretch;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .greet-text {
+      flex: 0 0 auto;
+      width: 100%;
     }
     .greet-actions {
       width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
     .greet-actions .dash-btn {
-      flex: 1;
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 13px;
     }
-    .plan-banner {
-      padding: 16px;
-    }
-    .plan-left {
-      min-width: auto;
+    .greet-actions .dash-btn.btn-primary {
+      grid-column: 1 / -1;
     }
 
     /* MOBILE: 2 cards per row */
@@ -1563,12 +1374,6 @@ const DASHBOARD_CSS = `
     }
   }
   @media (max-width: 480px) {
-    .topbar-right .icon-btn:first-child {
-      display: none;
-    }
-    .plan-info strong {
-      font-size: 14px;
-    }
     .dash-panel {
       padding: 16px;
     }
