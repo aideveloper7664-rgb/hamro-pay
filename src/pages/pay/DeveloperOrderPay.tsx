@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PaymentFlowShell } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
-import { copyTextWithFallback } from '../../utils/clipboard';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
 
@@ -51,7 +50,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
   // UI actions
   const [testActionLoading, setTestActionLoading] = useState<'success' | 'failed' | 'cancelled' | null>(null);
-  const [isCopied, setIsCopied] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
 
   // Redirect & Popup state
@@ -170,8 +168,15 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
       // Check branding
       const loadedBranding: BrandingObject | undefined = json?.data?.branding || json?.branding || orderData?.branding;
-      if (loadedBranding && loadedBranding.vars) {
-        setBranding(loadedBranding);
+      if (loadedBranding) {
+        setBranding({
+          ...DEFAULT_BRANDING,
+          ...loadedBranding,
+          vars: {
+            ...DEFAULT_BRANDING.vars,
+            ...(loadedBranding.vars || {}),
+          },
+        });
       }
 
       setData(orderData);
@@ -339,19 +344,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
     }
   };
 
-  // Copy UPI ID (with textarea fallback for cross-origin iframes)
-  const handleCopyUpi = async (upiId?: string) => {
-    if (!upiId) return;
-    const copied = await copyTextWithFallback(upiId);
-    if (copied) {
-      setIsCopied(true);
-      showToast('UPI ID copied!', 'success');
-      setTimeout(() => setIsCopied(false), 2000);
-    } else {
-      showToast('Could not copy UPI ID', 'error');
-    }
-  };
-
   // Download QR code
   const handleDownloadQr = () => {
     if (!data?.qr_code) return;
@@ -485,7 +477,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       isTestMode={isTestMode}
       isEmbeddedQuery={isEmbeddedQuery}
       isPopupEmbedded={isPopupEmbedded}
-      upiId={data?.upi_id}
       upiPayUrl={upiIntentUrl}
       qrImageSrc={data?.qr_code}
       isLoading={isLoading}
@@ -511,8 +502,6 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       onExpire={() => setStatus('expired')}
       onDownloadQr={data?.qr_code ? handleDownloadQr : undefined}
       isDownloadingQr={isDownloading}
-      onCopyUpi={handleCopyUpi}
-      isUpiCopied={isCopied}
       onCancelConfirm={handleCancelOrder}
       onRetryLoad={fetchOrder}
       onDone={doneAction}

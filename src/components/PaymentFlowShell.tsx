@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
-  Copy,
   Download,
   Headphones,
   Lock,
@@ -46,7 +45,6 @@ export interface PaymentFlowShellProps {
   amountFormatted: string;
   hasUniqueAmount?: boolean;
   uniqueAmountMessage?: string;
-  statusText?: string;
   successSubtitle?: string;
   expiresAt?: string;
   serverTimeOffset?: number;
@@ -56,11 +54,9 @@ export interface PaymentFlowShellProps {
   isTestMode?: boolean;
   isEmbeddedQuery?: boolean;
   isPopupEmbedded?: boolean;
-  upiId?: string;
   upiPayUrl?: string;
   qrImageSrc?: string;
   autoDetect?: boolean;
-  isReconnecting?: boolean;
   supportEmail?: string;
   supportPhone?: string;
 
@@ -90,6 +86,7 @@ export interface PaymentFlowShellProps {
 
   theme?: BrandingObject | null;
   isPreview?: boolean;
+  isPreviewDesktop?: boolean;
   hideBranding?: boolean;
   paymentsLeftText?: string | null;
   onContinueRedirect?: () => void;
@@ -97,8 +94,6 @@ export interface PaymentFlowShellProps {
   onExpire: () => void;
   onDownloadQr?: () => void;
   isDownloadingQr?: boolean;
-  onCopyUpi?: (upi: string) => void;
-  isUpiCopied?: boolean;
   onCancelConfirm: () => Promise<void>;
   onRetryLoad?: () => void;
   onPayAgain?: () => void;
@@ -135,7 +130,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   amountFormatted,
   hasUniqueAmount = false,
   uniqueAmountMessage,
-  statusText,
   successSubtitle,
   expiresAt,
   serverTimeOffset = 0,
@@ -144,11 +138,9 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   footerText,
   isTestMode = false,
   isEmbeddedQuery = false,
-  upiId,
   upiPayUrl,
   qrImageSrc,
   autoDetect,
-  isReconnecting = false,
   supportEmail,
   supportPhone,
 
@@ -175,6 +167,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
   theme,
   isPreview = false,
+  isPreviewDesktop = false,
   hideBranding,
   paymentsLeftText,
   onContinueRedirect,
@@ -182,8 +175,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   onExpire,
   onDownloadQr,
   isDownloadingQr = false,
-  onCopyUpi,
-  isUpiCopied = false,
   onCancelConfirm,
   onRetryLoad,
   onPayAgain,
@@ -196,6 +187,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   const [qrImgError, setQrImgError] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
+  const [showMinimalUtr, setShowMinimalUtr] = useState(false);
   const [cancelStep, setCancelStep] = useState<0 | 1 | 2 | 3>(0); // 0=idle, 1..3=cancelling steps
   const [isCancelFlowActive, setIsCancelFlowActive] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(defaultExpirySeconds);
@@ -203,15 +195,30 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   const [receiptDownloaded, setReceiptDownloaded] = useState(false);
 
   const effectiveTheme = theme || DEFAULT_BRANDING;
+  const activeLayout = (effectiveTheme.layout || 'classic') as 'classic' | 'split' | 'minimal';
+  const isMinimalLayout = activeLayout === 'minimal';
+  const isSplitLayout = activeLayout === 'split';
   const isThemed = Boolean(
     theme &&
       (isPreview ||
         (theme.theme_id && theme.theme_id !== 'default') ||
-        theme.custom_color ||
+        Boolean(theme.custom_color) ||
         (theme.shape && theme.shape !== 'round') ||
-        (theme.font && theme.font !== 'modern'))
+        (theme.font && theme.font !== 'modern') ||
+        (theme.layout && theme.layout !== 'classic') ||
+        (theme.pattern && theme.pattern !== 'none') ||
+        (theme.button && theme.button !== 'gradient'))
   );
   const shouldHideBranding = Boolean(hideBranding ?? effectiveTheme.hide_branding);
+  const resolvedBrandingTitle = effectiveTheme.title?.trim() || null;
+  const resolvedHeading = resolvedBrandingTitle || (title && title !== merchantName ? title : null);
+  const resolvedSuccessMsg = effectiveTheme.success_msg?.trim() || null;
+  const resolvedSupportLine = effectiveTheme.support?.trim()
+    ? /^need\s+help\??/i.test(effectiveTheme.support.trim())
+      ? effectiveTheme.support.trim()
+      : `Need help? ${effectiveTheme.support.trim()}`
+    : null;
+  const resolvedFooterText = (footerText ?? effectiveTheme.footer)?.trim() || null;
 
   const utrInputRef = useRef<HTMLInputElement | null>(null);
   const onExpireRef = useRef(onExpire);
@@ -655,19 +662,19 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
     : 'hp-pay-shell';
 
   const stageStyle = (
-    isThemed
+    theme?.vars || isThemed || isPreview
       ? {
           ...(effectiveTheme.vars || {}),
-          ...(isPreview ? { minHeight: '580px', height: 'auto' } : {}),
+          ...(isPreview ? { minHeight: '560px', height: 'auto' } : {}),
         }
-      : isPreview
-      ? { minHeight: '580px', height: 'auto' }
       : undefined
   ) as React.CSSProperties | undefined;
 
   return (
     <div
-      className={`hp-pay-stage ${isThemed ? 'is-themed' : ''} ${isPreview ? 'is-preview' : ''}`}
+      className={`hp-pay-stage ${isThemed ? 'is-themed' : ''} ${isPreview ? 'is-preview' : ''} ${
+        isPreviewDesktop ? 'is-preview-desktop' : ''
+      } is-layout-${activeLayout}`}
       data-mode={isThemed ? effectiveTheme.mode || 'dark' : undefined}
       style={stageStyle}
     >
@@ -902,6 +909,13 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           opacity: 0;
           pointer-events: none;
         }
+        .hp-pay-pattern-overlay {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background-repeat: repeat;
+        }
         /* Unified Merchant Branding Theme & Preview Mode Overrides */
         .hp-pay-stage.is-themed {
           --hp-crimson: var(--hp-accent, #ff2d55);
@@ -942,6 +956,8 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         .hp-pay-stage.is-themed .hp-pay-body {
           background: transparent;
           color: var(--hp-text);
+          position: relative;
+          z-index: 1;
         }
         .hp-pay-stage.is-themed .hp-pay-card {
           background: var(--hp-surface);
@@ -956,34 +972,62 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         .hp-pay-stage.is-themed .hp-pay-card-sub {
           color: var(--hp-muted);
         }
-        .hp-pay-stage.is-themed .hp-pay-upi-strip {
-          background: var(--hp-surface-2);
-          border-color: var(--hp-border);
-          border-radius: var(--hp-radius-btn, 10px);
-          color: var(--hp-text);
-        }
         .hp-pay-stage.is-themed .hp-pay-inp {
           background: var(--hp-surface-2);
           border-color: var(--hp-border);
           border-radius: var(--hp-radius-btn, 11px);
           color: var(--hp-text);
         }
-        .hp-pay-stage.is-themed .hp-pay-logo,
-        .hp-pay-stage.is-themed .hp-pay-verify-btn,
-        .hp-pay-stage.is-themed .hp-pay-contact-fab,
-        .hp-pay-stage.is-themed .hp-pay-upi-cta {
+        .hp-pay-stage.is-themed .hp-pay-logo {
           background: var(--hp-grad);
           color: var(--hp-on-accent);
           border-radius: var(--hp-radius-btn, 11px);
           box-shadow: 0 6px 18px var(--hp-glow, rgba(255,45,85,0.28));
         }
+        .hp-pay-stage.is-themed .hp-pay-verify-btn,
+        .hp-pay-stage.is-themed .hp-pay-contact-fab,
+        .hp-pay-stage.is-themed .hp-pay-upi-cta,
+        .hp-pay-stage.is-themed .hp-pay-primary-btn {
+          background: var(--hp-btn-bg, var(--hp-grad));
+          color: var(--hp-btn-color, var(--hp-on-accent, #ffffff));
+          border: var(--hp-btn-border, none);
+          border-radius: var(--hp-radius-btn, 11px);
+          box-shadow: var(--hp-btn-shadow, 0 6px 18px var(--hp-glow, rgba(255,45,85,0.28)));
+        }
+        .hp-pay-split-timer-card {
+          display: none;
+        }
+        @media (min-width: 900px) {
+          .hp-pay-stage.is-layout-split .hp-pay-hero-timer-wrap {
+            display: none;
+          }
+          .hp-pay-stage.is-layout-split .hp-pay-split-timer-card {
+            display: block;
+          }
+          .hp-pay-stage.is-layout-split .hp-pay-split-grid {
+            max-width: 880px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 20px;
+          }
+        }
+        .hp-pay-stage.is-layout-split.is-preview-desktop .hp-pay-hero-timer-wrap {
+          display: none;
+        }
+        .hp-pay-stage.is-layout-split.is-preview-desktop .hp-pay-split-timer-card {
+          display: block;
+        }
+        .hp-pay-stage.is-layout-split.is-preview-desktop .hp-pay-split-grid {
+          max-width: 880px;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 16px;
+        }
         .hp-pay-stage.is-preview {
-          min-height: 580px;
+          min-height: 560px;
           height: auto;
         }
         .hp-pay-stage.is-preview .hp-pay-shell {
           height: auto;
-          min-height: 580px;
+          min-height: 560px;
         }
         .hp-pay-stage.is-preview .hp-pay-page {
           position: relative;
@@ -1279,6 +1323,15 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
         {/* 2. Scrollable Active Checkout Page */}
         <div className={`hp-pay-page ${showPageBlur ? 'is-blur' : ''} ${isLoading ? 'is-hidden' : ''}`}>
+          <div
+            aria-hidden="true"
+            className="hp-pay-pattern-overlay"
+            style={{
+              backgroundImage: 'var(--hp-pattern, none)',
+              backgroundSize: 'var(--hp-pattern-size, auto)',
+            }}
+          />
+
           {/* Sticky Merchant Header */}
           <header className="hp-pay-head">
             <div className="w-full max-w-[880px] mx-auto flex items-center gap-3">
@@ -1299,15 +1352,17 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                 <h1 className="m-0 text-[15px] font-semibold text-white leading-tight truncate">
                   {merchantName}
                 </h1>
-                <div className={`flex items-center gap-1.5 text-[11px] mt-0.5 font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#ffb3b3]'}`}>
-                  <span
-                    className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
-                    style={isThemed ? { background: 'var(--hp-accent)', color: 'var(--hp-on-accent)' } : { background: '#ff2d2d', color: '#ffffff' }}
-                  >
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </span>
-                  <span>Verified Merchant</span>
-                </div>
+                {!isMinimalLayout && (
+                  <div className={`flex items-center gap-1.5 text-[11px] mt-0.5 font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#ffb3b3]'}`}>
+                    <span
+                      className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
+                      style={isThemed ? { background: 'var(--hp-accent)', color: 'var(--hp-on-accent)' } : { background: '#ff2d2d', color: '#ffffff' }}
+                    >
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                    <span>Verified Merchant</span>
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -1327,30 +1382,37 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
             </div>
           </header>
 
-          {/* Crimson Amount Hero */}
-          <section className="hp-pay-hero">
+          {/* Amount Hero */}
+          <section className="hp-pay-hero z-[1]">
             <div className="relative w-full max-w-[680px] mx-auto">
-              <div className={`text-[11px] uppercase tracking-[0.2em] font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
-                TOTAL AMOUNT DUE
-              </div>
-              <div className="mt-2 text-[14.5px] font-medium flex items-center justify-center gap-1.5">
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: isThemed ? 'var(--hp-accent)' : '#ff2d2d' }} />
-                <span>Pay to</span>
-                <span className="truncate max-w-[260px] font-semibold">{merchantName}</span>
-              </div>
-
-              {title && title !== merchantName && (
-                <div className={`text-[11.5px] mt-1 truncate max-w-[340px] mx-auto ${isThemed ? 'hp-pay-muted' : 'text-[#d6bfc4]'}`}>
-                  {title}
+              {!isMinimalLayout && (
+                <div className={`text-[11px] uppercase tracking-[0.2em] font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
+                  TOTAL AMOUNT DUE
                 </div>
               )}
 
-              <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono tracking-wide">
-                <span>#</span>
-                <span className="truncate max-w-[280px]">{txnId}</span>
-              </div>
+              {!isMinimalLayout && (
+                <div className="mt-2 text-[14.5px] font-medium flex items-center justify-center gap-1.5">
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: isThemed ? 'var(--hp-accent)' : '#ff2d2d' }} />
+                  <span>Pay to</span>
+                  <span className="truncate max-w-[260px] font-semibold">{merchantName}</span>
+                </div>
+              )}
 
-              {paymentsLeftText && (
+              {resolvedHeading && (!isMinimalLayout || Boolean(resolvedBrandingTitle)) && (
+                <h2 className={`text-[14px] font-semibold mt-1.5 mb-0 truncate max-w-[360px] mx-auto ${isThemed ? '' : 'text-white'}`}>
+                  {resolvedHeading}
+                </h2>
+              )}
+
+              {!isMinimalLayout && (
+                <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono tracking-wide">
+                  <span>#</span>
+                  <span className="truncate max-w-[280px]">{txnId}</span>
+                </div>
+              )}
+
+              {!isMinimalLayout && paymentsLeftText && (
                 <div className="mt-1.5">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold">
                     {paymentsLeftText}
@@ -1363,27 +1425,44 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                 {displayAmountClean}
               </div>
 
-              {hasUniqueAmount && !isTestMode && (
+              {!isMinimalLayout && hasUniqueAmount && !isTestMode && (
                 <div className="mt-2 mx-auto max-w-[340px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]">
                   {uniqueAmountMessage || `Pay exact ₹${displayAmountClean} for instant auto-verification`}
                 </div>
               )}
 
-              {note && (
+              {!isMinimalLayout && note && (
                 <p className={`mt-1.5 text-[11.5px] max-w-[360px] mx-auto leading-snug ${isThemed ? 'hp-pay-muted' : 'text-[#cbb6bb]'}`}>
                   {note}
                 </p>
               )}
 
-              <div className={`mt-3.5 text-[10.5px] uppercase tracking-[0.14em] ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
-                EXPIRES IN
-              </div>
-              <div
-                className={`mt-0.5 text-[22px] font-bold tracking-[0.14em] tabular-nums ${
-                  isLowTime ? 'hp-pay-timer-low' : ''
-                }`}
-              >
-                {formatMmSs(secondsLeft)}
+              <div className="hp-pay-hero-timer-wrap">
+                <div className={`mt-3.5 text-[10.5px] uppercase tracking-[0.14em] ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
+                  EXPIRES IN
+                </div>
+                <div className="mt-0.5 flex items-center justify-center gap-2">
+                  {status === 'active' && (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-2 h-2 rounded-full animate-pulse shrink-0"
+                      style={{
+                        backgroundColor: isLowTime
+                          ? '#ff5c5c'
+                          : isThemed
+                          ? 'var(--hp-accent, #22c55e)'
+                          : '#22c55e',
+                      }}
+                    />
+                  )}
+                  <span
+                    className={`text-[22px] font-bold tracking-[0.14em] tabular-nums ${
+                      isLowTime ? 'hp-pay-timer-low' : ''
+                    }`}
+                  >
+                    {formatMmSs(secondsLeft)}
+                  </span>
+                </div>
               </div>
 
               {isTestMode && (
@@ -1395,11 +1474,15 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
             </div>
           </section>
 
-          {/* Cream Scrollable Cards */}
+          {/* Main Scrollable Cards */}
           <main className="hp-pay-body">
             <div
-              className={`w-full mx-auto grid grid-cols-1 gap-4 items-start ${
-                ((isTestMode && testActions) || !isTestMode) && enableUtrEntry
+              className={`hp-pay-grid w-full mx-auto grid grid-cols-1 gap-4 items-start ${
+                isMinimalLayout
+                  ? 'max-w-[440px]'
+                  : isSplitLayout
+                  ? 'max-w-[460px] hp-pay-split-grid'
+                  : ((isTestMode && testActions) || !isTestMode) && enableUtrEntry
                   ? 'max-w-[820px] md:grid-cols-2'
                   : 'max-w-[460px]'
               }`}
@@ -1460,60 +1543,64 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               !isTestMode && (
                 /* Live QR & UPI Card */
                 <div className="hp-pay-card">
-                  <div className="flex items-center justify-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.1em] uppercase hp-pay-card-label">
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>SCAN QR CODE</span>
-                  </div>
-                  <p className="text-center text-[#8a8f98] text-[12px] mt-1.5 mb-3 hp-pay-card-sub">
-                    Use any UPI app on your phone
-                  </p>
+                  {!isMinimalLayout && (
+                    <>
+                      <div className="flex items-center justify-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.1em] uppercase hp-pay-card-label">
+                        <QrCode className="w-3.5 h-3.5" />
+                        <span>SCAN QR CODE</span>
+                      </div>
+                      <p className="text-center text-[#8a8f98] text-[12px] mt-1.5 mb-3 hp-pay-card-sub">
+                        Use any UPI app on your phone
+                      </p>
 
-                  {/* Supported UPI Apps (Real deep links when UPI URI is available) */}
-                  <div className="flex justify-center gap-2.5 flex-wrap">
-                    {upiPayUrl && !isPreview ? (
-                      <>
-                        <a
-                          href={upiPayUrl}
-                          className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[12px] font-bold text-[#4285f4] hover:border-[#ff2d2d] transition no-underline"
-                        >
-                          GPay
-                        </a>
-                        <a
-                          href={upiPayUrl}
-                          className="h-[34px] min-w-[50px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#012b72] hover:border-[#ff2d2d] transition no-underline"
-                        >
-                          Pay<span className="text-[#00b9f1]">tm</span>
-                        </a>
-                        <a
-                          href={upiPayUrl}
-                          className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#6a2c91] hover:border-[#ff2d2d] transition no-underline"
-                        >
-                          BHIM
-                        </a>
-                        <a
-                          href={upiPayUrl}
-                          className="h-[34px] min-w-[54px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[10.5px] font-bold text-[#c8102e] hover:border-[#ff2d2d] transition no-underline"
-                        >
-                          &amp; More
-                        </a>
-                      </>
-                    ) : (
-                      <>
-                        <span className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[12px] font-bold text-[#4285f4]">
-                          GPay
-                        </span>
-                        <span className="h-[34px] min-w-[50px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#012b72]">
-                          Pay<span className="text-[#00b9f1]">tm</span>
-                        </span>
-                        <span className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#6a2c91]">
-                          BHIM
-                        </span>
-                        <span className="h-[34px] min-w-[54px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[10.5px] font-bold text-[#c8102e]">
-                          &amp; More
-                        </span>
-                      </>
-                    )}
-                  </div>
+                      {/* Supported UPI Apps (Real deep links when UPI URI is available) */}
+                      <div className="flex justify-center gap-2.5 flex-wrap">
+                        {upiPayUrl && !isPreview ? (
+                          <>
+                            <a
+                              href={upiPayUrl}
+                              className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[12px] font-bold text-[#4285f4] hover:border-[#ff2d2d] transition no-underline"
+                            >
+                              GPay
+                            </a>
+                            <a
+                              href={upiPayUrl}
+                              className="h-[34px] min-w-[50px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#012b72] hover:border-[#ff2d2d] transition no-underline"
+                            >
+                              Pay<span className="text-[#00b9f1]">tm</span>
+                            </a>
+                            <a
+                              href={upiPayUrl}
+                              className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#6a2c91] hover:border-[#ff2d2d] transition no-underline"
+                            >
+                              BHIM
+                            </a>
+                            <a
+                              href={upiPayUrl}
+                              className="h-[34px] min-w-[54px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[10.5px] font-bold text-[#c8102e] hover:border-[#ff2d2d] transition no-underline"
+                            >
+                              &amp; More
+                            </a>
+                          </>
+                        ) : (
+                          <>
+                            <span className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[12px] font-bold text-[#4285f4]">
+                              GPay
+                            </span>
+                            <span className="h-[34px] min-w-[50px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#012b72]">
+                              Pay<span className="text-[#00b9f1]">tm</span>
+                            </span>
+                            <span className="h-[34px] min-w-[46px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[11px] font-bold text-[#6a2c91]">
+                              BHIM
+                            </span>
+                            <span className="h-[34px] min-w-[54px] px-2.5 border border-[#f6d9dc] rounded-[9px] bg-white flex items-center justify-center text-[10.5px] font-bold text-[#c8102e]">
+                              &amp; More
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  )}
 
                   {/* QR Code with Viewfinder Brackets & Laser Scan Line */}
                   <div className="hp-pay-qrw">
@@ -1547,41 +1634,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                     </div>
                   </div>
 
-                  {/* UPI ID copy strip if present */}
-                  {upiId && (
-                    <div className="hp-pay-upi-strip mb-3 px-3 py-2 rounded-[10px] bg-[#fdf6f7] border border-[#f5dfe2] flex items-center justify-between gap-2">
-                      <div className="min-w-0 text-left">
-                        <div className={`text-[9.5px] uppercase tracking-wider font-bold ${isThemed ? 'hp-pay-card-sub' : 'text-[#9a868b]'}`}>
-                          UPI ID
-                        </div>
-                        <div className={`font-mono text-[12px] font-semibold truncate ${isThemed ? '' : 'text-[#2a1a1c]'}`}>
-                          {upiId}
-                        </div>
-                      </div>
-                      {(onCopyUpi || isPreview) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isPreview) onCopyUpi?.(upiId);
-                          }}
-                          className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#ecd5d8] text-[11px] font-semibold text-[#c8102e] flex items-center gap-1 cursor-pointer hover:border-[#ff2d2d] transition shrink-0"
-                        >
-                          {isUpiCopied ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span className="text-emerald-700">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
                   {/* Actions: Download QR + Open UPI App */}
                   <div className="space-y-2">
                     {onDownloadQr && !isPreview && (qrImageSrc || upiPayUrl) && (
@@ -1608,119 +1660,159 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                     )}
                   </div>
 
-                  {/* Live detection indicator */}
-                  <div className="mt-3 flex items-center justify-center gap-2 text-[11.5px] font-medium text-[#7a828e]">
-                    {isReconnecting ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 text-amber-500 animate-spin" />
-                        <span className="text-amber-700">Reconnecting live status...</span>
-                      </>
-                    ) : autoDetect === false ? (
-                      <>
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Auto-detect paused — enter UTR below</span>
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 text-[#c8102e] animate-spin" />
-                        <span>{statusText || 'Waiting for payment confirmation...'}</span>
-                      </>
-                    )}
-                  </div>
+                  {isMinimalLayout && enableUtrEntry && autoDetect !== false && !showMinimalUtr && (
+                    <div className="mt-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowMinimalUtr(true)}
+                        className={`text-[11px] font-semibold underline cursor-pointer bg-transparent border-0 ${
+                          isThemed ? 'hp-pay-card-sub' : 'text-[#8a8f98]'
+                        }`}
+                      >
+                        Already paid? Enter UTR
+                      </button>
+                    </div>
+                  )}
                 </div>
               )
             )}
 
-            {/* UTR Verification Card */}
-            {enableUtrEntry && (
-              <div className="hp-pay-card">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.09em] uppercase hp-pay-card-label">
-                    <Receipt className="w-3.5 h-3.5" />
-                    <span>{isTestMode ? 'TEST UTR SIMULATOR' : 'ALREADY PAID? ENTER UTR'}</span>
+            {/* Right Column Wrapper (Timer card for Split Desktop + UTR Verification Card) */}
+            {(isSplitLayout || (enableUtrEntry && (!isMinimalLayout || autoDetect === false || showMinimalUtr))) && (
+              <div className="space-y-4">
+                {isSplitLayout && (
+                  <div className="hp-pay-card hp-pay-split-timer-card">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        {status === 'active' && (
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-2 h-2 rounded-full animate-pulse shrink-0"
+                            style={{
+                              backgroundColor: isLowTime
+                                ? '#ff5c5c'
+                                : isThemed
+                                ? 'var(--hp-accent, #22c55e)'
+                                : '#22c55e',
+                            }}
+                          />
+                        )}
+                        <span className={`text-[11px] uppercase tracking-[0.12em] font-bold ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
+                          EXPIRES IN
+                        </span>
+                      </div>
+                      <span
+                        className={`text-[20px] font-bold tracking-[0.12em] tabular-nums ${
+                          isLowTime ? 'hp-pay-timer-low' : isThemed ? '' : 'text-[#2a1a1c]'
+                        }`}
+                      >
+                        {formatMmSs(secondsLeft)}
+                      </span>
+                    </div>
                   </div>
-                  {isTestMode && onFillTestUtr && !isPreview && (
-                    <button
-                      type="button"
-                      onClick={onFillTestUtr}
-                      className="text-[11px] font-semibold text-[#c8102e] bg-[#fff0f1] hover:bg-[#ffe3e6] px-2.5 py-1 rounded-md border border-[#f5cfd3] cursor-pointer transition"
-                    >
-                      Fill Test UTR
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex gap-2.5 mt-3">
-                  <input
-                    ref={utrInputRef}
-                    type="text"
-                    inputMode={isTestMode ? 'numeric' : 'text'}
-                    value={utr}
-                    onChange={isPreview ? undefined : onUtrChange}
-                    readOnly={isPreview}
-                    onKeyDown={(e) => {
-                      if (!isPreview && e.key === 'Enter' && onVerifyUtr) {
-                        onVerifyUtr();
-                      }
-                    }}
-                    placeholder={isTestMode ? '000000000000' : 'UTR / Reference number'}
-                    maxLength={30}
-                    autoComplete="off"
-                    disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
-                    className={`hp-pay-inp ${isShaking || verifyError ? 'is-err' : ''}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={isPreview ? undefined : onVerifyUtr}
-                    disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
-                    className="hp-pay-verify-btn shrink-0"
-                  >
-                    {isVerifyingUtr ? (
-                      <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <Check className="w-4 h-4 stroke-[2.5]" />
-                        <span>Verify</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {verifyError && (
-                  <p className="mt-2 text-[11.5px] font-medium text-[#e11d48]">
-                    {verifyError}
-                  </p>
                 )}
 
-                <div className="mt-2.5 text-[11px] text-[#8f8a8c] flex items-center gap-1.5 hp-pay-card-sub">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#ff2d2d] shrink-0" />
-                  <span>{utrHintText || 'Find UTR in your bank app transaction history'}</span>
-                </div>
+                {enableUtrEntry && (!isMinimalLayout || autoDetect === false || showMinimalUtr) && (
+                  <div className="hp-pay-card">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.09em] uppercase hp-pay-card-label">
+                        <Receipt className="w-3.5 h-3.5" />
+                        <span>{isTestMode ? 'TEST UTR SIMULATOR' : 'ALREADY PAID? ENTER UTR'}</span>
+                      </div>
+                      {isTestMode && onFillTestUtr && !isPreview && (
+                        <button
+                          type="button"
+                          onClick={onFillTestUtr}
+                          className="text-[11px] font-semibold text-[#c8102e] bg-[#fff0f1] hover:bg-[#ffe3e6] px-2.5 py-1 rounded-md border border-[#f5cfd3] cursor-pointer transition"
+                        >
+                          Fill Test UTR
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2.5 mt-3">
+                      <input
+                        ref={utrInputRef}
+                        type="text"
+                        inputMode={isTestMode ? 'numeric' : 'text'}
+                        value={utr}
+                        onChange={isPreview ? undefined : onUtrChange}
+                        readOnly={isPreview}
+                        onKeyDown={(e) => {
+                          if (!isPreview && e.key === 'Enter' && onVerifyUtr) {
+                            onVerifyUtr();
+                          }
+                        }}
+                        placeholder={isTestMode ? '000000000000' : 'UTR / Reference number'}
+                        maxLength={30}
+                        autoComplete="off"
+                        disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
+                        className={`hp-pay-inp ${isShaking || verifyError ? 'is-err' : ''}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={isPreview ? undefined : onVerifyUtr}
+                        disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
+                        className="hp-pay-verify-btn shrink-0"
+                      >
+                        {isVerifyingUtr ? (
+                          <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <>
+                            <Check className="w-4 h-4 stroke-[2.5]" />
+                            <span>Verify</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {verifyError && (
+                      <p className="mt-2 text-[11.5px] font-medium text-[#e11d48]">
+                        {verifyError}
+                      </p>
+                    )}
+
+                    {!isMinimalLayout && (
+                      <div className="mt-2.5 text-[11px] text-[#8f8a8c] flex items-center gap-1.5 hp-pay-card-sub">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#ff2d2d] shrink-0" />
+                        <span>{utrHintText || 'Find UTR in your bank app transaction history'}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             </div>
 
-            {/* Trust Strip & Brand Footer */}
+            {/* Trust Strip, Support Line & Brand Footer */}
             <div className="w-full max-w-[820px] mx-auto mt-4">
-              <div className={`flex justify-center items-center gap-4 text-[10.5px] my-2 flex-wrap ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
-                <span className="inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
-                  <span>SSL Secured</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
-                  <span>256-bit Encrypted</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
-                  <span>UPI Verified</span>
-                </span>
-              </div>
+              {!isMinimalLayout && (
+                <div className={`flex justify-center items-center gap-4 text-[10.5px] my-2 flex-wrap ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
+                    <span>SSL Secured</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Lock className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
+                    <span>256-bit Encrypted</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
+                    <span>UPI Verified</span>
+                  </span>
+                </div>
+              )}
 
-              {footerText && footerText.trim() && (
+              {resolvedSupportLine && (
                 <p className={`text-center text-[11px] mt-1 px-2 break-words ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
-                  {footerText.trim()}
+                  {resolvedSupportLine}
+                </p>
+              )}
+
+              {resolvedFooterText && (
+                <p className={`text-center text-[11px] mt-1 px-2 break-words ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
+                  {resolvedFooterText}
                 </p>
               )}
 
@@ -1734,7 +1826,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         </div>
 
         {/* Floating Contact Us Button */}
-        {!isLoading && status === 'active' && (
+        {!isLoading && status === 'active' && !isMinimalLayout && (
           <button
             type="button"
             onClick={() => {
@@ -1833,12 +1925,6 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                   <span className="text-[#8a8f98]">Reference ID</span>
                   <span className="font-mono font-semibold text-[#2a1a1c] truncate max-w-[190px]">{txnId}</span>
                 </div>
-                {upiId && (
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#8a8f98]">Merchant UPI</span>
-                    <span className="font-mono font-semibold text-[#2a1a1c] truncate max-w-[190px]">{upiId}</span>
-                  </div>
-                )}
                 {supportEmail && (
                   <div className="flex justify-between gap-2">
                     <span className="text-[#8a8f98]">Email</span>
@@ -1985,7 +2071,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                       type="button"
                       disabled={isRetrying}
                       onClick={onPayAgain}
-                      className="w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
+                      className="hp-pay-primary-btn w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
                     >
                       {isRetrying && <RefreshCw className="w-4 h-4 animate-spin" />}
                       <span>{isRetrying ? 'Creating Order...' : 'Try Again'}</span>
@@ -1995,7 +2081,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                     <button
                       type="button"
                       onClick={onRetryLoad}
-                      className="w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
+                      className="hp-pay-primary-btn w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
                     >
                       Retry Payment
                     </button>
@@ -2049,6 +2135,11 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               </div>
 
               <h2 className="text-[21px] font-bold text-white m-0">Payment Successful</h2>
+              {resolvedSuccessMsg && (
+                <p className="mt-1.5 text-[13.5px] font-medium text-[#e2f7eb] m-0 max-w-[340px] leading-snug break-words">
+                  {resolvedSuccessMsg}
+                </p>
+              )}
               {successSubtitle && (
                 <p className="mt-1.5 text-[13px] text-[#cbb6bb] m-0">
                   {successSubtitle}
@@ -2123,7 +2214,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                   <button
                     type="button"
                     onClick={redirectUrl ? (onContinueRedirect || onDone) : onDone}
-                    className="w-full min-h-[48px] mt-3 py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
+                    className="hp-pay-primary-btn w-full min-h-[48px] mt-3 py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
                   >
                     {redirectUrl ? 'Continue' : resolvedDoneLabel}
                   </button>

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DeveloperOrderPay } from './DeveloperOrderPay';
 import { PaymentFlowShell } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
-import { copyTextWithFallback } from '../../utils/clipboard';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
 const TOTAL_SECONDS = 8 * 60;
@@ -105,7 +104,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const [serverTimeOffset, setServerTimeOffset] = useState<number>(0);
 
   const [autoDetect, setAutoDetect] = useState<boolean | undefined>(undefined);
-  const [isReconnecting, setIsReconnecting] = useState<boolean>(false);
   const [failedState, setFailedState] = useState<{ utr?: string | null; message?: string | null } | null>(null);
 
   // Terminal status calculation
@@ -132,7 +130,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const pollTimerRef = useRef<any>(null);
   const inFlightRef = useRef<boolean>(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const consecutiveFailuresRef = useRef<number>(0);
 
   // UTR & Verification State
   const [utr, setUtr] = useState<string>('');
@@ -162,7 +159,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   showToastRef.current = showToast;
 
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
-  const [isCopied, setIsCopied] = useState<boolean>(false);
 
   const handleGoHome = () => {
     if (isEmbeddedQuery) return;
@@ -295,8 +291,15 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
       // Extract and apply branding
       const loadedBranding: BrandingObject | undefined = resData?.data?.branding || resData?.branding || paymentData?.branding;
-      if (loadedBranding && loadedBranding.vars) {
-        setBranding(loadedBranding);
+      if (loadedBranding) {
+        setBranding({
+          ...DEFAULT_BRANDING,
+          ...loadedBranding,
+          vars: {
+            ...DEFAULT_BRANDING.vars,
+            ...(loadedBranding.vars || {}),
+          },
+        });
       }
 
       if (!paymentData || paymentData.amount === undefined || paymentData.amount === null) {
@@ -541,9 +544,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         }
 
         if (res.ok) {
-          consecutiveFailuresRef.current = 0;
-          setIsReconnecting(false);
-
           const statusJson = await res.json();
           const stData = statusJson?.data;
           const stCode = String(statusJson?.code || stData?.code || '').toUpperCase();
@@ -605,19 +605,9 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
               return;
             }
           }
-        } else {
-          consecutiveFailuresRef.current += 1;
-          if (consecutiveFailuresRef.current >= 2) {
-            setIsReconnecting(true);
-          }
         }
       } catch {
-        if (active && !controller.signal.aborted) {
-          consecutiveFailuresRef.current += 1;
-          if (consecutiveFailuresRef.current >= 2) {
-            setIsReconnecting(true);
-          }
-        }
+        // Silently retry on next poll interval
       } finally {
         clearTimeout(timeoutId);
         controller.signal.removeEventListener('abort', onGlobalAbort);
@@ -687,18 +677,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
     setUtr('');
     setVerifyError(null);
     loadPaymentData();
-  };
-
-  const copyToClipboard = async (text: string, label: string) => {
-    if (!text) return;
-    const copied = await copyTextWithFallback(text);
-    if (copied) {
-      setIsCopied(true);
-      showToast(`${label} copied to clipboard!`, 'success');
-      setTimeout(() => setIsCopied(false), 2000);
-    } else {
-      showToast(`Could not copy ${label}`, 'error');
-    }
   };
 
   const handleDownloadQr = async () => {
@@ -926,11 +904,9 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       }
       isTestMode={isTestMode}
       isEmbeddedQuery={isEmbeddedQuery}
-      upiId={activeUpi}
       upiPayUrl={upiPayUrl}
       qrImageSrc={qrImageSrc}
       autoDetect={autoDetect}
-      isReconnecting={isReconnecting}
       supportEmail={data?.support_email || data?.merchant_email}
       supportPhone={data?.support_phone || data?.merchant_phone}
       isLoading={isLoading}
@@ -977,8 +953,6 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       onExpire={() => setIsExpired(true)}
       onDownloadQr={!isTestMode ? handleDownloadQr : undefined}
       isDownloadingQr={isDownloading}
-      onCopyUpi={(val) => copyToClipboard(val, 'UPI ID')}
-      isUpiCopied={isCopied}
       onCancelConfirm={handleCancelPayment}
       onRetryLoad={() => {
         sessionCreatingRef.current = false;

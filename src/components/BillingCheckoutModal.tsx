@@ -8,7 +8,6 @@ import {
   formatBillingError,
 } from '../services/billing.service';
 import { ShowToastFn } from '../services/plans.service';
-import { copyTextWithFallback } from '../utils/clipboard';
 
 interface BillingCheckoutModalProps {
   order: BillingOrder | null;
@@ -42,7 +41,6 @@ export default function BillingCheckoutModal({
 
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
   const [isCancelling, setIsCancelling] = useState<boolean>(false);
-  const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
   const [isDownloadingQr, setIsDownloadingQr] = useState<boolean>(false);
 
   const [localToast, setLocalToast] = useState<{
@@ -165,18 +163,6 @@ export default function BillingCheckoutModal({
   const triggerShake = () => {
     setIsShaking(true);
     setTimeout(() => setIsShaking(false), 550);
-  };
-
-  const handleCopyUpi = async (targetUpi: string) => {
-    if (!targetUpi) return;
-    const ok = await copyTextWithFallback(targetUpi);
-    if (ok) {
-      setCopiedUpi(true);
-      notify('UPI ID copied to clipboard', 'success');
-      setTimeout(() => setCopiedUpi(false), 1800);
-    } else {
-      notify('Could not copy UPI ID', 'error');
-    }
   };
 
   const handleDownloadQr = async () => {
@@ -328,17 +314,11 @@ export default function BillingCheckoutModal({
             ? `Pay exact ₹${payAmountStr} — your plan activates automatically`
             : `Pay exact ₹${payAmountStr} — your credits activate automatically`
         }
-        statusText={
-          order.status === 'paid' && !order.fulfilled
-            ? 'Payment matched! Activating your order...'
-            : 'Waiting for payment confirmation...'
-        }
         successSubtitle={successSubtitle}
         expiresAt={order.expires_at}
         serverTimeOffset={serverTimeOffset}
         defaultExpirySeconds={15 * 60}
         brandPoweredBy="HamroPay"
-        upiId={order.upi_id}
         upiPayUrl={order.upi_uri}
         qrImageSrc={order.qr_code}
         isLoading={isBooting}
@@ -365,8 +345,6 @@ export default function BillingCheckoutModal({
         onExpire={() => setIsClientExpired(true)}
         onDownloadQr={order.qr_code ? handleDownloadQr : undefined}
         isDownloadingQr={isDownloadingQr}
-        onCopyUpi={handleCopyUpi}
-        isUpiCopied={copiedUpi}
         onCancelConfirm={handleCancel}
         onPayAgain={handleRetryClick}
         isRetrying={isRetrying}

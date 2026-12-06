@@ -16,6 +16,15 @@ const getApiKey = (): string => {
 };
 const getToken = (): string => localStorage.getItem('hamropay_token') || '';
 
+export const getApiAuthHeaders = (): Record<string, string> => {
+  const apiKey = getApiKey();
+  const token = getToken();
+  return {
+    ...(apiKey ? { 'x-api-key': apiKey } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+};
+
 const sanitizeForLog = (obj: any): any => {
   if (!obj || typeof obj !== 'object') return obj;
   if (Array.isArray(obj)) return obj.map(sanitizeForLog);
