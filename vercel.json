@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/docs", "destination": "/docs.html" },
+    { "source": "/preview", "destination": "/preview.html" },
     { "source": "/(.*)", "destination": "/" }
   ],
   "headers": [
