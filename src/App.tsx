@@ -54,6 +54,9 @@ const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then(
 const isDocsPathname = (p: string) =>
   p === '/docs' || p.startsWith('/docs/') || p.startsWith('/api/docs') || p.startsWith('/api/dosc');
 
+const isPreviewPathname = (p: string) =>
+  p === '/preview' || p.startsWith('/preview/');
+
 const ViewLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
     <div className="w-40 h-3.5 rounded-lg bg-white/10 animate-pulse" />
@@ -80,6 +83,10 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs');
+        return 'dashboard';
+      }
+      if (isPreviewPathname(p)) {
+        window.location.replace(`/preview.html${window.location.search}`);
         return 'dashboard';
       }
       try {
@@ -117,6 +124,8 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs');
+      } else if (isPreviewPathname(p)) {
+        window.location.replace(`/preview.html${window.location.search}`);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1267,6 +1276,12 @@ export default function App() {
   // Check if current route is API Docs (/api/docs, /api/dosc, /docs) -> load static standalone docs
   if (typeof window !== 'undefined' && isDocsPathname(window.location.pathname)) {
     window.location.replace('/docs');
+    return null;
+  }
+
+  // Check if current route is Customize Preview (/preview) -> load static standalone preview.html
+  if (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)) {
+    window.location.replace(`/preview.html${window.location.search}`);
     return null;
   }
 

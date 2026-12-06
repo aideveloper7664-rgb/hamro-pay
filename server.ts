@@ -747,6 +747,9 @@ async function bootstrapServer() {
     app.get(['/docs', '/docs/'], (_req, res) => {
       res.sendFile(path.join(process.cwd(), 'public', 'docs.html'));
     });
+    app.get(['/preview', '/preview/'], (_req, res) => {
+      res.sendFile(path.join(process.cwd(), 'public', 'preview.html'));
+    });
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -756,6 +759,9 @@ async function bootstrapServer() {
     const distPath = path.join(process.cwd(), 'dist');
     app.get(['/docs', '/docs/'], (_req, res) => {
       res.sendFile(path.join(distPath, 'docs.html'));
+    });
+    app.get(['/preview', '/preview/'], (_req, res) => {
+      res.sendFile(path.join(distPath, 'preview.html'));
     });
     app.use(express.static(distPath));
     app.get('*', (req, res) => {

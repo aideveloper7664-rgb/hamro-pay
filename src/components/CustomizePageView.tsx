@@ -541,6 +541,28 @@ export default function CustomizePageView({
     }
   };
 
+  const handleOpenFullPreview = () => {
+    const q = new URLSearchParams();
+    const add = (k: string, v?: string | null) => {
+      const val = typeof v === 'string' ? v.trim() : v;
+      if (val) q.set(k, val);
+    };
+    add('theme', draft.theme);
+    add('color', draft.color);
+    add('shape', draft.shape);
+    add('font', draft.font);
+    add('layout', draft.layout);
+    add('pattern', draft.pattern);
+    add('button', draft.button);
+    add('brand', draft.brand_name);
+    add('logo', draft.logo_url);
+    add('footer', draft.footer);
+    add('title', draft.title);
+    add('success', draft.success_msg);
+    add('support', draft.support);
+    window.open(`/preview?${q.toString()}`, '_blank', 'noopener');
+  };
+
   const renderLivePreviewShell = (desktopOverride?: boolean) => {
     const isDesktop = desktopOverride ?? previewDevice === 'desktop';
     return (
@@ -1536,6 +1558,15 @@ export default function CustomizePageView({
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Discard</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenFullPreview}
+              className="px-3.5 py-2 rounded-[10px] text-xs font-semibold text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 transition cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#ff94a7]" />
+              <span>Preview</span>
             </button>
 
             <button
