@@ -1,5 +1,4 @@
-import React from 'react';
-import { ApiDocsPage } from '../pages/docs/ApiDocsPage';
+import { useEffect } from 'react';
 
 interface ApiIntegrationViewProps {
   showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -7,15 +6,10 @@ interface ApiIntegrationViewProps {
   onViewChange?: (view: string) => void;
 }
 
-export default function ApiIntegrationView({
-  onViewChange
-}: ApiIntegrationViewProps) {
-  return (
-    <ApiDocsPage 
-      onBackToDashboard={() => {
-        window.history.pushState({}, '', '/');
-        onViewChange?.('developer');
-      }} 
-    />
-  );
+export default function ApiIntegrationView(_props: ApiIntegrationViewProps) {
+  useEffect(() => {
+    window.location.replace('/docs');
+  }, []);
+
+  return null;
 }

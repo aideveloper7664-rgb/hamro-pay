@@ -67,12 +67,10 @@ function SidebarInner({
   const handleNavClick = (viewId: string) => {
     if ((viewId === 'api-docs' || viewId === 'api-integration') && !apiDocsLocked) {
       if (typeof window !== 'undefined') {
-        window.history.pushState({}, '', '/api/docs');
+        window.location.assign('/docs');
       }
-    } else {
-      if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/api/doc') || window.location.pathname.startsWith('/docs'))) {
-        window.history.pushState({}, '', '/');
-      }
+      onClose();
+      return;
     }
     onViewChange(viewId);
     onClose();

@@ -654,31 +654,19 @@ export default function DeveloperPortalView({
             </div>
 
             {apiDocsEnabled ? (
-              <>
-                <a
-                  href="https://hamropay-backends-54xp.onrender.com/docs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                  title="Open Backend API Docs"
-                >
-                  <span>Swagger Docs</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <button
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      window.history.pushState({}, '', '/api/docs');
-                    }
-                    onViewChange?.('api-docs');
-                  }}
-                  className="px-3.5 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(255,23,68,0.28)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer shrink-0"
-                  title="Open API Integration Docs"
-                >
-                  <span>API Integration Docs</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.location.assign('/docs');
+                  }
+                }}
+                className="px-3.5 py-2 rounded-[10px] bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(255,23,68,0.28)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer shrink-0"
+                title="Open API Docs"
+              >
+                <span>API Docs</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
             ) : (
               <button
                 type="button"

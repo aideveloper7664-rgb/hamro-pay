@@ -50,7 +50,9 @@ const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'))
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const PayPage = lazy(() => import('./pages/pay/PayPage').then((m) => ({ default: m.PayPage })));
 const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then((m) => ({ default: m.PublicStorePage })));
-const ApiDocsPage = lazy(() => import('./pages/docs/ApiDocsPage').then((m) => ({ default: m.ApiDocsPage })));
+
+const isDocsPathname = (p: string) =>
+  p === '/docs' || p.startsWith('/docs/') || p.startsWith('/api/docs') || p.startsWith('/api/dosc');
 
 const ViewLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
@@ -69,15 +71,16 @@ export default function App() {
 
   const VALID_VIEWS = new Set([
     'dashboard', 'links', 'store', 'store-customize', 'wallet', 'transactions', 'notifications', 'pricing',
-    'profile', 'referral', 'promo', 'support', 'developer', 'api-docs',
-    'api-integration', 'fampay', 'amazon', 'paytm', 'customize'
+    'profile', 'referral', 'promo', 'support', 'developer',
+    'fampay', 'amazon', 'paytm', 'customize'
   ]);
 
   const [currentView, setCurrentView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const p = window.location.pathname;
-      if (p.startsWith('/api/docs') || p.startsWith('/api/dosc') || p === '/docs' || p.startsWith('/docs')) {
-        return 'api-docs';
+      if (isDocsPathname(p)) {
+        window.location.replace('/docs');
+        return 'dashboard';
       }
       try {
         const saved = localStorage.getItem('hamro_current_view');
@@ -112,8 +115,8 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const p = window.location.pathname;
-      if (p.startsWith('/api/docs') || p.startsWith('/api/dosc') || p === '/docs' || p.startsWith('/docs')) {
-        setCurrentView('api-docs');
+      if (isDocsPathname(p)) {
+        window.location.replace('/docs');
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1113,14 +1116,10 @@ export default function App() {
             />
           );
         }
-        return (
-          <ApiDocsPage 
-            onBackToDashboard={() => {
-              window.history.pushState({}, '', '/');
-              setCurrentView('developer');
-            }}
-          />
-        );
+        if (typeof window !== 'undefined') {
+          window.location.assign('/docs');
+        }
+        return null;
       }
 
       case 'paytm':
@@ -1265,59 +1264,10 @@ export default function App() {
     );
   }
 
-  // Check if current route is API Docs (/api/docs or /api/dosc or /docs)
-  const isDocsView = typeof window !== 'undefined' && (
-    window.location.pathname.startsWith('/api/docs') ||
-    window.location.pathname.startsWith('/api/dosc') ||
-    window.location.pathname === '/docs' ||
-    window.location.pathname.startsWith('/docs')
-  );
-  if (isDocsView) {
-    if (isLoggedIn) {
-      if (!isPlanLoaded || !currentPlanState) {
-        return (
-          <div className="min-h-screen bg-[#070102] text-white flex flex-col justify-center items-center gap-3">
-            <div className="w-48 h-4 rounded-lg bg-white/10 animate-pulse" />
-            <div className="w-64 h-3 rounded-lg bg-white/5 animate-pulse" />
-          </div>
-        );
-      }
-      if (!hasApiDocsAccess(currentPlanState.plan)) {
-        const reqDocsPlan = getRequiredPlanName(plansCatalog, (p) => hasApiDocsAccess(p), 'BASIC');
-        return (
-          <div className="min-h-screen bg-[#070102] text-[#fff2f4]">
-            <UpgradeRequiredView
-              title="Upgrade required"
-              message={`Developer Portal & API docs are available from the ${reqDocsPlan} plan`}
-              requiredPlanName={reqDocsPlan}
-              currentPlanName={currentPlanState.plan.name}
-              pageTitle="API Documentation"
-              onUpgrade={() => {
-                window.history.pushState({}, '', '/');
-                setCurrentView('pricing');
-              }}
-              onBackToDashboard={() => {
-                window.history.pushState({}, '', '/');
-                setCurrentView('dashboard');
-              }}
-            />
-          </div>
-        );
-      }
-    }
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#070102]" />}>
-        <ApiDocsPage 
-          onBackToDashboard={() => {
-            window.history.pushState({}, '', '/');
-            setCurrentView('developer');
-            if (!isLoggedIn) {
-              window.location.href = '/';
-            }
-          }} 
-        />
-      </Suspense>
-    );
+  // Check if current route is API Docs (/api/docs, /api/dosc, /docs) -> load static standalone docs
+  if (typeof window !== 'undefined' && isDocsPathname(window.location.pathname)) {
+    window.location.replace('/docs');
+    return null;
   }
 
   // If session is restoring without cached login state, show loading screen
