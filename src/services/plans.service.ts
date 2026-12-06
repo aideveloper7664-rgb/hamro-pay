@@ -167,8 +167,8 @@ export const getPlanDurations = async (
 };
 
 export const isPlanBlockError = (err: any): boolean => {
-  const code = err?.code || err?.data?.code;
-  return Boolean(code && PLAN_ERROR_CODES.has(String(code)));
+  const code = String(err?.code || err?.data?.code || '').trim().toUpperCase();
+  return Boolean(code && (PLAN_ERROR_CODES.has(code) || code.startsWith('PLAN_')));
 };
 
 export const getRequiredPlanName = (

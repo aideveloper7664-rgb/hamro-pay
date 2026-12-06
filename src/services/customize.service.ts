@@ -81,6 +81,7 @@ export interface BrandingObject {
   shape?: string;
   font?: string;
   powered_by: string;
+  hide_branding?: boolean;
   vars: BrandingVars;
 }
 
@@ -92,6 +93,7 @@ export interface CustomizeSettings {
   footer: string | null;
   shape: 'sharp' | 'round' | 'pill' | string;
   font: 'modern' | 'classic' | 'mono' | 'rounded' | string;
+  hide_branding?: boolean;
 }
 
 export const DEFAULT_BRANDING: BrandingObject = {

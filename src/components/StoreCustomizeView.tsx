@@ -9,19 +9,21 @@ import {
 } from 'lucide-react';
 import { getStore, getStoreProducts } from '../services/store.service';
 import { ShowToastFn } from '../services/plans.service';
-import { StoreConfig, StoreProduct } from '../types';
+import { CurrentPlanState, StoreConfig, StoreProduct } from '../types';
 import StoreDesignTab from './StoreDesignTab';
 
 interface StoreCustomizeViewProps {
   showToast: ShowToastFn;
   onViewChange: (view: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  planState?: CurrentPlanState | null;
 }
 
 export default function StoreCustomizeView({
   showToast,
   onViewChange,
   onDirtyChange,
+  planState,
 }: StoreCustomizeViewProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -167,6 +169,7 @@ export default function StoreCustomizeView({
         showToast={showToast}
         onViewChange={onViewChange}
         onDirtyChange={onDirtyChange}
+        planState={planState}
       />
     </div>
   );

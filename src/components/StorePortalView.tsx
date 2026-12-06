@@ -31,6 +31,8 @@ import {
   Link2,
   ChevronRight,
   Globe,
+  MessageCircle,
+  ArrowUpRight,
 } from 'lucide-react';
 import { CashierAccount } from '../services/cashier.service';
 import {
@@ -453,6 +455,13 @@ export default function StorePortalView({
   };
 
   const openAddProductModal = () => {
+    if (productsLimit !== null && productsUsedCount >= productsLimit) {
+      showToast(`Product limit (${productsLimit}) reached on your plan.`, 'error', {
+        label: 'Upgrade',
+        onClick: () => onViewChange('pricing'),
+      });
+      return;
+    }
     setEditingProduct(null);
     setProdName('');
     setProdPrice('');
@@ -699,11 +708,19 @@ export default function StorePortalView({
 
   const productsUsedCount = Math.max(usage.products_used, products.length);
   const productsLimit = usage.products_limit;
+  const ordersUsedCount = usage.orders_used ?? 0;
+  const ordersLimit = usage.orders_limit ?? null;
   const maxAmountLimit = planState?.plan?.max_amount ?? null;
   const catalogPercent =
     productsLimit && productsLimit > 0
       ? Math.min(100, Math.round((productsUsedCount / productsLimit) * 100))
       : 0;
+  const ordersPercent =
+    ordersLimit && ordersLimit > 0
+      ? Math.min(100, Math.round((ordersUsedCount / ordersLimit) * 100))
+      : 0;
+  const productLimitReached =
+    productsLimit !== null && productsUsedCount >= productsLimit;
 
   if (isLoading) {
     return (
@@ -794,7 +811,7 @@ export default function StorePortalView({
         </div>
 
         {store && (
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <button
               type="button"
               onClick={() => onViewChange('store-customize')}
@@ -803,14 +820,36 @@ export default function StorePortalView({
               <Palette className="w-4 h-4 text-[#a78bfa]" />
               <span>Customize</span>
             </button>
-            <button
-              type="button"
-              onClick={openAddProductModal}
-              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 active:scale-[0.98] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Product</span>
-            </button>
+            {productLimitReached ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled
+                  title={`Product limit (${productsLimit}) reached`}
+                  className="h-10 px-4 rounded-xl bg-white/[0.06] border border-white/10 text-[#9b7e85] text-xs font-bold inline-flex items-center gap-2 cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Product limit reached</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewChange('pricing')}
+                  className="h-10 px-3.5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>Upgrade</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openAddProductModal}
+                className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] hover:brightness-110 active:scale-[0.98] text-white text-xs font-bold shadow-[0_8px_22px_rgba(255,30,75,0.3)] inline-flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Product</span>
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -1014,6 +1053,17 @@ export default function StorePortalView({
                       <span>Visit</span>
                     </a>
 
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(`Check out ${store.name}: ${publicStoreUrl}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-10 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-[#2bf29a] inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                      title="Share store on WhatsApp"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">WhatsApp</span>
+                    </a>
+
                     <button
                       type="button"
                       onClick={() => setIsQrModalOpen(true)}
@@ -1027,44 +1077,70 @@ export default function StorePortalView({
                 </div>
               </div>
 
-              {/* Right: 3 Clean KPI Columns */}
-              <div className="lg:col-span-6 grid grid-cols-3 divide-x divide-white/[0.08]">
-                <div className="p-4 sm:p-5 flex flex-col justify-between">
+              {/* Right: KPI & Plan Usage Grid */}
+              <div className="lg:col-span-6 grid grid-cols-2 divide-x divide-y divide-white/[0.08]">
+                <div className="p-4 flex flex-col justify-between">
                   <span className="text-[11px] font-semibold text-[#83686e]">Store Revenue</span>
-                  <div className="font-display text-lg sm:text-2xl font-extrabold text-white tabular-nums mt-2 truncate">
+                  <div className="font-display text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1.5 truncate">
                     {formatCurrency(totalStoreRevenue)}
                   </div>
-                  <span className="text-[11px] text-[#b89fa5] mt-1">Direct UPI</span>
+                  <span className="text-[11px] text-[#b89fa5] mt-1">Direct UPI · {paidOrdersCount} paid</span>
                 </div>
 
-                <div className="p-4 sm:p-5 flex flex-col justify-between">
-                  <span className="text-[11px] font-semibold text-[#83686e]">Paid Orders</span>
-                  <div className="font-display text-lg sm:text-2xl font-extrabold text-[#2bf29a] tabular-nums mt-2">
-                    {paidOrdersCount}
-                  </div>
-                  <span className="text-[11px] text-[#b89fa5] mt-1 tabular-nums">
-                    {orders.length} checkouts
-                  </span>
-                </div>
-
-                <div className="p-4 sm:p-5 flex flex-col justify-between">
-                  <span className="text-[11px] font-semibold text-[#83686e]">Catalog Slots</span>
-                  <div className="font-display text-lg sm:text-2xl font-extrabold text-white tabular-nums mt-2">
-                    {productsUsedCount}
-                    <span className="text-xs sm:text-sm font-semibold text-[#83686e]">
-                      /{productsLimit === null ? '∞' : productsLimit}
+                <div className="p-4 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#83686e]">Products</span>
+                    <span className="text-[11px] font-bold text-white tabular-nums">
+                      {productsUsedCount} / {productsLimit === null ? 'Unlimited' : productsLimit}
                     </span>
                   </div>
                   {productsLimit !== null ? (
-                    <div className="w-full h-1.5 rounded-full bg-white/[0.08] mt-2 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-white/[0.08] mt-2.5 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#ff1e4b] to-[#ff4d6d] transition-all duration-300"
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          productLimitReached
+                            ? 'bg-gradient-to-r from-[#ffb020] to-[#ff1744]'
+                            : 'bg-gradient-to-r from-[#ff1e4b] to-[#ff4d6d]'
+                        }`}
                         style={{ width: `${catalogPercent}%` }}
                       />
                     </div>
                   ) : (
-                    <span className="text-[11px] text-[#b89fa5] mt-1">Unlimited</span>
+                    <span className="text-xs font-bold text-[#2bf29a] mt-2">Unlimited slots</span>
                   )}
+                  <span className="text-[11px] text-[#b89fa5] mt-1.5">
+                    {productLimitReached ? 'Limit reached' : 'Catalog slots'}
+                  </span>
+                </div>
+
+                <div className="p-4 flex flex-col justify-between">
+                  <span className="text-[11px] font-semibold text-[#83686e]">Total Checkouts</span>
+                  <div className="font-display text-lg sm:text-xl font-extrabold text-[#2bf29a] tabular-nums mt-1.5">
+                    {orders.length}
+                  </div>
+                  <span className="text-[11px] text-[#b89fa5] mt-1 tabular-nums">
+                    {paidOrdersCount} completed
+                  </span>
+                </div>
+
+                <div className="p-4 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#83686e]">Orders this month</span>
+                    <span className="text-[11px] font-bold text-white tabular-nums">
+                      {ordersUsedCount} / {ordersLimit === null ? 'Unlimited' : ordersLimit}
+                    </span>
+                  </div>
+                  {ordersLimit !== null ? (
+                    <div className="w-full h-2 rounded-full bg-white/[0.08] mt-2.5 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#2bf29a] to-[#00b4d8] transition-all duration-300"
+                        style={{ width: `${ordersPercent}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <span className="text-xs font-bold text-[#2bf29a] mt-2">Unlimited monthly orders</span>
+                  )}
+                  <span className="text-[11px] text-[#b89fa5] mt-1.5">Monthly quota</span>
                 </div>
               </div>
             </div>
@@ -1181,15 +1257,26 @@ export default function StorePortalView({
                       : 'Try adjusting your search query or filter.'}
                   </p>
                   {products.length === 0 && (
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={openAddProductModal}
-                        className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Add First Product</span>
-                      </button>
+                    <div className="pt-1 flex items-center justify-center gap-2">
+                      {productLimitReached ? (
+                        <button
+                          type="button"
+                          onClick={() => onViewChange('pricing')}
+                          className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <span>Upgrade to Add Products</span>
+                          <ArrowUpRight className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={openAddProductModal}
+                          className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add First Product</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

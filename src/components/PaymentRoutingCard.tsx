@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  RefreshCw, Plus, ArrowUpRight, CheckCircle2
+  RefreshCw, Plus, ArrowUpRight, CheckCircle2, Lock
 } from 'lucide-react';
 import { FamPayIcon, PaytmIcon, AmazonPayIcon } from './BrandIcons';
 import {
   CashierAccount,
-  getCashierList,
-  toggleCashier,
   getCashierProviderMeta,
   maskUpiId
 } from '../services/cashier.service';
+import {
+  getDeveloperRouting,
+  updateDeveloperRouting,
+  RoutingAccount,
+} from '../services/developer.service';
+import { notifyApiOrPlanError, ShowToastFn } from '../services/plans.service';
 
 interface PaymentRoutingCardProps {
   onViewChange: (view: string) => void;
-  showToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  showToast?: ShowToastFn;
   onCashierChanged?: (active: CashierAccount | null) => void;
   refreshTrigger?: number;
 }
@@ -47,7 +51,10 @@ function PaymentRoutingCardInner({
   onCashierChanged,
   refreshTrigger = 0,
 }: PaymentRoutingCardProps) {
-  const [accounts, setAccounts] = useState<CashierAccount[]>([]);
+  const [accounts, setAccounts] = useState<RoutingAccount[]>([]);
+  const [routingNote, setRoutingNote] = useState<string>(
+    'Both payment links and store checkouts use the active account.'
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const lastFetchedAtRef = React.useRef<number>(0);
@@ -55,8 +62,11 @@ function PaymentRoutingCardInner({
   const loadAccounts = useCallback(async () => {
     lastFetchedAtRef.current = Date.now();
     try {
-      const list = await getCashierList();
-      setAccounts(list);
+      const res = await getDeveloperRouting();
+      setAccounts(res.accounts);
+      if (res.note && res.note.trim()) {
+        setRoutingNote(res.note);
+      }
     } catch {
       // Keep current state cleanly
     } finally {
@@ -71,10 +81,21 @@ function PaymentRoutingCardInner({
     loadAccounts();
   }, [loadAccounts, refreshTrigger]);
 
-  const handleSelectAccount = async (target: CashierAccount) => {
+  const handleSelectAccount = async (target: RoutingAccount) => {
     const targetId = target.id || target._id;
-    const isLegacyPaytm = (target.type || '').toLowerCase() === 'paytm';
+    const providerType = (target.type || target.cashier_type || '').toLowerCase();
+    const isLegacyPaytm = providerType === 'paytm';
+    const isAllowed = target.allowed_by_plan !== false;
+
     if (!targetId || switchingId || isLegacyPaytm) return;
+
+    if (!isAllowed) {
+      showToast?.('Upgrade your plan to activate this payment account.', 'error', {
+        label: 'Upgrade',
+        onClick: () => onViewChange('pricing'),
+      });
+      return;
+    }
 
     const alreadyActive = Boolean(target.is_active ?? target.isActive);
     if (alreadyActive) return;
@@ -90,19 +111,42 @@ function PaymentRoutingCardInner({
     setSwitchingId(targetId);
 
     try {
-      await toggleCashier(targetId);
+      await updateDeveloperRouting(targetId);
       const activated = optimisticList.find(a => (a.id || a._id) === targetId) || target;
-      onCashierChanged?.(activated);
-      const meta = getCashierProviderMeta(target.type);
+      onCashierChanged?.({
+        id: activated.id || activated._id || targetId,
+        type: activated.type || activated.cashier_type,
+        cashier_type: activated.cashier_type || activated.type,
+        upi_id: activated.upi_id || activated.upiId || '',
+        upiId: activated.upiId || activated.upi_id,
+        phone: activated.phone || '',
+        is_active: true,
+        isActive: true,
+      });
+      const meta = getCashierProviderMeta(providerType);
       showToast?.(`Payment routing switched to ${meta.label}`, 'success');
     } catch (err: unknown) {
       setAccounts(previousSnapshot);
-      const errMsg = (err as { message?: string })?.message || 'Could not switch active account';
-      showToast?.(errMsg, 'error');
+      notifyApiOrPlanError(
+        err,
+        'Could not switch active account',
+        showToast,
+        () => onViewChange('pricing')
+      );
     } finally {
       setSwitchingId(null);
     }
   };
+
+  const hasFamPay = accounts.some(
+    a => (a.type || a.cashier_type || '').toLowerCase() === 'fampay'
+  );
+  const hasPaytm = accounts.some(a =>
+    ['paytm', 'paytm_mid'].includes((a.type || a.cashier_type || '').toLowerCase())
+  );
+  const hasAmazon = accounts.some(
+    a => (a.type || a.cashier_type || '').toLowerCase() === 'amazon'
+  );
 
   return (
     <div className="panel">
@@ -113,7 +157,7 @@ function PaymentRoutingCardInner({
           </div>
           <div className="panel-title-text">
             <h2>Payment routing</h2>
-            <p>Customers will pay to the selected account. Only one account is active at a time.</p>
+            <p>{routingNote}</p>
           </div>
         </div>
 
@@ -124,8 +168,8 @@ function PaymentRoutingCardInner({
             className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-[#ff9933] transition cursor-pointer inline-flex items-center gap-1.5"
           >
             <FamPayIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>FamPay</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>{hasFamPay ? 'FamPay' : 'Connect FamPay'}</span>
+            {hasFamPay ? <ArrowUpRight className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
           </button>
           <button
             type="button"
@@ -135,8 +179,8 @@ function PaymentRoutingCardInner({
             <span className="w-4 h-4 rounded bg-white inline-flex items-center justify-center shrink-0">
               <PaytmIcon className="w-3 h-3" />
             </span>
-            <span>Paytm</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>{hasPaytm ? 'Paytm' : 'Connect Paytm'}</span>
+            {hasPaytm ? <ArrowUpRight className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
           </button>
           <button
             type="button"
@@ -144,8 +188,8 @@ function PaymentRoutingCardInner({
             className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-amber-400 transition cursor-pointer inline-flex items-center gap-1.5"
           >
             <AmazonPayIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>Amazon Pay</span>
-            <ArrowUpRight className="w-3 h-3" />
+            <span>{hasAmazon ? 'Amazon Pay' : 'Connect Amazon Pay'}</span>
+            {hasAmazon ? <ArrowUpRight className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
           </button>
         </div>
       </div>
@@ -173,16 +217,61 @@ function PaymentRoutingCardInner({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div role="radiogroup" aria-label="Payment routing accounts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {accounts.map(acc => {
             const accId = acc.id || acc._id || '';
-            const isLegacyPaytm = (acc.type || '').toLowerCase() === 'paytm';
-            const isActive = !isLegacyPaytm && Boolean(acc.is_active ?? acc.isActive);
+            const providerType = acc.type || acc.cashier_type || '';
+            const isLegacyPaytm = providerType.toLowerCase() === 'paytm';
+            const allowedByPlan = acc.allowed_by_plan !== false;
+            const isActive = !isLegacyPaytm && allowedByPlan && Boolean(acc.is_active ?? acc.isActive);
             const isSwitching = switchingId === accId;
-            const meta = getCashierProviderMeta(acc.type);
-            const brandBadge = getProviderBrandBadge(acc.type);
+            const meta = getCashierProviderMeta(providerType);
+            const brandBadge = getProviderBrandBadge(providerType);
             const BrandIcon = brandBadge.Icon;
             const upi = acc.upi_id || acc.upiId || '';
+
+            if (!allowedByPlan) {
+              return (
+                <div
+                  key={accId}
+                  className="w-full p-3 rounded-xl border bg-black/30 border-amber-500/25 flex items-center justify-between gap-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 opacity-75">
+                    <span className="w-4 h-4 rounded-full border-2 border-amber-500/40 flex items-center justify-center shrink-0">
+                      <Lock className="w-2.5 h-2.5 text-amber-400" />
+                    </span>
+
+                    <span
+                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
+                      style={{
+                        background: brandBadge.bg,
+                        borderColor: brandBadge.border,
+                      }}
+                    >
+                      <BrandIcon className="w-4.5 h-4.5" />
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#fff2f4] flex items-center gap-1.5 truncate">
+                        <span>{acc.label || meta.badgeLabel}</span>
+                      </div>
+                      <div className="text-[11px] font-mono text-[#b89fa5] truncate">
+                        {maskUpiId(upi)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onViewChange('pricing')}
+                    className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#ff1744] to-[#c8102e] text-white text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer hover:brightness-110 transition shrink-0"
+                  >
+                    <span>Upgrade</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            }
 
             return (
               <button
@@ -231,7 +320,7 @@ function PaymentRoutingCardInner({
 
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-[#fff2f4] flex items-center gap-1.5 truncate">
-                      <span>{meta.badgeLabel}</span>
+                      <span>{acc.label || meta.badgeLabel}</span>
                     </div>
                     <div className="text-[11px] font-mono text-[#b89fa5] truncate">
                       {isLegacyPaytm ? `${maskUpiId(upi)} · Reconnect with MID` : maskUpiId(upi)}

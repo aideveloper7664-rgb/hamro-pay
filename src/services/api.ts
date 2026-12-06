@@ -40,10 +40,14 @@ const sanitizeForLog = (obj: any): any => {
 export const PLAN_ERROR_CODES = new Set([
   'PLAN_AMOUNT_LIMIT',
   'PLAN_LINK_LIMIT',
+  'PLAN_LINK_EXPIRY',
   'PLAN_STORE_LIMIT',
+  'PLAN_STORE_ORDERS_LIMIT',
+  'PLAN_STORE_CUSTOMIZE',
   'PLAN_API_DISABLED',
   'PLAN_WEBHOOK_LIMIT',
   'PLAN_ACCOUNT_LIMIT',
+  'PLAN_ROUTING_LOCKED',
   'PLAN_FEATURE',
   'LINK_EXPIRED',
   'PLATFORM_ACCOUNT_MISSING',
@@ -99,7 +103,8 @@ const performApiCall = async (
         ? 'Too many requests. Please slow down and try again.'
         : res.statusText) ||
       'API Error';
-    const isPlanCode = Boolean(data?.code && PLAN_ERROR_CODES.has(String(data.code)));
+    const rawCode = String(data?.code || '').toUpperCase();
+    const isPlanCode = Boolean(rawCode && (PLAN_ERROR_CODES.has(rawCode) || rawCode.startsWith('PLAN_')));
     if (
       res.status === 401 &&
       !isPlanCode &&

@@ -544,12 +544,6 @@ export default function DeveloperPortalView({
         </header>
 
         <div className="page-content space-y-6">
-          <PaymentRoutingCard
-            onViewChange={(view) => onViewChange?.(view)}
-            showToast={showToast}
-            onCashierChanged={onCashierChanged}
-            refreshTrigger={refreshTrigger}
-          />
           <UpgradeRequiredView
             title="Upgrade required"
             message={`Developer Portal & API docs are available from the ${reqApiPlan} plan`}
@@ -627,6 +621,38 @@ export default function DeveloperPortalView({
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            {/* Live / Test Mode Segmented Switch */}
+            <div
+              role="group"
+              aria-label="Gateway mode"
+              className="inline-flex items-center p-1 rounded-[10px] bg-black/60 border border-white/10 gap-1"
+            >
+              <button
+                type="button"
+                onClick={() => handleModeSelect('live')}
+                disabled={isSwitchingMode || !apiOrdersEnabled}
+                className={`px-3 py-1.5 rounded-[8px] text-[11px] font-extrabold transition cursor-pointer disabled:opacity-50 ${
+                  gatewayMode === 'live'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeSelect('test')}
+                disabled={isSwitchingMode || !apiOrdersEnabled}
+                className={`px-3 py-1.5 rounded-[8px] text-[11px] font-extrabold transition cursor-pointer disabled:opacity-50 ${
+                  gatewayMode === 'test'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+              >
+                Test
+              </button>
+            </div>
+
             {apiDocsEnabled ? (
               <>
                 <a
@@ -666,6 +692,24 @@ export default function DeveloperPortalView({
             )}
           </div>
         </div>
+
+        {/* Test Mode Warning Banner */}
+        {gatewayMode === 'test' && (
+          <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-3 text-xs text-amber-200">
+            <div className="flex items-center gap-2.5">
+              <Radio className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-bold">TEST MODE – no real money</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleModeSelect('live')}
+              disabled={isSwitchingMode || !apiOrdersEnabled}
+              className="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-100 text-[11px] font-extrabold transition cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              Switch to Live
+            </button>
+          </div>
+        )}
 
         {/* Payment Routing Selector */}
         <PaymentRoutingCard

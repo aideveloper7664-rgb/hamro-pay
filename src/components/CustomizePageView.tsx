@@ -18,7 +18,7 @@ import {
 } from '../services/customize.service';
 import { CurrentPlanState, PlanDefinition } from '../types';
 import { getRequiredPlanName, notifyApiOrPlanError, ShowToastFn } from '../services/plans.service';
-import { CheckoutPreview } from './CheckoutPreview';
+import { PaymentFlowShell } from './PaymentFlowShell';
 
 interface CustomizePageViewProps {
   showToast: ShowToastFn;
@@ -61,7 +61,8 @@ export default function CustomizePageView({
     logo_url: null,
     footer: null,
     shape: 'round',
-    font: 'modern'
+    font: 'modern',
+    hide_branding: false,
   });
 
   const [activeBranding, setActiveBranding] = useState<BrandingObject>(DEFAULT_BRANDING);
@@ -104,7 +105,8 @@ export default function CustomizePageView({
       (draft.logo_url || null) !== (savedSettings.logo_url || null) ||
       (draft.footer || null) !== (savedSettings.footer || null) ||
       draft.shape !== savedSettings.shape ||
-      draft.font !== savedSettings.font
+      draft.font !== savedSettings.font ||
+      Boolean(draft.hide_branding) !== Boolean(savedSettings.hide_branding)
     );
   }, [draft, savedSettings]);
 
@@ -141,7 +143,8 @@ export default function CustomizePageView({
         logo_url: configRes.settings.logo_url || null,
         footer: configRes.settings.footer || null,
         shape: configRes.settings.shape || themesRes.defaults?.shape || 'round',
-        font: configRes.settings.font || themesRes.defaults?.font || 'modern'
+        font: configRes.settings.font || themesRes.defaults?.font || 'modern',
+        hide_branding: Boolean(configRes.settings.hide_branding),
       });
 
       if (configRes.branding) {
@@ -256,7 +259,8 @@ export default function CustomizePageView({
         logo_url: draft.logo_url ? draft.logo_url.trim() : null,
         footer: draft.footer ? draft.footer.trim() : null,
         shape: draft.shape,
-        font: draft.font
+        font: draft.font,
+        ...(canCustomizeBranding ? { hide_branding: Boolean(draft.hide_branding) } : {}),
       };
 
       const res = await updateCustomizeConfig(payload);
@@ -879,6 +883,41 @@ export default function CustomizePageView({
                     </p>
                   )}
                 </div>
+
+                {/* Remove Hamro Branding Toggle */}
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-[#fff2f4]">
+                        Remove Hamro branding
+                      </span>
+                      {!canCustomizeBranding && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>{reqBrandingPlan}+</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#83686e] mt-0.5">
+                      Hide &ldquo;Powered by HamroPay&rdquo; from checkout and receipts
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canCustomizeBranding}
+                    onClick={() => updateDraft({ hide_branding: !draft.hide_branding })}
+                    className={`w-11 h-6 rounded-full p-0.5 transition-all shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      Boolean(draft.hide_branding) && canCustomizeBranding ? 'bg-[#22c55e]' : 'bg-white/15'
+                    }`}
+                    aria-label="Toggle remove Hamro branding"
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        Boolean(draft.hide_branding) && canCustomizeBranding ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -948,14 +987,28 @@ export default function CustomizePageView({
               {/* Preview Container Frame */}
               <div className="rounded-[16px] border border-[rgba(255,23,68,0.22)] bg-[#050003] p-2 flex justify-center shadow-2xl overflow-hidden min-h-[560px]">
                 <div
-                  className="w-full transition-all duration-300 flex justify-center"
+                  className="w-full transition-all duration-300 flex justify-center rounded-2xl overflow-hidden border border-white/5 shadow-inner"
                   style={{ maxWidth: previewDevice === 'mobile' ? '360px' : '520px' }}
                 >
-                  <CheckoutPreview
-                    branding={activeBranding}
+                  <PaymentFlowShell
+                    isPreview
+                    theme={activeBranding}
                     merchantName={draft.brand_name || merchantName}
+                    logoUrl={draft.logo_url || activeBranding.logo_url}
+                    title="Order #1042"
+                    txnId="HP1042SAMPLE"
+                    amountFormatted="499.00"
                     isTestMode={showTestSimulator}
-                    className="rounded-2xl border border-white/5 shadow-inner"
+                    enableUtrEntry={true}
+                    upiId="shop@fam"
+                    upiPayUrl="upi://pay?pa=shop@fam&pn=Store&am=499.00&cu=INR"
+                    isLoading={false}
+                    status="active"
+                    onExpire={() => {}}
+                    onCancelConfirm={async () => {}}
+                    brandPoweredBy={activeBranding.powered_by || 'Hamro Pay'}
+                    footerText={draft.footer || activeBranding.footer}
+                    hideBranding={Boolean(draft.hide_branding) && canCustomizeBranding}
                   />
                 </div>
               </div>
@@ -1043,12 +1096,26 @@ export default function CustomizePageView({
             </button>
           </div>
           <div className="flex-1 flex items-center justify-center pb-8">
-            <div className="w-full max-w-[420px]">
-              <CheckoutPreview
-                branding={activeBranding}
+            <div className="w-full max-w-[420px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+              <PaymentFlowShell
+                isPreview
+                theme={activeBranding}
                 merchantName={draft.brand_name || merchantName}
+                logoUrl={draft.logo_url || activeBranding.logo_url}
+                title="Order #1042"
+                txnId="HP1042SAMPLE"
+                amountFormatted="499.00"
                 isTestMode={showTestSimulator}
-                className="rounded-3xl border border-white/10 shadow-2xl"
+                enableUtrEntry={true}
+                upiId="shop@fam"
+                upiPayUrl="upi://pay?pa=shop@fam&pn=Store&am=499.00&cu=INR"
+                isLoading={false}
+                status="active"
+                onExpire={() => {}}
+                onCancelConfirm={async () => {}}
+                brandPoweredBy={activeBranding.powered_by || 'Hamro Pay'}
+                footerText={draft.footer || activeBranding.footer}
+                hideBranding={Boolean(draft.hide_branding) && canCustomizeBranding}
               />
             </div>
           </div>

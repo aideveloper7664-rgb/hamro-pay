@@ -13,7 +13,6 @@ import { getPayments } from '../services/wallet.service';
 import { getCreditBalance } from '../services/credits.service';
 import { getDaysLeftFromExpiry, normalizePlanName } from '../services/plans.service';
 import { useAuth } from '../context/AuthContext';
-import PaymentRoutingCard from './PaymentRoutingCard';
 
 interface DashboardViewProps {
   profileName: string;
@@ -57,8 +56,6 @@ function DashboardViewInner({
   isPlanLoaded = false,
   onOpenSidebar,
   unreadNotifications = 0,
-  showToast,
-  onCashierChanged,
   isRefreshing = false,
   onRefresh,
   refreshTrigger = 0,
@@ -404,14 +401,6 @@ function DashboardViewInner({
             Upgrade Plan
           </button>
         </div>
-
-        {/* Payment Routing Selector */}
-        <PaymentRoutingCard
-          onViewChange={onViewChange}
-          showToast={showToast}
-          onCashierChanged={() => onCashierChanged?.()}
-          refreshTrigger={refreshTrigger}
-        />
 
         {/* Row 1: 4 cards */}
         <div className="stats-grid">

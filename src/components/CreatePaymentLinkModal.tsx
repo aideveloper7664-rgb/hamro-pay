@@ -12,7 +12,7 @@ interface CreatePaymentLinkModalProps {
     is_test?: boolean;
     redirectUrl: string;
     expiry: string;
-    usageLimit?: number;
+    usageLimit: number | null;
   }) => Promise<void> | void;
   initialData?: {
     title: string;
@@ -33,6 +33,15 @@ interface CreatePaymentLinkModalProps {
   onUpgradeClick?: () => void;
   showToast: ShowToastFn;
 }
+
+const isValidHttpUrl = (raw: string): boolean => {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
 
 export default function CreatePaymentLinkModal({
   isOpen,
@@ -59,6 +68,11 @@ export default function CreatePaymentLinkModal({
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const defaultAllowedExpiry =
+    linkExpiryDays !== null && linkExpiryDays !== undefined && linkExpiryDays < 7
+      ? `${linkExpiryDays}d`
+      : '7d';
+
   useEffect(() => {
     if (isOpen) {
       setAmount(initialData ? String(initialData.amount) : '');
@@ -66,12 +80,18 @@ export default function CreatePaymentLinkModal({
       setNote(initialData ? initialData.note || '' : '');
       setIsTestMode(Boolean(initialData?.is_test));
       setRedirectUrl(initialData ? initialData.redirectUrl || '' : '');
-      setExpiry(initialData ? initialData.expiry || '7d' : '7d');
+      setExpiry(initialData?.expiry || defaultAllowedExpiry);
       setUsageLimit(initialData?.usageLimit ? String(initialData.usageLimit) : '');
-      setIsAdvancedOpen(false);
+      setIsAdvancedOpen(
+        Boolean(
+          initialData?.redirectUrl ||
+            initialData?.usageLimit ||
+            (initialData?.expiry && initialData.expiry !== defaultAllowedExpiry)
+        )
+      );
       setIsSubmitting(false);
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, defaultAllowedExpiry]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -105,6 +125,27 @@ export default function CreatePaymentLinkModal({
       return;
     }
 
+    const trimmedRedirect = redirectUrl.trim();
+    if (trimmedRedirect) {
+      if (trimmedRedirect.length > 500 || !isValidHttpUrl(trimmedRedirect)) {
+        setIsAdvancedOpen(true);
+        showToast('Redirect URL must be a valid http:// or https:// link (max 500 characters).', 'error');
+        return;
+      }
+    }
+
+    const trimmedUsage = usageLimit.trim();
+    let parsedUsageLimit: number | null = null;
+    if (trimmedUsage !== '') {
+      const parsed = Number(trimmedUsage);
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        setIsAdvancedOpen(true);
+        showToast('Usage limit must be a whole number of 1 or higher.', 'error');
+        return;
+      }
+      parsedUsageLimit = parsed;
+    }
+
     setIsSubmitting(true);
     try {
       await onSubmit({
@@ -112,11 +153,14 @@ export default function CreatePaymentLinkModal({
         amount: num,
         note: note.trim(),
         is_test: isTestMode,
-        redirectUrl: redirectUrl.trim(),
+        redirectUrl: trimmedRedirect,
         expiry,
-        usageLimit: usageLimit ? parseInt(usageLimit) : undefined
+        usageLimit: parsedUsageLimit
       });
-    } catch {
+    } catch (err: any) {
+      if (err?.status === 503 && String(err?.code || '').toUpperCase() === 'MIGRATION_NEEDED') {
+        setExpiry(defaultAllowedExpiry);
+      }
       // Error is surfaced via showToast in parent onSubmit; modal stays open
     } finally {
       setIsSubmitting(false);
@@ -310,11 +354,22 @@ export default function CreatePaymentLinkModal({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label className="block text-[11.5px] font-semibold text-[#fce4e8]">Link Expiry</label>
-                    <span className="text-[10.5px] font-semibold text-[#22c55e]">
-                      {linkExpiryDays === null || linkExpiryDays === undefined
-                        ? 'Never expires'
-                        : `Link valid for ${linkExpiryDays} days`}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10.5px] font-semibold text-[#22c55e]">
+                        {linkExpiryDays === null || linkExpiryDays === undefined
+                          ? 'Never expires'
+                          : `Link valid for ${linkExpiryDays} days`}
+                      </span>
+                      {linkExpiryDays !== null && linkExpiryDays !== undefined && onUpgradeClick && (
+                        <button
+                          type="button"
+                          onClick={onUpgradeClick}
+                          className="text-[10px] font-extrabold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                        >
+                          Upgrade
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {[
@@ -331,12 +386,17 @@ export default function CreatePaymentLinkModal({
                         <button
                           key={item.id}
                           type="button"
-                          disabled={isLockedByPlan}
-                          onClick={() => !isLockedByPlan && setExpiry(item.id)}
+                          onClick={() => {
+                            if (isLockedByPlan) {
+                              onUpgradeClick?.();
+                            } else {
+                              setExpiry(item.id);
+                            }
+                          }}
                           title={isLockedByPlan ? `Upgrade plan for ${item.label} expiry` : undefined}
                           className={`py-2.5 px-3 rounded-[10px] border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                             isLockedByPlan
-                              ? 'bg-black/40 border-white/5 text-[#83686e] opacity-55 cursor-not-allowed'
+                              ? 'bg-black/40 border-amber-500/20 text-[#9c8187] hover:border-amber-500/40 cursor-pointer'
                               : expiry === item.id
                                 ? 'bg-[#ff1744]/20 border-[#ff1744]/60 text-white shadow-sm cursor-pointer'
                                 : 'bg-[#110508] border-[rgba(255,23,68,0.18)] text-[#d4c2c7] hover:border-[rgba(255,23,68,0.45)] hover:text-white cursor-pointer'
@@ -344,6 +404,11 @@ export default function CreatePaymentLinkModal({
                         >
                           {isLockedByPlan && <Lock className="w-3 h-3 text-[#ffb020]" />}
                           <span>{item.label}</span>
+                          {isLockedByPlan && (
+                            <span className="text-[9px] uppercase font-extrabold text-amber-300 ml-0.5">
+                              Upgrade
+                            </span>
+                          )}
                         </button>
                       );
                     })}

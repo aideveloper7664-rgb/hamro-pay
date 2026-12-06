@@ -4,16 +4,19 @@ export interface PaymentLink {
   title: string;
   amount: number;
   orders: number;
+  total_orders?: number;
   active: boolean;
   is_test?: boolean;
   date: string;
   note?: string;
   payment_url?: string;
   redirectUrl?: string;
+  redirect_url?: string | null;
   expiry?: string;
   expires_at?: string | null;
   created_at?: string;
   usageLimit?: number;
+  usage_limit?: number | null;
 }
 
 export interface Transaction {
@@ -90,6 +93,9 @@ export interface PlanDefinition {
   qr_theme: boolean;
   branding: boolean;
   multiple_pages: boolean;
+  store_orders_per_month?: number | null;
+  store_products?: number | null;
+  store_custom?: boolean;
 }
 
 export interface PlanUsage {
@@ -133,11 +139,19 @@ export interface StoreConfig {
 export interface StoreUsage {
   products_used: number;
   products_limit: number | null;
+  orders_used?: number;
+  orders_limit?: number | null;
+}
+
+export interface StoreLimits {
+  can_customize: boolean;
+  can_hide_branding: boolean;
 }
 
 export interface StoreDashboardData {
   store: StoreConfig | null;
   usage: StoreUsage;
+  limits?: StoreLimits;
   plan?: PlanDefinition | null;
 }
 

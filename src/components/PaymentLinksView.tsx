@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
 import {
   Link as LinkIcon,
   Search,
@@ -15,7 +16,8 @@ import {
   MoreHorizontal,
   Power,
   FlaskConical,
-  PauseCircle
+  PauseCircle,
+  QrCode
 } from 'lucide-react';
 import { PaymentLink } from '../types';
 import { deleteLink, getLinkPaymentUrl } from '../services/paymentLink.service';
@@ -33,6 +35,8 @@ interface PaymentLinksViewProps {
   onViewChange?: (view: string) => void;
   unreadNotifications?: number;
   isLoading?: boolean;
+  hasActiveCashier?: boolean;
+  onConnectAccount?: () => void;
 }
 
 const isValidDateStr = (val?: string | null): boolean => {
@@ -69,6 +73,8 @@ export default function PaymentLinksView({
   onOpenSidebar,
   onViewChange,
   isLoading = false,
+  hasActiveCashier = true,
+  onConnectAccount,
 }: PaymentLinksViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Expired' | 'Disabled'>('All');
@@ -77,8 +83,10 @@ export default function PaymentLinksView({
   const [copiedId, setCopiedId] = useState<string | number | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | number | null>(null);
   const [confirmLiveModal, setConfirmLiveModal] = useState<{ id: string | number; nextIsTest: boolean } | null>(null);
+  const [qrDownloadLink, setQrDownloadLink] = useState<PaymentLink | null>(null);
 
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
+  const qrCanvasContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (openMenuId === null) return;
@@ -156,6 +164,26 @@ export default function PaymentLinksView({
         showToast('Could not copy link.', 'error');
       });
   };
+
+  useEffect(() => {
+    if (!qrDownloadLink) return;
+    const timer = window.setTimeout(() => {
+      const canvas = qrCanvasContainerRef.current?.querySelector('canvas');
+      if (canvas) {
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        const safeSlug = (qrDownloadLink.link_id || qrDownloadLink.id || 'link')
+          .toString()
+          .replace(/[^a-z0-9_-]/gi, '');
+        a.download = `hamropay-qr-${safeSlug}.png`;
+        a.click();
+        showToast('Payment QR downloaded.', 'success');
+      }
+      setQrDownloadLink(null);
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [qrDownloadLink, showToast]);
 
   const handleDelete = async (link: PaymentLink) => {
     setDeletingId(link.id);
@@ -363,6 +391,9 @@ export default function PaymentLinksView({
               const calculatedTotal = link.is_test ? 0 : link.amount * link.orders;
               const checkoutUrl = getCheckoutUrl(link);
               const expired = isLinkExpired(link);
+              const usageLimitVal = link.usageLimit ?? link.usage_limit ?? null;
+              const usedCount = Number(link.total_orders ?? link.orders ?? 0);
+              const isUsedUp = usageLimitVal !== null && usageLimitVal > 0 && usedCount >= usageLimitVal;
               const expiryFormatted = formatDisplayDate(link.expires_at || link.expiry);
               const isMenuOpen = openMenuId === link.id;
               const isToggling = togglingLinkId === link.id;
@@ -382,7 +413,7 @@ export default function PaymentLinksView({
                   className={`relative p-5 rounded-[14px] bg-[#110508] border transition-all flex flex-col gap-4 ${
                     isMenuOpen ? 'z-30' : 'z-0'
                   } ${
-                    expired
+                    expired || isUsedUp
                       ? 'border-[rgba(255,23,68,0.16)] opacity-85'
                       : link.active
                         ? 'border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)]'
@@ -397,37 +428,51 @@ export default function PaymentLinksView({
                       </h3>
                       {link.is_test && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-300 uppercase tracking-wider shrink-0">
-                          TEST
+                          Test
                         </span>
                       )}
                     </div>
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border ${
-                        expired
-                          ? 'bg-white/5 border-white/10 text-[#a08b92]'
-                          : link.active
-                            ? 'bg-emerald-500/12 border-emerald-500/25 text-[#22c55e]'
-                            : 'bg-amber-500/12 border-amber-500/25 text-amber-300'
-                      }`}
-                    >
-                      {expired ? (
-                        <>
-                          <Clock className="w-3 h-3" />
-                          <span>Expired</span>
-                        </>
-                      ) : link.active ? (
-                        <>
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Active</span>
-                        </>
-                      ) : (
-                        <>
-                          <PauseCircle className="w-3 h-3" />
-                          <span>Paused</span>
-                        </>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {usageLimitVal !== null && usageLimitVal > 0 && (
+                        <span className="px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-semibold text-[#d4c2c7] tabular-nums">
+                          {usedCount} / {usageLimitVal} used
+                        </span>
                       )}
-                    </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border ${
+                          isUsedUp
+                            ? 'bg-amber-500/12 border-amber-500/25 text-amber-300'
+                            : expired
+                              ? 'bg-white/5 border-white/10 text-[#a08b92]'
+                              : link.active
+                                ? 'bg-emerald-500/12 border-emerald-500/25 text-[#22c55e]'
+                                : 'bg-amber-500/12 border-amber-500/25 text-amber-300'
+                        }`}
+                      >
+                        {isUsedUp ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Used up</span>
+                          </>
+                        ) : expired ? (
+                          <>
+                            <Clock className="w-3 h-3" />
+                            <span>Expired</span>
+                          </>
+                        ) : link.active ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Active</span>
+                          </>
+                        ) : (
+                          <>
+                            <PauseCircle className="w-3 h-3" />
+                            <span>Paused</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Row 2: Amount & Paid Stats */}
@@ -525,6 +570,17 @@ export default function PaymentLinksView({
                     >
                       <Eye className="w-4 h-4" />
                     </a>
+
+                    {/* Download QR PNG */}
+                    <button
+                      type="button"
+                      onClick={() => setQrDownloadLink(link)}
+                      className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[rgba(255,60,95,0.45)] text-[#d4c2c7] hover:text-white grid place-items-center transition shrink-0 cursor-pointer"
+                      title="Download QR PNG"
+                      aria-label="Download QR PNG"
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </button>
 
                     {/* More Menu Toggle */}
                     <button
@@ -651,16 +707,49 @@ export default function PaymentLinksView({
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
             </div>
-            <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">No payment links yet</div>
-            <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
-              Create your first payment link to start receiving payments.
-            </div>
-            <button
-              onClick={onCreateNewLink}
-              className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
-            >
-              Create Link
-            </button>
+            {paymentLinks.length === 0 && !hasActiveCashier ? (
+              <>
+                <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">
+                  Connect payment account
+                </div>
+                <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
+                  Link your FamPay, Paytm MID, or Amazon Pay account first so customers can pay directly to your UPI.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => (onConnectAccount ? onConnectAccount() : onViewChange?.('fampay'))}
+                  className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
+                >
+                  Connect payment account
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">
+                  {paymentLinks.length === 0 ? 'No payment links yet' : 'No matching links'}
+                </div>
+                <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
+                  {paymentLinks.length === 0
+                    ? 'Create your first payment link to start receiving payments.'
+                    : 'Try adjusting your search or filter.'}
+                </div>
+                {paymentLinks.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={onCreateNewLink}
+                    className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
+                  >
+                    Create first link
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {qrDownloadLink && (
+          <div ref={qrCanvasContainerRef} className="sr-only" aria-hidden="true">
+            <QRCodeCanvas value={getCheckoutUrl(qrDownloadLink)} size={512} level="M" includeMargin />
           </div>
         )}
 

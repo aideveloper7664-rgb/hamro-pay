@@ -2,8 +2,23 @@ import { apiCall } from './api';
 
 const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || 'https://hamro-pay-kilj.vercel.app';
 
-export const createLink = async (data: { title: string; amount: number; note?: string; is_test?: boolean }) =>
+export interface CreatePaymentLinkPayload {
+  title: string;
+  amount: number;
+  note?: string;
+  is_test?: boolean;
+  redirect_url?: string | null;
+  usage_limit?: number | null;
+  expiry_days?: number | 'never';
+}
+
+export const createLink = async (data: CreatePaymentLinkPayload) =>
   apiCall('/api/payment-link/create', 'POST', data);
+
+export const updateLink = async (
+  linkId: string,
+  data: Partial<CreatePaymentLinkPayload> & { status?: 'active' | 'inactive' }
+) => apiCall(`/api/payment-link/${encodeURIComponent(linkId)}`, 'PATCH', data);
 
 export const getLinks = async () => apiCall('/api/payment-link/list');
 

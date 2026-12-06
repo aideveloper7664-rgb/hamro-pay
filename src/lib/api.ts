@@ -70,7 +70,7 @@ export const ApiService = {
     }
   },
 
-  async getLinks(localFallback?: PaymentLink[]) {
+  async getLinks(_localFallback?: PaymentLink[]) {
     try {
       const data = await apiCall('/api/payment-link/list', 'GET');
       const list = Array.isArray(data) ? data : (data?.links || []);
@@ -82,13 +82,24 @@ export const ApiService = {
         active: item.status === 'active',
         is_test: !!item.is_test,
         note: item.note || '',
-        orders: item.total_orders || item.orders || 0,
+        orders: Number(item.total_orders ?? item.orders ?? 0),
+        total_orders: Number(item.total_orders ?? item.orders ?? 0),
         date: item.created_at
           ? new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
           : 'Recent',
         created_at: item.created_at || undefined,
         expires_at: item.expires_at || null,
         expiry: item.expires_at || item.expiry || undefined,
+        redirectUrl: item.redirect_url || undefined,
+        redirect_url: item.redirect_url || null,
+        usageLimit:
+          item.usage_limit !== null && item.usage_limit !== undefined
+            ? Number(item.usage_limit)
+            : undefined,
+        usage_limit:
+          item.usage_limit !== null && item.usage_limit !== undefined
+            ? Number(item.usage_limit)
+            : null,
         payment_url: item.payment_url || '',
       }));
       return { links: mapped, isSimulated: false };
@@ -100,12 +111,39 @@ export const ApiService = {
 
   async createLink(link: Omit<PaymentLink, 'id' | 'orders' | 'date'>, _localFallback?: PaymentLink[]) {
     try {
-      const data = await apiCall('/api/payment-link/create', 'POST', {
+      const payload: Record<string, any> = {
         title: link.title,
         amount: link.amount,
         note: (link as any).note || '',
         is_test: !!link.is_test,
-      });
+      };
+
+      const rawRedirect = link.redirectUrl ?? link.redirect_url;
+      payload.redirect_url =
+        typeof rawRedirect === 'string' && rawRedirect.trim() ? rawRedirect.trim() : null;
+
+      const rawUsage = link.usageLimit ?? link.usage_limit;
+      payload.usage_limit =
+        rawUsage !== undefined && rawUsage !== null && Number.isInteger(Number(rawUsage)) && Number(rawUsage) >= 1
+          ? Number(rawUsage)
+          : null;
+
+      if (link.expiry !== undefined && link.expiry !== null && link.expiry !== '') {
+        const expNorm = String(link.expiry).trim().toLowerCase();
+        if (expNorm === 'never') {
+          payload.expiry_days = 'never';
+        } else {
+          const m = expNorm.match(/^(\d+)d?$/);
+          if (m) {
+            const days = Number(m[1]);
+            if (Number.isInteger(days) && days >= 1 && days <= 3650) {
+              payload.expiry_days = days;
+            }
+          }
+        }
+      }
+
+      const data = await apiCall('/api/payment-link/create', 'POST', payload);
       const realId = data?.link_id || data?.id;
       if (!realId) {
         throw new Error('Backend did not return a valid link_id');
@@ -118,13 +156,24 @@ export const ApiService = {
         active: data.status === 'active',
         is_test: !!data.is_test,
         note: data.note || (link as any).note || '',
-        orders: 0,
+        orders: Number(data.total_orders ?? 0),
+        total_orders: Number(data.total_orders ?? 0),
         date: data.created_at
           ? new Date(data.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
           : 'Created just now',
         created_at: data.created_at || undefined,
         expires_at: data.expires_at || null,
         expiry: data.expires_at || data.expiry || undefined,
+        redirectUrl: data.redirect_url || payload.redirect_url || undefined,
+        redirect_url: data.redirect_url ?? payload.redirect_url ?? null,
+        usageLimit:
+          data.usage_limit !== undefined && data.usage_limit !== null
+            ? Number(data.usage_limit)
+            : payload.usage_limit ?? undefined,
+        usage_limit:
+          data.usage_limit !== undefined && data.usage_limit !== null
+            ? Number(data.usage_limit)
+            : payload.usage_limit ?? null,
         payment_url: data.payment_url || '',
       };
       return { link: newLink, isSimulated: false };
@@ -142,6 +191,32 @@ export const ApiService = {
     if (updates.is_test !== undefined) payload.is_test = updates.is_test;
     if (updates.active !== undefined) payload.status = updates.active ? 'active' : 'inactive';
     if ((updates as any).status !== undefined) payload.status = (updates as any).status;
+    if ('redirectUrl' in updates || 'redirect_url' in updates) {
+      const rawRedirect = updates.redirectUrl ?? updates.redirect_url;
+      payload.redirect_url =
+        typeof rawRedirect === 'string' && rawRedirect.trim() ? rawRedirect.trim() : null;
+    }
+    if ('usageLimit' in updates || 'usage_limit' in updates) {
+      const rawUsage = updates.usageLimit ?? updates.usage_limit;
+      payload.usage_limit =
+        rawUsage !== undefined && rawUsage !== null && Number.isInteger(Number(rawUsage)) && Number(rawUsage) >= 1
+          ? Number(rawUsage)
+          : null;
+    }
+    if ('expiry' in updates && updates.expiry !== undefined && updates.expiry !== null && updates.expiry !== '') {
+      const expNorm = String(updates.expiry).trim().toLowerCase();
+      if (expNorm === 'never') {
+        payload.expiry_days = 'never';
+      } else {
+        const m = expNorm.match(/^(\d+)d?$/);
+        if (m) {
+          const days = Number(m[1]);
+          if (Number.isInteger(days) && days >= 1 && days <= 3650) {
+            payload.expiry_days = days;
+          }
+        }
+      }
+    }
 
     const data = await apiCall(`/api/payment-link/${id}`, 'PATCH', payload);
     return { success: true, data, isSimulated: false };

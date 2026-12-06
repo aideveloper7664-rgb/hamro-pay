@@ -25,8 +25,9 @@ import {
   resetStoreCustomization,
   updateStoreCustomization,
 } from '../services/store.service';
-import { ShowToastFn } from '../services/plans.service';
+import { notifyApiOrPlanError, ShowToastFn } from '../services/plans.service';
 import {
+  CurrentPlanState,
   PublicStoreProduct,
   StoreConfig,
   StoreCustomization,
@@ -49,6 +50,7 @@ interface StoreDesignTabProps {
   showToast: ShowToastFn;
   onViewChange: (view: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  planState?: CurrentPlanState | null;
 }
 
 type AccordionId =
@@ -117,6 +119,7 @@ export default function StoreDesignTab({
   showToast,
   onViewChange,
   onDirtyChange,
+  planState,
 }: StoreDesignTabProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -125,6 +128,7 @@ export default function StoreDesignTab({
   const [draft, setDraft] = useState<StoreCustomization>(DEFAULT_STORE_CUSTOMIZATION);
   const [options, setOptions] = useState<StoreCustomizeOptions>({});
   const [textLimits, setTextLimits] = useState<Record<string, number>>({});
+  const [canCustomize, setCanCustomize] = useState(true);
   const [canHideBranding, setCanHideBranding] = useState(false);
 
   const [openSection, setOpenSection] = useState<AccordionId | null>('theme');
@@ -134,6 +138,9 @@ export default function StoreDesignTab({
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [brandingLockedError, setBrandingLockedError] = useState<string | null>(null);
+
+  const effectiveCanCustomize =
+    canCustomize && planState?.plan?.store_custom !== false;
 
   const loadCustomization = useCallback(async () => {
     setIsLoading(true);
@@ -152,6 +159,7 @@ export default function StoreDesignTab({
       setDraft(mergedCurrent);
       setOptions(res.options || {});
       setTextLimits(res.text_limits || {});
+      setCanCustomize(Boolean(res.can_customize));
       setCanHideBranding(Boolean(res.can_hide_branding));
     } catch (err: any) {
       setLoadError(err?.message || 'Could not load store design settings.');
@@ -243,6 +251,13 @@ export default function StoreDesignTab({
 
   const handleSave = async () => {
     if (!isDirty) return;
+    if (!effectiveCanCustomize) {
+      showToast('Customizing your storefront design requires an upgraded plan.', 'error', {
+        label: 'Upgrade',
+        onClick: () => onViewChange('pricing'),
+      });
+      return;
+    }
     setInlineError(null);
     setBrandingLockedError(null);
 
@@ -263,7 +278,14 @@ export default function StoreDesignTab({
       showToast('Store design saved and live!', 'success');
     } catch (err: any) {
       const code = String(err?.code || err?.data?.code || '').toUpperCase();
-      if (err?.status === 403 && code === 'PLAN_FEATURE') {
+      if (err?.status === 403 && code === 'PLAN_STORE_CUSTOMIZE') {
+        setCanCustomize(false);
+        const msg =
+          err?.message ||
+          'Customizing your storefront design requires an upgraded plan.';
+        setInlineError(msg);
+        notifyApiOrPlanError(err, msg, showToast, () => onViewChange('pricing'));
+      } else if (err?.status === 403 && code === 'PLAN_FEATURE') {
         setCanHideBranding(false);
         setDraft((prev) => ({ ...prev, hide_branding: false }));
         const msg =
@@ -271,11 +293,11 @@ export default function StoreDesignTab({
           'Hiding HamroPay branding requires the ADVANCE or ELITE plan.';
         setBrandingLockedError(msg);
         setOpenSection('products');
-        showToast(msg, 'error');
+        notifyApiOrPlanError(err, msg, showToast, () => onViewChange('pricing'));
       } else {
         const msg = err?.message || 'Failed to save design settings.';
         setInlineError(msg);
-        showToast(msg, 'error');
+        notifyApiOrPlanError(err, msg, showToast, () => onViewChange('pricing'));
       }
     } finally {
       setIsSaving(false);
@@ -405,13 +427,40 @@ export default function StoreDesignTab({
 
         <button
           type="button"
+          disabled={!effectiveCanCustomize}
           onClick={() => setIsResetModalOpen(true)}
-          className="px-3.5 py-2 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-[#d4c2c7] hover:text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto whitespace-nowrap"
+          className="px-3.5 py-2 rounded-[10px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-semibold text-[#d4c2c7] hover:text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset design</span>
         </button>
       </div>
+
+      {!effectiveCanCustomize && (
+        <div className="p-4 rounded-[14px] bg-gradient-to-r from-[rgba(255,23,68,0.16)] to-[rgba(255,176,32,0.08)] border border-[rgba(255,23,68,0.35)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-[10px] bg-[#ff1744]/20 border border-[#ff1744]/35 grid place-items-center text-[#ff4d6d] shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="font-display text-xs font-bold text-white">
+                Storefront Design Locked on {planState?.plan?.name || 'Current Plan'}
+              </div>
+              <p className="text-[11.5px] text-[#e5d2d6] mt-0.5">
+                Customizing your storefront design requires an upgraded plan. Controls below are read-only.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onViewChange('pricing')}
+            className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_6px_16px_rgba(255,23,68,0.28)] hover:brightness-110 transition cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <span>Upgrade</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {inlineError && (
         <div className="p-3.5 rounded-[12px] bg-[#ff1744]/12 border border-[rgba(255,23,68,0.35)] flex items-start gap-2.5 text-xs font-semibold text-rose-200">
@@ -423,7 +472,12 @@ export default function StoreDesignTab({
       {/* Main Split Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Controls + Sticky Save Bar */}
-        <div className="xl:col-span-6 space-y-3">
+        <fieldset
+          disabled={!effectiveCanCustomize}
+          className={`xl:col-span-6 space-y-3 min-w-0 ${
+            !effectiveCanCustomize ? 'opacity-60 pointer-events-none select-none' : ''
+          }`}
+        >
           {/* 1. THEME */}
           <section className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] overflow-hidden">
             {renderAccordionHeader(
@@ -1288,7 +1342,7 @@ export default function StoreDesignTab({
 
               <button
                 type="button"
-                disabled={!isDirty || isSaving}
+                disabled={!isDirty || isSaving || !effectiveCanCustomize}
                 onClick={handleSave}
                 className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-xs font-semibold text-white shadow-[0_6px_16px_rgba(255,23,68,0.28)] hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
@@ -1301,7 +1355,7 @@ export default function StoreDesignTab({
               </button>
             </div>
           </div>
-        </div>
+        </fieldset>
 
         {/* RIGHT COLUMN: Sticky Live Preview */}
         <div className="xl:col-span-6 xl:sticky xl:top-6 space-y-3">

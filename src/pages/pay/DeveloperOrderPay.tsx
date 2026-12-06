@@ -480,6 +480,8 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       defaultExpirySeconds={600}
       brandPoweredBy={branding.powered_by || 'HamroPay'}
       footerText={branding.footer}
+      theme={branding}
+      hideBranding={Boolean(branding.hide_branding)}
       isTestMode={isTestMode}
       isEmbeddedQuery={isEmbeddedQuery}
       isPopupEmbedded={isPopupEmbedded}
@@ -497,6 +499,7 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       }}
       redirectCountdown={redirectCountdown}
       redirectUrl={data?.redirect_url}
+      onContinueRedirect={data?.redirect_url ? handleManualRedirect : undefined}
       testActions={
         isTestMode
           ? {

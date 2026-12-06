@@ -120,21 +120,29 @@ const formatINR = (amount: number) =>
     maximumFractionDigits: 2,
   })}`;
 
-const sanitizeCustomerError = (err: any, status?: number): string => {
+const sanitizeCustomerError = (
+  err: any,
+  status?: number,
+  isCheckout = false
+): string => {
+  const effectiveStatus = status ?? err?.status;
+  if (isCheckout && (effectiveStatus === 403 || effectiveStatus === 429)) {
+    return 'This store is not accepting orders right now.';
+  }
   const code = String(err?.code || err?.data?.code || '').toUpperCase();
-  if (status === 429 || err?.status === 429) {
+  if (effectiveStatus === 429) {
     return 'Too many requests. Please wait a moment and try again.';
   }
   const rawMsg = String(err?.message || '').trim();
   const hasInternalWords = /\b(plan|credits?|hamro\s*cash|subscription|tier)\b/i.test(
     rawMsg
   );
-  if (code === 'STORE_AMOUNT_LIMIT' || err?.status === 403) {
+  if (code === 'STORE_AMOUNT_LIMIT' || effectiveStatus === 403) {
     return !hasInternalWords && rawMsg
       ? rawMsg
       : 'Order amount exceeds the allowed checkout limit for this store.';
   }
-  if (err?.status === 409) {
+  if (effectiveStatus === 409) {
     return !hasInternalWords && rawMsg
       ? rawMsg
       : 'Some items are out of stock or this store is temporarily unable to accept payments.';
@@ -635,7 +643,7 @@ export const StorefrontRenderer: React.FC<StorefrontRendererProps> = ({
         }
       );
     } catch (err: any) {
-      setCheckoutError(sanitizeCustomerError(err, err?.status));
+      setCheckoutError(sanitizeCustomerError(err, err?.status, true));
     } finally {
       setIsCheckingOut(false);
     }

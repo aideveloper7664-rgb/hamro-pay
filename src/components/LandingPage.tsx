@@ -246,7 +246,7 @@ const FAQS = [
   },
   {
     q: 'What makes HamroPay different from other gateways?',
-    a: 'HamroPay combines a direct 0-paperwork UPI payment gateway, a digital storefront with automatic delivery, 5+ checkout themes, Hamro Credits, and 25% referral cashback in one workspace.',
+    a: 'HamroPay combines a direct 0-paperwork UPI payment gateway, a digital storefront with automatic delivery, 5+ checkout themes, Hamro Credits, and referral rewards in one workspace.',
   },
 ];
 
@@ -370,9 +370,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
 
   // Counters animation trigger
   const [statsVisible, setStatsVisible] = useState(false);
-  const [refVisible, setRefVisible] = useState(false);
-  const [statVals, setStatVals] = useState({ vol: 0, biz: 0, up: 0, ref: 0 });
-  const [refCashVal, setRefCashVal] = useState(0);
+  const [statVals, setStatVals] = useState({ vol: 0, biz: 0, up: 0 });
 
   const stepsRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLElement>(null);
@@ -477,61 +475,33 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
     return () => io.disconnect();
   }, []);
 
-  // Stats & referral counter observers
+  // Stats counter observer
   useEffect(() => {
-    const obsList: IntersectionObserver[] = [];
-
-    if (statsRef.current) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting && !statsVisible) {
-            setStatsVisible(true);
-            obs.disconnect();
-            const t0 = performance.now();
-            const tick = (t: number) => {
-              const p = Math.min(1, (t - t0) / 1300);
-              const e = 1 - Math.pow(1 - p, 3);
-              setStatVals({
-                vol: Math.round(1 * e),
-                biz: Math.round(1000 * e),
-                up: Number((99.9 * e).toFixed(1)),
-                ref: Math.round(25 * e),
-              });
-              if (p < 1) requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-          }
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(statsRef.current);
-      obsList.push(obs);
-    }
-
-    if (referralCardRef.current) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting && !refVisible) {
-            setRefVisible(true);
-            obs.disconnect();
-            const t0 = performance.now();
-            const tick = (t: number) => {
-              const p = Math.min(1, (t - t0) / 1200);
-              const e = 1 - Math.pow(1 - p, 3);
-              setRefCashVal(Math.round(25 * e));
-              if (p < 1) requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-          }
-        },
-        { threshold: 0.35 }
-      );
-      obs.observe(referralCardRef.current);
-      obsList.push(obs);
-    }
-
-    return () => obsList.forEach((o) => o.disconnect());
-  }, [statsVisible, refVisible]);
+    if (!statsRef.current) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !statsVisible) {
+          setStatsVisible(true);
+          obs.disconnect();
+          const t0 = performance.now();
+          const tick = (t: number) => {
+            const p = Math.min(1, (t - t0) / 1300);
+            const e = 1 - Math.pow(1 - p, 3);
+            setStatVals({
+              vol: Math.round(1 * e),
+              biz: Math.round(1000 * e),
+              up: Number((99.9 * e).toFixed(1)),
+            });
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      },
+      { threshold: 0.35 }
+    );
+    obs.observe(statsRef.current);
+    return () => obs.disconnect();
+  }, [statsVisible]);
 
   // Bento spotlight
   const handleBentoPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -2445,8 +2415,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             <span>Uptime SLA</span>
           </div>
           <div>
-            <b>{statVals.ref}%</b>
-            <span>Referral cashback</span>
+            <b>&lt; 2s</b>
+            <span>Direct UPI settlement</span>
           </div>
         </div>
       </section>
@@ -2457,8 +2427,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           <div>
             <h2 className="hp-r">Invite a business, earn cashback</h2>
             <p className="hp-sub hp-r">
-              Every business you refer to HamroPay earns you 25% cashback. Share your referral link
-              from the dashboard and watch your Hamro Credits grow.
+              Earn cashback in Hamro Credits when someone you referred buys Hamro Credits for the first time. Share your referral link from the dashboard.
             </p>
             <div className="hp-cb hp-r" style={{ marginTop: '24px' }}>
               <button
@@ -2482,10 +2451,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
                 [170, 28, 2.6],
               ]}
             />
-            <b className="hp-rn">{refCashVal}%</b>
+            <b className="hp-rn">
+              <FontAwesomeIcon icon={faGift} />
+            </b>
             <h3 className="text-2xl font-extrabold text-white mt-1 mb-2">Referral cashback</h3>
             <p className="text-sm text-[#d4b8be]">
-              Credited straight to your Hamro Credits balance on their first credit purchase. No cap on how many businesses you invite.
+              Credited straight to your Hamro Credits balance when someone you referred buys Hamro Credits for the first time.
             </p>
           </div>
         </div>

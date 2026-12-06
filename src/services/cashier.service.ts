@@ -1,4 +1,4 @@
-import { apiCall } from './api';
+import { apiCall, apiCallFull } from './api';
 
 export type CashierType = 'fampay' | 'amazon' | 'paytm' | 'paytm_mid';
 
@@ -188,7 +188,7 @@ export const deleteCashier = async (id: string) => {
 
 export const getActiveCashier = async (apiKey?: string): Promise<CashierAccount | null> => {
   try {
-    const res: any = await apiCall(
+    const res: any = await apiCallFull(
       '/api/cashier/active?soft=1',
       'GET',
       undefined,

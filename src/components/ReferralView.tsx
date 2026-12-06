@@ -9,6 +9,7 @@ interface ReferralViewProps {
 export default function ReferralView({ showToast }: ReferralViewProps) {
   const [info, setInfo] = useState<ReferralInfo | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isCopiedCode, setIsCopiedCode] = useState<boolean>(false);
   const [isCopiedUrl, setIsCopiedUrl] = useState<boolean>(false);
 
@@ -18,24 +19,13 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
 
   const loadReferral = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await getReferralInfo();
       setInfo(data);
-    } catch (err) {
-      // Local fallback
-      setInfo({
-        referral_code: 'HPF8RJRG4',
-        referral_url: 'https://hamro-pay-kilj.vercel.app/register?ref=HPF8RJRG4',
-        total_referrals: 12,
-        successful_referrals: 8,
-        total_earnings: 2450,
-        cashback_percent: 25,
-        referred_merchants: [
-          { id: '1', name: 'Pokhara Traders', date: '2026-09-10', status: 'Active', reward: 450 },
-          { id: '2', name: 'Kathmandu Crafts', date: '2026-09-12', status: 'Active', reward: 800 },
-          { id: '3', name: 'Himalaya Mart', date: '2026-09-15', status: 'Pending', reward: 0 },
-        ]
-      });
+    } catch (err: any) {
+      setInfo(null);
+      setLoadError(err?.message || 'Could not load referral details right now.');
     } finally {
       setIsLoading(false);
     }
@@ -45,15 +35,24 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
     loadReferral();
   }, []);
 
-  const referralCode = info?.referral_code || info?.code || 'HPF8RJRG4';
-  const referralUrl = info?.referral_url || `https://hamro-pay-kilj.vercel.app/register?ref=${referralCode}`;
+  const referralCode = info?.referral_code || info?.code || '';
+  const originBase =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://hamro-pay-kilj.vercel.app';
+  const referralUrl = info?.referral_url || (referralCode ? `${originBase}/register?ref=${referralCode}` : '');
   const totalReferrals = info?.total_referrals ?? info?.referrals_count ?? 0;
   const successfulReferrals = info?.successful_referrals ?? 0;
   const totalEarnings = info?.total_earnings ?? info?.referralEarnings ?? 0;
-  const cashbackPercent = Number(info?.cashback_percent ?? 25);
+  const cashbackPercent =
+    info?.cashback_percent !== undefined && info?.cashback_percent !== null
+      ? Number(info.cashback_percent)
+      : null;
+  const cashbackLabel = cashbackPercent !== null ? `${cashbackPercent}%` : '';
   const merchantsList = info?.referred_merchants || info?.list || [];
 
   const handleCopyCode = () => {
+    if (!referralCode) return;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(referralCode);
     }
@@ -63,6 +62,7 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
   };
 
   const handleCopyUrl = () => {
+    if (!referralUrl) return;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(referralUrl);
     }
@@ -81,7 +81,9 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           </div>
           <div className="hp-w-page-info">
             <h1>Refer &amp; Earn</h1>
-            <p>Earn <strong>{cashbackPercent}% cashback in Hamro Credits</strong> when someone you referred buys Hamro Credits for the first time!</p>
+            <p>
+              Earn <strong>{cashbackLabel ? `${cashbackLabel} cashback` : 'cashback'} in Hamro Credits</strong> when someone you referred buys Hamro Credits for the first time!
+            </p>
           </div>
         </div>
 
@@ -96,13 +98,30 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
         </button>
       </div>
 
+      {loadError && (
+        <div className="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadReferral}
+            className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Hero Banner: Referral Code & URL */}
       <div className="hp-ref-hero-card">
         <div className="hp-ref-hero-title">
-          Share your link. Earn <span style={{ color: '#ffb834' }}>{cashbackPercent}% Cashback</span> in Credits.
+          Share your link. Earn{' '}
+          <span style={{ color: '#ffb834' }}>
+            {cashbackLabel ? `${cashbackLabel} Cashback` : 'Cashback'}
+          </span>{' '}
+          in Credits.
         </div>
         <div className="hp-ref-hero-desc">
-          You receive <strong>{cashbackPercent}% in Hamro Credits</strong> when someone you referred buys Hamro Credits for the first time.
+          You receive <strong>{cashbackLabel ? `${cashbackLabel} in Hamro Credits` : 'Hamro Credits'}</strong> when someone you referred buys Hamro Credits for the first time.
         </div>
 
         {/* Code Display Box */}
@@ -110,19 +129,21 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           <div style={{ fontSize: '10.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1.4px', color: 'rgba(255,255,255,0.8)', marginBottom: '4px' }}>
             YOUR REFERRAL CODE
           </div>
-          <div className="hp-ref-code-value">{referralCode}</div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.7)', marginTop: '4px', fontFamily: 'monospace' }}>
-            URL: {referralUrl}
-          </div>
+          <div className="hp-ref-code-value">{referralCode || (isLoading ? '...' : '—')}</div>
+          {referralUrl && (
+            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.7)', marginTop: '4px', fontFamily: 'monospace' }}>
+              URL: {referralUrl}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons Row */}
         <div className="hp-ref-hero-actions">
-          <button onClick={handleCopyCode} className="hp-ref-hero-btn">
+          <button onClick={handleCopyCode} disabled={!referralCode} className="hp-ref-hero-btn disabled:opacity-50">
             {isCopiedCode ? <Check /> : <Copy />}
             <span>{isCopiedCode ? 'Code Copied!' : 'Copy Referral Code'}</span>
           </button>
-          <button onClick={handleCopyUrl} className="hp-ref-hero-btn">
+          <button onClick={handleCopyUrl} disabled={!referralUrl} className="hp-ref-hero-btn disabled:opacity-50">
             {isCopiedUrl ? <Check /> : <Share2 />}
             <span>{isCopiedUrl ? 'URL Copied!' : 'Copy Invitation Link'}</span>
           </button>
@@ -164,9 +185,11 @@ export default function ReferralView({ showToast }: ReferralViewProps) {
           <div className="hp-ref-info-icon red">
             <Zap />
           </div>
-          <div className="hp-ref-info-title">{cashbackPercent}% First Credit Purchase Reward</div>
+          <div className="hp-ref-info-title">
+            {cashbackLabel ? `${cashbackLabel} First Credit Purchase Reward` : 'First Credit Purchase Reward'}
+          </div>
           <div className="hp-ref-info-desc">
-            Earn {cashbackPercent}% in Hamro Credits when someone you referred buys Hamro Credits for the first time.
+            Earn {cashbackLabel ? `${cashbackLabel} ` : ''}in Hamro Credits when someone you referred buys Hamro Credits for the first time.
           </div>
         </div>
 

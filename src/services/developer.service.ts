@@ -59,3 +59,44 @@ export const getApiOrders = async () => apiCall('/api/developer/orders');
 
 export const createApiOrder = async (data: { amount: number; title?: string }, apiKey: string) =>
   apiCall('/api/developer/create-order', 'POST', data, { 'X-HamroAPI-Key': apiKey });
+
+export interface RoutingAccount {
+  id: string;
+  _id?: string;
+  type?: string;
+  cashier_type?: string;
+  upi_id?: string;
+  upiId?: string;
+  phone?: string;
+  is_active?: boolean;
+  isActive?: boolean;
+  allowed_by_plan?: boolean;
+  label?: string;
+}
+
+export interface DeveloperRoutingResponse {
+  accounts: RoutingAccount[];
+  active_cashier_id?: string | null;
+  note?: string;
+}
+
+export const getDeveloperRouting = async (): Promise<DeveloperRoutingResponse> => {
+  const res: any = await apiCallFull('/api/developer/routing');
+  const payload = res?.data !== undefined && !Array.isArray(res.data) ? res.data : res;
+  const rawAccounts = Array.isArray(payload?.accounts)
+    ? payload.accounts
+    : Array.isArray(payload?.cashiers)
+      ? payload.cashiers
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+  return {
+    accounts: rawAccounts.filter((a: any) => a && (a.id || a._id)),
+    active_cashier_id: payload?.active_cashier_id ?? res?.active_cashier_id ?? null,
+    note: payload?.note ?? res?.note,
+  };
+};
+
+export const updateDeveloperRouting = async (cashierId: string) =>
+  apiCall('/api/developer/routing', 'PUT', { cashier_id: cashierId });

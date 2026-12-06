@@ -120,6 +120,53 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
 
   const accountsText = formatAccountsText(plan.accounts);
 
+  const storeProductsFeature =
+    plan.store_products !== undefined
+      ? [
+          {
+            text:
+              plan.store_products === null
+                ? 'Unlimited store products'
+                : plan.store_products === 0
+                  ? 'Store products'
+                  : `${plan.store_products.toLocaleString('en-IN')} store products`,
+            locked: plan.store_products === 0,
+            bold:
+              plan.store_products === null
+                ? 'Unlimited'
+                : plan.store_products === 0
+                  ? ''
+                  : String(plan.store_products),
+          },
+        ]
+      : [];
+
+  const storeOrdersFeature =
+    plan.store_orders_per_month !== undefined
+      ? [
+          {
+            text:
+              plan.store_orders_per_month === null
+                ? 'Unlimited store orders/mo'
+                : plan.store_orders_per_month === 0
+                  ? 'Store orders'
+                  : `${plan.store_orders_per_month.toLocaleString('en-IN')}/mo store orders`,
+            locked: plan.store_orders_per_month === 0,
+            bold:
+              plan.store_orders_per_month === null
+                ? 'Unlimited'
+                : plan.store_orders_per_month === 0
+                  ? ''
+                  : `${plan.store_orders_per_month.toLocaleString('en-IN')}/mo`,
+          },
+        ]
+      : [];
+
+  const storeCustomFeature =
+    plan.store_custom !== undefined
+      ? [{ text: 'Custom store design', locked: !plan.store_custom, bold: '' }]
+      : [];
+
   return [
     { text: linksText, locked: false, bold: linksBold },
     { text: expiryText, locked: false, bold: expiryBold },
@@ -127,6 +174,9 @@ const buildPlanFeatures = (plan: PlanDefinition) => {
     { text: commissionText, locked: false, bold: commissionBold },
     { text: accountsText, locked: false, bold: '' },
     { text: webhooksText, locked: webhooksLocked, bold: webhooksBold },
+    ...storeProductsFeature,
+    ...storeOrdersFeature,
+    ...storeCustomFeature,
     { text: 'Developer Portal & API', locked: !hasDeveloperPortalAccess(plan), bold: '' },
     { text: 'API integration docs', locked: !hasApiDocsAccess(plan), bold: '' },
     { text: 'Custom themes & QR styling', locked: !(plan.custom_pages || plan.qr_theme), bold: '' },
@@ -779,7 +829,15 @@ export default function PricingView({
 
       {/* Note */}
       <div className="plan-note">
-        Choose <strong>1 to 24 months</strong> (save up to 25%). Upgrades &amp; renewals activate automatically via <strong>UPI QR</strong>.
+        Choose <strong>1 to 24 months</strong>
+        {(() => {
+          const maxDisc = globalDurations.reduce(
+            (m, d) => Math.max(m, Number(d.discount_percent || 0)),
+            0
+          );
+          return maxDisc > 0 ? ` (save up to ${maxDisc}%)` : '';
+        })()}
+        . Upgrades &amp; renewals activate automatically via <strong>UPI QR</strong>.
       </div>
 
       {/* Billing Order History */}

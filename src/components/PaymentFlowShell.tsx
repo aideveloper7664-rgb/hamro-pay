@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { BrandingObject, DEFAULT_BRANDING } from '../services/customize.service';
 import {
   AlertTriangle,
   ArrowRight,
@@ -87,6 +88,12 @@ export interface PaymentFlowShellProps {
     onAction: (action: 'success' | 'failed' | 'cancelled') => void;
   };
 
+  theme?: BrandingObject | null;
+  isPreview?: boolean;
+  hideBranding?: boolean;
+  paymentsLeftText?: string | null;
+  onContinueRedirect?: () => void;
+
   onExpire: () => void;
   onDownloadQr?: () => void;
   isDownloadingQr?: boolean;
@@ -166,6 +173,12 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
   testActions,
 
+  theme,
+  isPreview = false,
+  hideBranding,
+  paymentsLeftText,
+  onContinueRedirect,
+
   onExpire,
   onDownloadQr,
   isDownloadingQr = false,
@@ -189,6 +202,17 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
   const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
   const [receiptDownloaded, setReceiptDownloaded] = useState(false);
 
+  const effectiveTheme = theme || DEFAULT_BRANDING;
+  const isThemed = Boolean(
+    theme &&
+      (isPreview ||
+        (theme.theme_id && theme.theme_id !== 'default') ||
+        theme.custom_color ||
+        (theme.shape && theme.shape !== 'round') ||
+        (theme.font && theme.font !== 'modern'))
+  );
+  const shouldHideBranding = Boolean(hideBranding ?? effectiveTheme.hide_branding);
+
   const utrInputRef = useRef<HTMLInputElement | null>(null);
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
@@ -201,8 +225,12 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
     setQrImgError(false);
   }, [qrImageSrc]);
 
-  // Countdown clock
+  // Countdown clock (frozen in preview mode)
   useEffect(() => {
+    if (isPreview) {
+      setSecondsLeft(defaultExpirySeconds);
+      return;
+    }
     if (isLoading || status !== 'active') {
       if (status === 'expired') setSecondsLeft(0);
       return;
@@ -252,7 +280,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [expiresAt, serverTimeOffset, defaultExpirySeconds, isLoading, status]);
+  }, [expiresAt, serverTimeOffset, defaultExpirySeconds, isLoading, status, isPreview]);
 
   // Confetti pieces generated cleanly when paid
   const confettiPieces = useMemo<ConfettiPiece[]>(() => {
@@ -316,7 +344,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
     cancelStep === 1 ? '33%' : cancelStep === 2 ? '68%' : cancelStep === 3 ? '100%' : '0%';
 
   const resolvedDoneLabel =
-    doneLabel || (redirectUrl ? 'Return to Merchant' : 'OK');
+    doneLabel || (redirectUrl ? 'Continue' : 'OK');
 
   const resolvedReason =
     resultInfo?.reason ||
@@ -578,9 +606,11 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
       ctx.font = '500 13px Poppins, system-ui, sans-serif';
       ctx.fillText('SSL Secured   •   256-bit Encrypted   •   UPI Verified', width / 2, 845);
 
-      ctx.fillStyle = '#cbb6bb';
-      ctx.font = '600 14.5px Poppins, system-ui, sans-serif';
-      ctx.fillText(`Powered by ${brandPoweredBy}`, width / 2, 882);
+      if (!shouldHideBranding) {
+        ctx.fillStyle = '#cbb6bb';
+        ctx.font = '600 14.5px Poppins, system-ui, sans-serif';
+        ctx.fillText(`Powered by ${brandPoweredBy}`, width / 2, 882);
+      }
 
       const safeFileId = String(resolvedTxnId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'payment';
       const fileName = `receipt-${safeFileId}.png`;
@@ -624,8 +654,23 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
     ? 'hp-pay-shell hp-pay-embedded'
     : 'hp-pay-shell';
 
+  const stageStyle = (
+    isThemed
+      ? {
+          ...(effectiveTheme.vars || {}),
+          ...(isPreview ? { minHeight: '580px', height: 'auto' } : {}),
+        }
+      : isPreview
+      ? { minHeight: '580px', height: 'auto' }
+      : undefined
+  ) as React.CSSProperties | undefined;
+
   return (
-    <div className="hp-pay-stage">
+    <div
+      className={`hp-pay-stage ${isThemed ? 'is-themed' : ''} ${isPreview ? 'is-preview' : ''}`}
+      data-mode={isThemed ? effectiveTheme.mode || 'dark' : undefined}
+      style={stageStyle}
+    >
       <style>{`
         .hp-pay-stage {
           --hp-crimson: #ff2d2d;
@@ -856,6 +901,97 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         .hp-pay-contact-fab.is-hidden {
           opacity: 0;
           pointer-events: none;
+        }
+        /* Unified Merchant Branding Theme & Preview Mode Overrides */
+        .hp-pay-stage.is-themed {
+          --hp-crimson: var(--hp-accent, #ff2d55);
+          --hp-crimson-deep: var(--hp-accent-2, #be123c);
+          background: var(--hp-bg);
+          color: var(--hp-text);
+          font-family: var(--hp-font, 'Poppins', system-ui, sans-serif);
+        }
+        .hp-pay-stage.is-themed .hp-pay-shell,
+        .hp-pay-stage.is-themed .hp-pay-page {
+          background: var(--hp-bg);
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-head {
+          background: var(--hp-surface);
+          border-bottom-color: var(--hp-accent);
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-head h1 {
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-close {
+          background: var(--hp-surface-2);
+          color: var(--hp-text);
+          border: 1px solid var(--hp-border);
+        }
+        .hp-pay-stage.is-themed .hp-pay-hero {
+          background: var(--hp-surface-2);
+          color: var(--hp-text);
+          border-bottom: 1px solid var(--hp-border);
+        }
+        .hp-pay-stage.is-themed .hp-pay-hero * {
+          color: inherit;
+        }
+        .hp-pay-stage.is-themed .hp-pay-hero .hp-pay-muted {
+          color: var(--hp-muted);
+        }
+        .hp-pay-stage.is-themed .hp-pay-body {
+          background: transparent;
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-card {
+          background: var(--hp-surface);
+          border-color: var(--hp-border);
+          border-radius: var(--hp-radius, 16px);
+          color: var(--hp-text);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+        }
+        .hp-pay-stage.is-themed .hp-pay-card-label {
+          color: var(--hp-accent);
+        }
+        .hp-pay-stage.is-themed .hp-pay-card-sub {
+          color: var(--hp-muted);
+        }
+        .hp-pay-stage.is-themed .hp-pay-upi-strip {
+          background: var(--hp-surface-2);
+          border-color: var(--hp-border);
+          border-radius: var(--hp-radius-btn, 10px);
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-inp {
+          background: var(--hp-surface-2);
+          border-color: var(--hp-border);
+          border-radius: var(--hp-radius-btn, 11px);
+          color: var(--hp-text);
+        }
+        .hp-pay-stage.is-themed .hp-pay-logo,
+        .hp-pay-stage.is-themed .hp-pay-verify-btn,
+        .hp-pay-stage.is-themed .hp-pay-contact-fab,
+        .hp-pay-stage.is-themed .hp-pay-upi-cta {
+          background: var(--hp-grad);
+          color: var(--hp-on-accent);
+          border-radius: var(--hp-radius-btn, 11px);
+          box-shadow: 0 6px 18px var(--hp-glow, rgba(255,45,85,0.28));
+        }
+        .hp-pay-stage.is-preview {
+          min-height: 580px;
+          height: auto;
+        }
+        .hp-pay-stage.is-preview .hp-pay-shell {
+          height: auto;
+          min-height: 580px;
+        }
+        .hp-pay-stage.is-preview .hp-pay-page {
+          position: relative;
+          inset: auto;
+          overflow-y: visible;
+        }
+        .hp-pay-stage.is-preview .hp-pay-body {
+          padding-bottom: 68px;
         }
         /* Splash overlay */
         .hp-pay-splash {
@@ -1163,9 +1299,12 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                 <h1 className="m-0 text-[15px] font-semibold text-white leading-tight truncate">
                   {merchantName}
                 </h1>
-                <div className="flex items-center gap-1.5 text-[11px] text-[#ffb3b3] mt-0.5 font-medium">
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#ff2d2d] inline-flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+                <div className={`flex items-center gap-1.5 text-[11px] mt-0.5 font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#ffb3b3]'}`}>
+                  <span
+                    className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
+                    style={isThemed ? { background: 'var(--hp-accent)', color: 'var(--hp-on-accent)' } : { background: '#ff2d2d', color: '#ffffff' }}
+                  >
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </span>
                   <span>Verified Merchant</span>
                 </div>
@@ -1175,6 +1314,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                 className="hp-pay-close"
                 aria-label="Cancel payment"
                 onClick={() => {
+                  if (isPreview) return;
                   if (status === 'active') {
                     setShowCancelModal(true);
                   } else if (onDone) {
@@ -1190,27 +1330,35 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           {/* Crimson Amount Hero */}
           <section className="hp-pay-hero">
             <div className="relative w-full max-w-[680px] mx-auto">
-              <div className="text-[11px] uppercase tracking-[0.2em] text-[#c4aeb2] font-medium">
+              <div className={`text-[11px] uppercase tracking-[0.2em] font-medium ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
                 TOTAL AMOUNT DUE
               </div>
-              <div className="mt-2 text-[14.5px] text-white font-medium flex items-center justify-center gap-1.5">
-                <ArrowRight className="w-3.5 h-3.5 text-[#ff2d2d] shrink-0" />
+              <div className="mt-2 text-[14.5px] font-medium flex items-center justify-center gap-1.5">
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: isThemed ? 'var(--hp-accent)' : '#ff2d2d' }} />
                 <span>Pay to</span>
                 <span className="truncate max-w-[260px] font-semibold">{merchantName}</span>
               </div>
 
               {title && title !== merchantName && (
-                <div className="text-[11.5px] text-[#d6bfc4] mt-1 truncate max-w-[340px] mx-auto">
+                <div className={`text-[11.5px] mt-1 truncate max-w-[340px] mx-auto ${isThemed ? 'hp-pay-muted' : 'text-[#d6bfc4]'}`}>
                   {title}
                 </div>
               )}
 
-              <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono text-[#c9b4b9] tracking-wide">
+              <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono tracking-wide">
                 <span>#</span>
                 <span className="truncate max-w-[280px]">{txnId}</span>
               </div>
 
-              <div className="mt-1 text-[50px] sm:text-[52px] font-bold tracking-tight leading-[1.12] tabular-nums text-white">
+              {paymentsLeftText && (
+                <div className="mt-1.5">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold">
+                    {paymentsLeftText}
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-1 text-[50px] sm:text-[52px] font-bold tracking-tight leading-[1.12] tabular-nums">
                 <span className="text-[25px] font-semibold mr-0.5 opacity-90">₹</span>
                 {displayAmountClean}
               </div>
@@ -1222,16 +1370,16 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               )}
 
               {note && (
-                <p className="mt-1.5 text-[11.5px] text-[#cbb6bb] max-w-[360px] mx-auto leading-snug">
+                <p className={`mt-1.5 text-[11.5px] max-w-[360px] mx-auto leading-snug ${isThemed ? 'hp-pay-muted' : 'text-[#cbb6bb]'}`}>
                   {note}
                 </p>
               )}
 
-              <div className="mt-3.5 text-[10.5px] uppercase tracking-[0.14em] text-[#c4aeb2]">
+              <div className={`mt-3.5 text-[10.5px] uppercase tracking-[0.14em] ${isThemed ? 'hp-pay-muted' : 'text-[#c4aeb2]'}`}>
                 EXPIRES IN
               </div>
               <div
-                className={`mt-0.5 text-[22px] font-bold tracking-[0.14em] tabular-nums text-white ${
+                className={`mt-0.5 text-[22px] font-bold tracking-[0.14em] tabular-nums ${
                   isLowTime ? 'hp-pay-timer-low' : ''
                 }`}
               >
@@ -1312,17 +1460,17 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
               !isTestMode && (
                 /* Live QR & UPI Card */
                 <div className="hp-pay-card">
-                  <div className="flex items-center justify-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.1em] uppercase">
+                  <div className="flex items-center justify-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.1em] uppercase hp-pay-card-label">
                     <QrCode className="w-3.5 h-3.5" />
                     <span>SCAN QR CODE</span>
                   </div>
-                  <p className="text-center text-[#8a8f98] text-[12px] mt-1.5 mb-3">
+                  <p className="text-center text-[#8a8f98] text-[12px] mt-1.5 mb-3 hp-pay-card-sub">
                     Use any UPI app on your phone
                   </p>
 
                   {/* Supported UPI Apps (Real deep links when UPI URI is available) */}
                   <div className="flex justify-center gap-2.5 flex-wrap">
-                    {upiPayUrl ? (
+                    {upiPayUrl && !isPreview ? (
                       <>
                         <a
                           href={upiPayUrl}
@@ -1401,19 +1549,21 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
                   {/* UPI ID copy strip if present */}
                   {upiId && (
-                    <div className="mb-3 px-3 py-2 rounded-[10px] bg-[#fdf6f7] border border-[#f5dfe2] flex items-center justify-between gap-2">
+                    <div className="hp-pay-upi-strip mb-3 px-3 py-2 rounded-[10px] bg-[#fdf6f7] border border-[#f5dfe2] flex items-center justify-between gap-2">
                       <div className="min-w-0 text-left">
-                        <div className="text-[9.5px] uppercase tracking-wider font-bold text-[#9a868b]">
+                        <div className={`text-[9.5px] uppercase tracking-wider font-bold ${isThemed ? 'hp-pay-card-sub' : 'text-[#9a868b]'}`}>
                           UPI ID
                         </div>
-                        <div className="font-mono text-[12px] font-semibold text-[#2a1a1c] truncate">
+                        <div className={`font-mono text-[12px] font-semibold truncate ${isThemed ? '' : 'text-[#2a1a1c]'}`}>
                           {upiId}
                         </div>
                       </div>
-                      {onCopyUpi && (
+                      {(onCopyUpi || isPreview) && (
                         <button
                           type="button"
-                          onClick={() => onCopyUpi(upiId)}
+                          onClick={() => {
+                            if (!isPreview) onCopyUpi?.(upiId);
+                          }}
                           className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#ecd5d8] text-[11px] font-semibold text-[#c8102e] flex items-center gap-1 cursor-pointer hover:border-[#ff2d2d] transition shrink-0"
                         >
                           {isUpiCopied ? (
@@ -1434,7 +1584,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
                   {/* Actions: Download QR + Open UPI App */}
                   <div className="space-y-2">
-                    {onDownloadQr && (qrImageSrc || upiPayUrl) && (
+                    {onDownloadQr && !isPreview && (qrImageSrc || upiPayUrl) && (
                       <button
                         type="button"
                         onClick={onDownloadQr}
@@ -1448,8 +1598,9 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
                     {upiPayUrl && (
                       <a
-                        href={upiPayUrl}
-                        className="w-full min-h-[42px] py-2.5 px-4 rounded-[10px] bg-gradient-to-br from-[#ff4d4d] to-[#c8102e] text-white font-semibold text-[13px] flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(200,16,46,0.28)] no-underline hover:brightness-105 transition"
+                        href={isPreview ? '#preview-upi' : upiPayUrl}
+                        onClick={isPreview ? (e) => e.preventDefault() : undefined}
+                        className="hp-pay-upi-cta w-full min-h-[42px] py-2.5 px-4 rounded-[10px] bg-gradient-to-br from-[#ff4d4d] to-[#c8102e] text-white font-semibold text-[13px] flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(200,16,46,0.28)] no-underline hover:brightness-105 transition"
                       >
                         <Smartphone className="w-4 h-4" />
                         <span>Pay via UPI App</span>
@@ -1484,11 +1635,11 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
             {enableUtrEntry && (
               <div className="hp-pay-card">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.09em] uppercase">
+                  <div className="flex items-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.09em] uppercase hp-pay-card-label">
                     <Receipt className="w-3.5 h-3.5" />
                     <span>{isTestMode ? 'TEST UTR SIMULATOR' : 'ALREADY PAID? ENTER UTR'}</span>
                   </div>
-                  {isTestMode && onFillTestUtr && (
+                  {isTestMode && onFillTestUtr && !isPreview && (
                     <button
                       type="button"
                       onClick={onFillTestUtr}
@@ -1505,22 +1656,23 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                     type="text"
                     inputMode={isTestMode ? 'numeric' : 'text'}
                     value={utr}
-                    onChange={onUtrChange}
+                    onChange={isPreview ? undefined : onUtrChange}
+                    readOnly={isPreview}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && onVerifyUtr) {
+                      if (!isPreview && e.key === 'Enter' && onVerifyUtr) {
                         onVerifyUtr();
                       }
                     }}
                     placeholder={isTestMode ? '000000000000' : 'UTR / Reference number'}
                     maxLength={30}
                     autoComplete="off"
-                    disabled={isVerifyingUtr || status !== 'active'}
+                    disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
                     className={`hp-pay-inp ${isShaking || verifyError ? 'is-err' : ''}`}
                   />
                   <button
                     type="button"
-                    onClick={onVerifyUtr}
-                    disabled={isVerifyingUtr || status !== 'active'}
+                    onClick={isPreview ? undefined : onVerifyUtr}
+                    disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
                     className="hp-pay-verify-btn shrink-0"
                   >
                     {isVerifyingUtr ? (
@@ -1540,7 +1692,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                   </p>
                 )}
 
-                <div className="mt-2.5 text-[11px] text-[#8f8a8c] flex items-center gap-1.5">
+                <div className="mt-2.5 text-[11px] text-[#8f8a8c] flex items-center gap-1.5 hp-pay-card-sub">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#ff2d2d] shrink-0" />
                   <span>{utrHintText || 'Find UTR in your bank app transaction history'}</span>
                 </div>
@@ -1551,30 +1703,32 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
 
             {/* Trust Strip & Brand Footer */}
             <div className="w-full max-w-[820px] mx-auto mt-4">
-              <div className="flex justify-center items-center gap-4 text-[10.5px] text-[#7a828e] my-2 flex-wrap">
+              <div className={`flex justify-center items-center gap-4 text-[10.5px] my-2 flex-wrap ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
                 <span className="inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <ShieldCheck className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
                   <span>SSL Secured</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <Lock className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
                   <span>256-bit Encrypted</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5 text-[#c8102e]" />
+                  <Check className="w-3.5 h-3.5" style={{ color: isThemed ? 'var(--hp-accent)' : '#c8102e' }} />
                   <span>UPI Verified</span>
                 </span>
               </div>
 
               {footerText && footerText.trim() && (
-                <p className="text-center text-[11px] text-[#7a828e] mt-1 px-2 break-words">
+                <p className={`text-center text-[11px] mt-1 px-2 break-words ${isThemed ? 'hp-pay-card-sub' : 'text-[#7a828e]'}`}>
                   {footerText.trim()}
                 </p>
               )}
 
-              <div className="text-center text-[10.5px] text-[#8a8f98] mt-1">
-                Powered by <span className="font-semibold text-[#5a4a4e]">{brandPoweredBy}</span>
-              </div>
+              {!shouldHideBranding && (
+                <div className={`text-center text-[10.5px] mt-1 ${isThemed ? 'hp-pay-card-sub' : 'text-[#8a8f98]'}`}>
+                  Powered by <span className={`font-semibold ${isThemed ? '' : 'text-[#5a4a4e]'}`}>{brandPoweredBy}</span>
+                </div>
+              )}
             </div>
           </main>
         </div>
@@ -1583,7 +1737,9 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
         {!isLoading && status === 'active' && (
           <button
             type="button"
-            onClick={() => setShowContactModal(true)}
+            onClick={() => {
+              if (!isPreview) setShowContactModal(true);
+            }}
             className={`hp-pay-contact-fab ${isSheetOpen ? 'is-hidden' : ''}`}
           >
             <Headphones className="w-4 h-4" />
@@ -1963,13 +2119,13 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
                   Payment confirmed. Returning to merchant page...
                 </div>
               ) : (
-                onDone && (
+                (redirectUrl ? (onContinueRedirect || onDone) : onDone) && (
                   <button
                     type="button"
-                    onClick={onDone}
+                    onClick={redirectUrl ? (onContinueRedirect || onDone) : onDone}
                     className="w-full min-h-[48px] mt-3 py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
                   >
-                    {resolvedDoneLabel}
+                    {redirectUrl ? 'Continue' : resolvedDoneLabel}
                   </button>
                 )
               )}

@@ -26,7 +26,22 @@ interface PayPageProps {
   onBackToDashboard?: () => void;
 }
 
-type ErrorKind = '404' | '409' | '429' | 'link_expired' | 'network' | 'no_upi' | 'order_unsupported' | 'inactive' | 'generic';
+type ErrorKind = '404' | '409' | '429' | 'link_expired' | 'link_used_up' | 'network' | 'no_upi' | 'order_unsupported' | 'inactive' | 'generic';
+
+const getSafeRedirectUrl = (raw?: string | null): string | null => {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 const getInitialPayId = (): string => {
   if (typeof window !== 'undefined') {
@@ -97,6 +112,7 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [redirectCountdown, setRedirectCountdown] = useState<number | null>(null);
 
   const isTerminal = isSuccess || isExpired || isCancelled || errorKind !== null || Boolean(failedState);
 
@@ -230,15 +246,24 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
     try {
       const res = await fetch(`${API_URL}/api/payment-link/${encodeURIComponent(id)}`);
+      const resData = await res.json().catch(() => null);
+      const resCode = String(resData?.code || '').toUpperCase();
 
-      if (res.status === 410) {
-        setErrorKind('link_expired');
-        setErrorMessage('This payment link has expired and can no longer accept payments.');
+      if (resCode === 'LINK_USED_UP') {
+        setErrorKind('link_used_up');
+        setErrorMessage(resData?.message || 'This link has reached its limit');
         setIsLoading(false);
         return;
       }
 
-      if (res.status === 403) {
+      if (resCode === 'LINK_EXPIRED' || res.status === 410) {
+        setErrorKind('link_expired');
+        setErrorMessage(resData?.message || 'This payment link has expired and can no longer accept payments.');
+        setIsLoading(false);
+        return;
+      }
+
+      if (resCode === 'LINK_DISABLED' || res.status === 403) {
         setErrorKind('inactive');
         setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
         setIsLoading(false);
@@ -254,45 +279,14 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
       if (res.status === 409) {
         setErrorKind('409');
-        setErrorMessage('This merchant cannot accept payments right now');
+        setErrorMessage(resData?.message || 'This merchant cannot accept payments right now');
         setIsLoading(false);
         return;
       }
 
       if (!res.ok) {
-        let msg = `Payment error (${res.status})`;
-        try {
-          const errData = await res.json();
-          if (errData?.code === 'LINK_EXPIRED') {
-            setErrorKind('link_expired');
-            setErrorMessage(errData?.message || 'This payment link has expired and can no longer accept payments.');
-            setIsLoading(false);
-            return;
-          }
-          if (errData?.code === 'LINK_DISABLED') {
-            setErrorKind('inactive');
-            setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
-            setIsLoading(false);
-            return;
-          }
-          if (errData?.message) msg = errData.message;
-        } catch {}
         setErrorKind('generic');
-        setErrorMessage(msg);
-        setIsLoading(false);
-        return;
-      }
-
-      const resData = await res.json();
-      if (resData?.code === 'LINK_EXPIRED') {
-        setErrorKind('link_expired');
-        setErrorMessage(resData?.message || 'This payment link has expired and can no longer accept payments.');
-        setIsLoading(false);
-        return;
-      }
-      if (resData?.code === 'LINK_DISABLED') {
-        setErrorKind('inactive');
-        setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
+        setErrorMessage(resData?.message || `Payment error (${res.status})`);
         setIsLoading(false);
         return;
       }
@@ -308,6 +302,14 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       if (!paymentData || paymentData.amount === undefined || paymentData.amount === null) {
         setErrorKind('404');
         setErrorMessage('This payment link is invalid or has been removed');
+        setIsLoading(false);
+        return;
+      }
+
+      if (paymentData.status === 'used_up') {
+        setErrorKind('link_used_up');
+        setErrorMessage('This link has reached its limit');
+        setData(paymentData);
         setIsLoading(false);
         return;
       }
@@ -357,13 +359,22 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
             body: JSON.stringify(existingSid ? { session_id: existingSid } : {})
           });
 
-          if (sRes.status === 410) {
-            setErrorKind('link_expired');
-            setErrorMessage('This payment link has expired and can no longer accept payments.');
+          const sJson = await sRes.json().catch(() => null);
+          const sCode = String(sJson?.code || '').toUpperCase();
+
+          if (sCode === 'LINK_USED_UP') {
+            setErrorKind('link_used_up');
+            setErrorMessage(sJson?.message || 'This link has reached its limit');
             setIsLoading(false);
             return;
           }
-          if (sRes.status === 403) {
+          if (sCode === 'LINK_EXPIRED' || sRes.status === 410) {
+            setErrorKind('link_expired');
+            setErrorMessage(sJson?.message || 'This payment link has expired and can no longer accept payments.');
+            setIsLoading(false);
+            return;
+          }
+          if (sCode === 'LINK_DISABLED' || sRes.status === 403) {
             setErrorKind('inactive');
             setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
             setIsLoading(false);
@@ -377,47 +388,23 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
           }
           if (sRes.status === 409) {
             setErrorKind('409');
-            setErrorMessage('This merchant cannot accept payments right now');
+            setErrorMessage(sJson?.message || 'This merchant cannot accept payments right now');
             setIsLoading(false);
             return;
           }
           if (sRes.status === 429) {
-            let msg = 'Too many people are paying right now. Please try again in a minute.';
-            try {
-              const errData = await sRes.json();
-              if (errData?.message) msg = errData.message;
-            } catch {}
             setErrorKind('429');
-            setErrorMessage(msg);
+            setErrorMessage(sJson?.message || 'Too many people are paying right now. Please try again in a minute.');
             setIsLoading(false);
             return;
           }
 
-          if (!sRes.ok) {
-            let msg = 'Unable to start checkout session';
-            try {
-              const errData = await sRes.json();
-              if (errData?.code === 'LINK_EXPIRED') {
-                setErrorKind('link_expired');
-                setErrorMessage(errData?.message || 'This payment link has expired and can no longer accept payments.');
-                setIsLoading(false);
-                return;
-              }
-              if (errData?.code === 'LINK_DISABLED') {
-                setErrorKind('inactive');
-                setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
-                setIsLoading(false);
-                return;
-              }
-              if (errData?.message) msg = errData.message;
-            } catch {}
+          if (!sRes.ok || !sJson) {
             setErrorKind('generic');
-            setErrorMessage(msg);
+            setErrorMessage(sJson?.message || 'Unable to start checkout session');
             setIsLoading(false);
             return;
           }
-
-          const sJson = await sRes.json();
           if (sJson.test_mode) {
             paymentData.is_test = true;
             setData({ ...paymentData, is_test: true });
@@ -541,9 +528,15 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         }
 
         if (res.status === 410) {
+          const errJson = await res.json().catch(() => null);
           try { sessionStorage.removeItem(`hamropay_session_${idRef.current}`); } catch {}
-          setErrorKind('link_expired');
-          setErrorMessage('This payment link has expired and can no longer accept payments.');
+          if (String(errJson?.code || '').toUpperCase() === 'LINK_USED_UP') {
+            setErrorKind('link_used_up');
+            setErrorMessage(errJson?.message || 'This link has reached its limit');
+          } else {
+            setErrorKind('link_expired');
+            setErrorMessage(errJson?.message || 'This payment link has expired and can no longer accept payments.');
+          }
           return;
         }
 
@@ -553,8 +546,16 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
 
           const statusJson = await res.json();
           const stData = statusJson?.data;
+          const stCode = String(statusJson?.code || stData?.code || '').toUpperCase();
 
-          if (statusJson?.code === 'LINK_EXPIRED' || stData?.code === 'LINK_EXPIRED') {
+          if (stCode === 'LINK_USED_UP' || stData?.status === 'used_up') {
+            try { sessionStorage.removeItem(`hamropay_session_${idRef.current}`); } catch {}
+            setErrorKind('link_used_up');
+            setErrorMessage(statusJson?.message || 'This link has reached its limit');
+            return;
+          }
+
+          if (stCode === 'LINK_EXPIRED') {
             try { sessionStorage.removeItem(`hamropay_session_${idRef.current}`); } catch {}
             setErrorKind('link_expired');
             setErrorMessage(statusJson?.message || 'This payment link has expired and can no longer accept payments.');
@@ -639,6 +640,27 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       inFlightRef.current = false;
     };
   }, [sessionId, isTerminal]);
+
+  const safeRedirectUrl = getSafeRedirectUrl(data?.redirect_url || data?.redirectUrl);
+
+  useEffect(() => {
+    if (!isSuccess || !safeRedirectUrl || isEmbeddedQuery) {
+      setRedirectCountdown(null);
+      return;
+    }
+    setRedirectCountdown(3);
+    const interval = setInterval(() => {
+      setRedirectCountdown((prev) => {
+        if (prev === null || prev <= 1) {
+          clearInterval(interval);
+          window.location.href = safeRedirectUrl;
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isSuccess, safeRedirectUrl, isEmbeddedQuery]);
 
   // Cancel Payment Flow
   const handleCancelPayment = async () => {
@@ -756,7 +778,16 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         resData = {};
       }
 
-      if (res.status === 410 || resData?.code === 'LINK_EXPIRED') {
+      const verifyCode = String(resData?.code || '').toUpperCase();
+      if (verifyCode === 'LINK_USED_UP') {
+        try { sessionStorage.removeItem(`hamropay_session_${id}`); } catch {}
+        setErrorKind('link_used_up');
+        setErrorMessage(resData?.message || 'This link has reached its limit');
+        setIsVerifying(false);
+        return;
+      }
+
+      if (res.status === 410 || verifyCode === 'LINK_EXPIRED') {
         try { sessionStorage.removeItem(`hamropay_session_${id}`); } catch {}
         setErrorKind('link_expired');
         setErrorMessage(resData?.message || 'This payment link has expired and can no longer accept payments.');
@@ -764,7 +795,7 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         return;
       }
 
-      if (res.status === 403 || resData?.code === 'LINK_DISABLED') {
+      if (res.status === 403 || verifyCode === 'LINK_DISABLED') {
         setErrorKind('inactive');
         setErrorMessage('This payment link is currently disabled by the merchant. Please contact the merchant.');
         setIsVerifying(false);
@@ -845,11 +876,21 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
     ? 'error'
     : 'active';
 
+  const paymentsLeftText = (() => {
+    if (data?.usage_limit === null || data?.usage_limit === undefined) return null;
+    const rawLeft =
+      typeof data.payments_left === 'number'
+        ? data.payments_left
+        : Math.max(0, Number(data.usage_limit) - Number(data.total_orders ?? data.orders ?? 0));
+    return `${rawLeft} ${rawLeft === 1 ? 'payment' : 'payments'} left`;
+  })();
+
   const errorTitleMap: Record<ErrorKind, string> = {
     '404': 'Payment Link Not Found',
     '409': 'Merchant Unavailable',
     '429': 'Too Many Checkouts',
     link_expired: 'This link has expired',
+    link_used_up: 'Link Limit Reached',
     network: 'Connection Error',
     no_upi: 'Payment Unavailable',
     order_unsupported: 'Payment Link Required',
@@ -871,6 +912,18 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       defaultExpirySeconds={TOTAL_SECONDS}
       brandPoweredBy={branding.powered_by || 'HamroPay'}
       footerText={branding.footer}
+      theme={branding}
+      hideBranding={Boolean(branding.hide_branding)}
+      paymentsLeftText={paymentsLeftText}
+      redirectCountdown={redirectCountdown}
+      redirectUrl={safeRedirectUrl}
+      onContinueRedirect={
+        safeRedirectUrl
+          ? () => {
+              window.location.href = safeRedirectUrl;
+            }
+          : undefined
+      }
       isTestMode={isTestMode}
       isEmbeddedQuery={isEmbeddedQuery}
       upiId={activeUpi}

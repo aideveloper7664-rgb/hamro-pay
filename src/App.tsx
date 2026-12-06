@@ -974,6 +974,8 @@ export default function App() {
           <PaymentLinksView
             paymentLinks={paymentLinks}
             isLoading={!isLinksLoaded}
+            hasActiveCashier={Boolean(activeCashier)}
+            onConnectAccount={() => setIsNoCashierModalOpen(true)}
             onToggleActive={handleToggleLinkActive}
             onToggleTestMode={handleToggleLinkTestMode}
             togglingLinkId={togglingLinkId}
@@ -1185,6 +1187,7 @@ export default function App() {
             showToast={showToast}
             onViewChange={handleSafeViewChange}
             onDirtyChange={setHasUnsavedStoreDesign}
+            planState={currentPlanState}
           />
         );
 
@@ -1468,8 +1471,10 @@ export default function App() {
                     note: data.note,
                     is_test: data.is_test,
                     redirectUrl: data.redirectUrl,
+                    redirect_url: data.redirectUrl || null,
                     expiry: data.expiry,
-                    usageLimit: data.usageLimit,
+                    usageLimit: data.usageLimit ?? undefined,
+                    usage_limit: data.usageLimit ?? null,
                     date: 'Updated just now'
                   };
                 }
@@ -1481,10 +1486,14 @@ export default function App() {
               setEditingLinkId(null);
               refreshWorkspaceData({ silent: true, force: true });
             } catch (err: any) {
-              notifyApiOrPlanError(err, `Link update failed: ${err.message || 'Unknown error'}`, showToast, () => {
-                setActiveModal(null);
-                setCurrentView('pricing');
-              });
+              if (err?.status === 503 && String(err?.code || '').toUpperCase() === 'MIGRATION_NEEDED') {
+                showToast(err?.message || 'Multi-month or custom link expiry is temporarily unavailable until database migration finishes.', 'error');
+              } else {
+                notifyApiOrPlanError(err, `Link update failed: ${err.message || 'Unknown error'}`, showToast, () => {
+                  setActiveModal(null);
+                  setCurrentView('pricing');
+                });
+              }
               throw err;
             }
           } else {
@@ -1530,6 +1539,8 @@ export default function App() {
                 showToast('Insufficient Hamro Credits: Please top up your wallet credits', 'error');
                 setActiveModal(null);
                 setCurrentView('wallet');
+              } else if (err?.status === 503 && String(err?.code || '').toUpperCase() === 'MIGRATION_NEEDED') {
+                showToast(err?.message || 'Database update pending for this option.', 'error');
               } else {
                 notifyApiOrPlanError(err, `Link create failed: ${errMsg}`, showToast, () => {
                   setActiveModal(null);
@@ -1544,15 +1555,29 @@ export default function App() {
           editingLinkId !== null 
             ? (() => {
                 const l = paymentLinks.find(x => x.id === editingLinkId);
-                return l ? {
+                if (!l) return null;
+                let derivedExpiry = l.expiry;
+                if (!derivedExpiry) {
+                  if (l.expires_at === null && l.created_at) {
+                    derivedExpiry = 'never';
+                  } else if (l.expires_at) {
+                    const baseMs = l.created_at ? Date.parse(l.created_at) : Date.now();
+                    const expMs = Date.parse(l.expires_at);
+                    if (!isNaN(baseMs) && !isNaN(expMs)) {
+                      const days = Math.round((expMs - baseMs) / 86400000);
+                      derivedExpiry = days >= 60 ? '90d' : days >= 20 ? '30d' : '7d';
+                    }
+                  }
+                }
+                return {
                   title: l.title,
                   amount: l.amount,
                   note: l.note,
                   is_test: l.is_test,
-                  redirectUrl: l.redirectUrl,
-                  expiry: l.expiry,
-                  usageLimit: l.usageLimit
-                } : null;
+                  redirectUrl: l.redirectUrl ?? l.redirect_url ?? '',
+                  expiry: derivedExpiry,
+                  usageLimit: l.usageLimit ?? l.usage_limit ?? undefined
+                };
               })()
             : null
         }

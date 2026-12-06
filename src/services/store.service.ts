@@ -43,9 +43,9 @@ export interface PublicCheckoutPayload {
   };
 }
 
-export const getStore = async (): Promise<StoreDashboardData> => {
-  const res: any = await apiCallFull('/api/store');
+const parseStoreDashboard = (res: any): StoreDashboardData => {
   const rawUsage = res?.usage || res?.data?.usage || {};
+  const rawLimits = res?.limits || res?.data?.limits || {};
   const rawStore = res?.data !== undefined ? res.data : res?.store ?? null;
   const storeObj: StoreConfig | null =
     rawStore && typeof rawStore === 'object' && rawStore.id ? rawStore : null;
@@ -56,29 +56,36 @@ export const getStore = async (): Promise<StoreDashboardData> => {
       products_used: Number(rawUsage.products_used ?? 0),
       products_limit:
         rawUsage.products_limit !== undefined ? rawUsage.products_limit : null,
+      orders_used: Number(rawUsage.orders_used ?? 0),
+      orders_limit:
+        rawUsage.orders_limit !== undefined ? rawUsage.orders_limit : null,
+    },
+    limits: {
+      can_customize:
+        rawLimits.can_customize !== undefined
+          ? Boolean(rawLimits.can_customize)
+          : res?.plan?.store_custom !== undefined
+            ? Boolean(res.plan.store_custom)
+            : true,
+      can_hide_branding:
+        rawLimits.can_hide_branding !== undefined
+          ? Boolean(rawLimits.can_hide_branding)
+          : Boolean(res?.plan?.branding),
     },
     plan: res?.plan ?? null,
   };
+};
+
+export const getStore = async (): Promise<StoreDashboardData> => {
+  const res: any = await apiCallFull('/api/store');
+  return parseStoreDashboard(res);
 };
 
 export const upsertStore = async (
   payload: UpsertStorePayload
 ): Promise<StoreDashboardData> => {
   const res: any = await apiCallFull('/api/store', 'PUT', payload);
-  const rawUsage = res?.usage || res?.data?.usage || {};
-  const rawStore = res?.data !== undefined ? res.data : res?.store ?? null;
-  const storeObj: StoreConfig | null =
-    rawStore && typeof rawStore === 'object' && rawStore.id ? rawStore : null;
-
-  return {
-    store: storeObj,
-    usage: {
-      products_used: Number(rawUsage.products_used ?? 0),
-      products_limit:
-        rawUsage.products_limit !== undefined ? rawUsage.products_limit : null,
-    },
-    plan: res?.plan ?? null,
-  };
+  return parseStoreDashboard(res);
 };
 
 export const getStoreProducts = async (): Promise<StoreProduct[]> => {
@@ -128,7 +135,7 @@ export const updateStoreOrder = async (
   return res?.order || res;
 };
 
-export const getStoreCustomization = async (): Promise<StoreCustomizeResponse> => {
+export const getStoreCustomization = async (): Promise<StoreCustomizeResponse & { can_customize?: boolean }> => {
   const res: any = await apiCall('/api/store/customize');
   return {
     customization: res?.customization || res,
@@ -136,6 +143,7 @@ export const getStoreCustomization = async (): Promise<StoreCustomizeResponse> =
     options: res?.options || {},
     text_limits: res?.text_limits || {},
     can_hide_branding: Boolean(res?.can_hide_branding),
+    can_customize: res?.can_customize !== undefined ? Boolean(res.can_customize) : undefined,
   };
 };
 
