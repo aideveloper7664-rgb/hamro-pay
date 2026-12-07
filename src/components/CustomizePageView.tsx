@@ -58,12 +58,12 @@ const Card: React.FC<{ icon: React.ReactNode; title: string; badge?: React.React
       {badge}
     </div>
     {sub && <p className="text-[13px] text-[#b89fa5] mb-4">{sub}</p>}
-    {children}
+    <div className="[&>*:first-child]:mt-0">{children}</div>
   </section>
 );
 
 const Label: React.FC<{ children: React.ReactNode; right?: React.ReactNode }> = ({ children, right }) => (
-  <div className="flex items-center justify-between mb-2 mt-5 first:mt-0">
+  <div className="flex items-center justify-between mb-2 mt-5">
     <span className="text-[11px] font-bold uppercase tracking-wider text-[#b89fa5]">{children}</span>
     {right}
   </div>
@@ -251,23 +251,8 @@ export default function CustomizePageView({
   const err = (k: string) => errors[k] ? <p className="text-xs text-rose-400 mt-1">{errors[k]}</p> : null;
 
   return (
-    <div className="page-content pb-28">
-      {/* header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: branding.vars['--hp-grad'] }}><Palette className="w-5 h-5" style={{ color: branding.vars['--hp-on-accent'] }} /></span>
-            Customize Page
-          </h1>
-          <p className="text-sm text-[#b89fa5] mt-1.5">Your checkout, payment links and QR pages all use this look. Click Preview to see it exactly as customers will.</p>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={openFullPreview} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10"><Eye className="w-4 h-4" /> Preview</button>
-          <button type="button" onClick={() => setResetOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#b89fa5] bg-white/5 border border-white/10 hover:bg-white/10"><RotateCcw className="w-4 h-4" /> Reset</button>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto">
+    <div className="page-content">
+      <div className="max-w-3xl mx-auto pb-4">
         <div className="space-y-5">
           <Card
             icon={<Sparkles className="w-4 h-4" />} title="Theme"
@@ -375,7 +360,7 @@ export default function CustomizePageView({
             </div>
             {err('logo_url')}
 
-            <div className="grid sm:grid-cols-2 gap-x-4">
+            <div className="grid sm:grid-cols-2 gap-x-4 gap-y-5 mt-5 [&>div>*:first-child]:mt-0">
               <div>
                 <Label right={counter(draft.title, lim?.title)}>Checkout title</Label>
                 <input className={input} value={draft.title || ''} maxLength={lim?.title} placeholder="Product Purchase" onChange={e => update({ title: e.target.value || null })} />
@@ -399,17 +384,20 @@ export default function CustomizePageView({
 
       </div>
 
-      {/* sticky save bar */}
-      <div className="fixed left-0 right-0 bottom-0 z-40 px-4 py-3 border-t backdrop-blur-xl" style={{ background: 'rgba(11,5,8,.82)', borderColor: 'rgba(255,255,255,.08)' }}>
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <span className="text-sm text-[#b89fa5] flex items-center gap-2">
-            {hasChanges ? <><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" /> {changedKeys.length} unsaved change{changedKeys.length > 1 ? 's' : ''}</> : <><CheckCircle2 className="w-4 h-4 text-emerald-400" /> All changes saved</>}
+      {/* save bar: sticky inside the page (never covers the sidebar / app header) */}
+      <div className="sticky bottom-0 z-30 -mx-4 sm:mx-0 mt-2 px-3 sm:px-4 py-2.5 sm:rounded-2xl border-t sm:border backdrop-blur-xl" style={{ background: 'rgba(11,5,8,.9)', borderColor: 'rgba(255,255,255,.1)' }}>
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm text-[#b89fa5] flex items-center gap-2 min-w-0">
+            {hasChanges
+              ? <><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" /><span className="truncate">{changedKeys.length} unsaved</span></>
+              : <><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /><span className="truncate">Saved</span></>}
           </span>
-          <div className="flex gap-2">
-            <button type="button" onClick={openFullPreview} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10"><Eye className="w-4 h-4" /> Preview</button>
-            <button type="button" disabled={!hasChanges || saving} onClick={discard} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 disabled:opacity-40"><Undo2 className="w-4 h-4" /> Discard</button>
-            <button type="button" disabled={!hasChanges || saving} onClick={save} className="btn-primary inline-flex items-center gap-2 disabled:opacity-40">
-              {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {saving ? 'Saving…' : 'Save'}
+          <div className="flex gap-2 shrink-0">
+            <button type="button" onClick={() => setResetOpen(true)} aria-label="Reset to default" className="inline-flex items-center justify-center gap-2 w-10 sm:w-auto sm:px-3.5 h-10 rounded-xl text-sm font-bold text-[#b89fa5] bg-white/5 border border-white/10"><RotateCcw className="w-4 h-4" /><span className="hidden sm:inline">Reset</span></button>
+            <button type="button" onClick={openFullPreview} aria-label="Preview" className="inline-flex items-center justify-center gap-2 w-10 sm:w-auto sm:px-4 h-10 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10"><Eye className="w-4 h-4" /><span className="hidden sm:inline">Preview</span></button>
+            <button type="button" disabled={!hasChanges || saving} onClick={discard} aria-label="Discard" className="inline-flex items-center justify-center gap-2 w-10 sm:w-auto sm:px-4 h-10 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 disabled:opacity-40"><Undo2 className="w-4 h-4" /><span className="hidden sm:inline">Discard</span></button>
+            <button type="button" disabled={!hasChanges || saving} onClick={save} className="btn-primary inline-flex items-center justify-center gap-2 h-10 px-4 disabled:opacity-40">
+              {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {saving ? 'Saving' : 'Save'}
             </button>
           </div>
         </div>
