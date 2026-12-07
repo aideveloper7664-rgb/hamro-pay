@@ -1,5 +1,6 @@
 import React from 'react';
-import { FontAwesomeIcon, faBars, faBolt, faBell } from '../lib/fontawesome';
+import { PanelLeft } from 'lucide-react';
+import { FontAwesomeIcon, faBolt, faBell } from '../lib/fontawesome';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -18,22 +19,8 @@ function HeaderInner({
   onViewChange,
   unreadNotifications,
   credits = 0,
-  apiBaseUrl,
-  apiEnabled,
-  isSimulated,
-  onOpenApiSettings,
   currentView
 }: HeaderProps) {
-  // Extract simple hostname for visual display
-  let displayHost = 'Local Sandbox';
-  try {
-    if (apiEnabled && apiBaseUrl) {
-      displayHost = apiBaseUrl.replace(/^https?:\/\//, '').split('/')[0];
-    }
-  } catch (e) {
-    displayHost = 'API Offline';
-  }
-
   const displayCredits = credits ?? 0;
 
   const getViewTitle = () => {
@@ -59,34 +46,22 @@ function HeaderInner({
   const pageTitle = getViewTitle();
 
   return (
-    <header className="sticky top-0 bg-[#0b0204]/96 border-b border-[rgba(255,45,85,0.18)] px-6 py-3.5 flex items-center justify-between gap-4 z-20 shadow-lg">
-      {/* Menu Trigger & Logo */}
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 bg-[#0b0204]/96 border-b border-[rgba(255,45,85,0.18)] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 z-20 shadow-lg">
+      {/* Menu Trigger & Section Title */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenSidebar}
-          className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-colors cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95"
+          className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95 shrink-0"
           aria-label="Open navigation menu"
+          title="Toggle Navigation Menu"
         >
-          <FontAwesomeIcon icon={faBars} className="text-[15px]" />
+          <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
         </button>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src="/assets/aistudio/HamroPay_logo_4K_704df172.png"
-            alt="HamroPay"
-            className="w-10 h-10 rounded-xl object-contain bg-black border border-[rgba(255,45,85,0.3)] shadow-[0_0_14px_rgba(255,30,75,0.3)] shrink-0"
-          />
-          <span className="font-display text-sm font-extrabold text-[#fff2f4] tracking-tight whitespace-nowrap">
-            Hamro<span className="text-[#ff4d6d]">Pay</span>
+        {pageTitle && (
+          <span className="font-display text-sm sm:text-base font-bold text-white tracking-tight truncate">
+            {pageTitle}
           </span>
-          {pageTitle && (
-            <>
-              <span className="text-xs text-[#83686e] font-semibold">/</span>
-              <span className="text-xs sm:text-sm font-bold text-white truncate max-w-[150px] sm:max-w-none">
-                {pageTitle}
-              </span>
-            </>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Right-aligned Stats and Quick controls */}

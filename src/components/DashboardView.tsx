@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { PanelLeft } from 'lucide-react';
 import {
   FontAwesomeIcon,
-  faBars,
   faBell,
   faBolt,
   faRotateRight,
@@ -254,8 +254,9 @@ function DashboardViewInner({
             className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95" 
             aria-label="Open navigation menu"
             onClick={onOpenSidebar}
+            title="Toggle Navigation Menu"
           >
-            <FontAwesomeIcon icon={faBars} className="text-[15px]" />
+            <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
           </button>
         </div>
 
