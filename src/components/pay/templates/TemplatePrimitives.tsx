@@ -1,6 +1,6 @@
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AlertTriangle, Check, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
 import type { PayFlowController } from '../usePayFlow';
 import { ensureTemplateFonts } from './fontLoader';
@@ -89,8 +89,14 @@ export const TemplateQrGraphic: React.FC<{
   fgColor: string;
   size?: number;
 }> = ({ shellProps, flow, fgColor, size = 210 }) => {
-  const { qrImageSrc, upiPayUrl } = shellProps;
-  const { qrImgError, setQrImgError } = flow;
+  const { qrImageSrc, upiPayUrl, isTestMode = false, merchantName, txnId } = shellProps;
+  const { qrImgError, setQrImgError, displayAmountClean } = flow;
+
+  const effectiveQrUpiUrl =
+    upiPayUrl ||
+    (isTestMode
+      ? `upi://pay?pa=test@hamropay&pn=${encodeURIComponent(merchantName)}&am=${displayAmountClean}&cu=INR&tn=${encodeURIComponent(txnId)}`
+      : '');
 
   return (
     <div className="qr-slot">
@@ -103,9 +109,9 @@ export const TemplateQrGraphic: React.FC<{
           className="qr-img"
           onError={() => setQrImgError(true)}
         />
-      ) : upiPayUrl ? (
+      ) : effectiveQrUpiUrl ? (
         <QRCodeSVG
-          value={upiPayUrl}
+          value={effectiveQrUpiUrl}
           size={size}
           bgColor="#ffffff"
           fgColor={fgColor}
@@ -250,62 +256,7 @@ export const TemplateUtrSection: React.FC<{
 
 export const TemplateTestSimulatorCard: React.FC<{
   shellProps: PaymentFlowShellProps;
-}> = ({ shellProps }) => {
-  const { isTestMode, testActions } = shellProps;
-  if (!isTestMode || !testActions) return null;
-
-  return (
-    <div className="card p">
-      <div className="utrlabel" style={{ marginBottom: 4 }}>
-        TEST SIMULATOR ACTIONS
-      </div>
-      <p className="note-txt" style={{ marginTop: 0 }}>
-        Simulate an instant payment outcome for this test order
-      </p>
-      <div className="sim-grid">
-        <button
-          type="button"
-          className="sim-btn sim-ok"
-          disabled={testActions.loading !== null}
-          onClick={() => testActions.onAction('success')}
-        >
-          {testActions.loading === 'success' ? (
-            <RefreshCw size={13} className="animate-spin" />
-          ) : (
-            <Check size={13} />
-          )}
-          <span>Success</span>
-        </button>
-        <button
-          type="button"
-          className="sim-btn sim-fail"
-          disabled={testActions.loading !== null}
-          onClick={() => testActions.onAction('failed')}
-        >
-          {testActions.loading === 'failed' ? (
-            <RefreshCw size={13} className="animate-spin" />
-          ) : (
-            <X size={13} />
-          )}
-          <span>Failed</span>
-        </button>
-        <button
-          type="button"
-          className="sim-btn sim-cancel"
-          disabled={testActions.loading !== null}
-          onClick={() => testActions.onAction('cancelled')}
-        >
-          {testActions.loading === 'cancelled' ? (
-            <RefreshCw size={13} className="animate-spin" />
-          ) : (
-            <X size={13} />
-          )}
-          <span>Cancel</span>
-        </button>
-      </div>
-    </div>
-  );
-};
+}> = () => null;
 
 export const TemplateActionRow: React.FC<{
   shellProps: PaymentFlowShellProps;

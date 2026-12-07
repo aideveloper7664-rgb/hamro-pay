@@ -39,6 +39,13 @@ export interface PaymentFlowToast {
   type: 'info' | 'success' | 'error';
 }
 
+export type TestActionKind = 'success' | 'failed' | 'timeout' | 'cancelled';
+
+export interface TestActionsConfig {
+  loading: TestActionKind | null;
+  onAction: (action: TestActionKind) => Promise<void> | void;
+}
+
 export interface PaymentFlowShellProps {
   merchantName: string;
   logoUrl?: string | null;
@@ -82,10 +89,7 @@ export interface PaymentFlowShellProps {
   utrHintText?: string;
   isShaking?: boolean;
 
-  testActions?: {
-    loading: 'success' | 'failed' | 'cancelled' | null;
-    onAction: (action: 'success' | 'failed' | 'cancelled') => void;
-  };
+  testActions?: TestActionsConfig;
 
   theme?: BrandingObject | null;
   isPreview?: boolean;
@@ -968,66 +972,19 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
                   ? 'max-w-[440px]'
                   : isSplitLayout
                   ? 'max-w-[460px] hp-pay-split-grid'
-                  : ((isTestMode && testActions) || !isTestMode) && enableUtrEntry
+                  : enableUtrEntry
                   ? 'max-w-[820px] md:grid-cols-2'
                   : 'max-w-[460px]'
               }`}
             >
-            {/* Test Mode Simulator Controls (Developer API Orders) */}
-            {isTestMode && testActions ? (
-              <div className="hp-pay-card">
-                <div className="flex items-center justify-center gap-1.5 text-[#c8102e] text-[11px] font-bold tracking-[0.1em] uppercase">
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>TEST SIMULATOR ACTIONS</span>
-                </div>
-                <p className="text-center text-[#7a828e] text-[12px] mt-1.5 mb-4">
-                  Simulate an instant payment outcome for this test order
-                </p>
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={testActions.loading !== null}
-                    onClick={() => testActions.onAction('success')}
-                    className="min-h-[44px] px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {testActions.loading === 'success' ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Check className="w-3.5 h-3.5" />
-                    )}
-                    <span>Success</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={testActions.loading !== null}
-                    onClick={() => testActions.onAction('failed')}
-                    className="min-h-[44px] px-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {testActions.loading === 'failed' ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <X className="w-3.5 h-3.5" />
-                    )}
-                    <span>Failed</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={testActions.loading !== null}
-                    onClick={() => testActions.onAction('cancelled')}
-                    className="min-h-[44px] px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    {testActions.loading === 'cancelled' ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <X className="w-3.5 h-3.5" />
-                    )}
-                    <span>Cancel</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              !isTestMode && (
-                /* Live QR & UPI Card */
+            {/* QR & UPI Card */}
+            {(() => {
+              const effectiveQrUpiUrl =
+                upiPayUrl ||
+                (isTestMode
+                  ? `upi://pay?pa=test@hamropay&pn=${encodeURIComponent(merchantName)}&am=${displayAmountClean}&cu=INR&tn=${encodeURIComponent(txnId)}`
+                  : '');
+              return (
                 <div className="hp-pay-card">
                   {!isMinimalLayout && (
                     <>
@@ -1104,9 +1061,9 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
                           className="w-full h-full object-contain"
                           onError={() => setQrImgError(true)}
                         />
-                      ) : upiPayUrl ? (
+                      ) : effectiveQrUpiUrl ? (
                         <QRCodeSVG
-                          value={upiPayUrl}
+                          value={effectiveQrUpiUrl}
                           size={192}
                           bgColor="#ffffff"
                           fgColor="#111111"
@@ -1160,8 +1117,8 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
                     </div>
                   )}
                 </div>
-              )
-            )}
+              );
+            })()}
 
             {/* Right Column Wrapper (Timer card for Split Desktop + UTR Verification Card) */}
             {(isSplitLayout || (enableUtrEntry && (!isMinimalLayout || autoDetect === false || showMinimalUtr))) && (
@@ -1311,8 +1268,8 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
           </main>
         </div>
 
-        {/* Floating Contact Us Button */}
-        {!isLoading && status === 'active' && !isMinimalLayout && (
+        {/* Floating Contact Us Button (hidden when Test Action FAB occupies bottom-right) */}
+        {!isLoading && status === 'active' && !isMinimalLayout && !(isTestMode && testActions && !isPreview) && (
           <button
             type="button"
             onClick={() => {

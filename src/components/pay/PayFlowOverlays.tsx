@@ -2,12 +2,16 @@ import React from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  Clock,
   Download,
+  FlaskConical,
   Headphones,
   Lock,
   RefreshCw,
   ShieldCheck,
   X,
+  XCircle,
 } from 'lucide-react';
 import type { PaymentFlowShellProps } from '../PaymentFlowShell';
 import type { PayFlowController } from './usePayFlow';
@@ -185,6 +189,10 @@ export const PAY_OVERLAY_CSS = `
     background: #e11d48;
     box-shadow: 0 0 0 10px rgba(225, 29, 72, 0.14), 0 10px 30px rgba(225, 29, 72, 0.35);
   }
+  .hp-pay-badge.is-timeout {
+    background: #f59e0b;
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0.16), 0 10px 30px rgba(245, 158, 11, 0.35);
+  }
   .hp-pay-badge.is-ok {
     background: #22c55e;
     box-shadow: 0 0 0 10px rgba(34, 197, 94, 0.14), 0 10px 30px rgba(34, 197, 94, 0.35);
@@ -318,11 +326,18 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     setShowContactModal,
     isCancelFlowActive,
     cancelStep,
+    testMenuOpen,
+    setTestMenuOpen,
+    activeTestProcess,
+    testProcessStep,
+    testProcessProgressWidth,
+    isTimeoutOutcome,
     isDownloadingReceipt,
     receiptDownloaded,
     resolvedSuccessMsg,
     utrInputRef,
     handleConfirmCancelFlow,
+    handleTriggerTestAction,
     isSheetOpen,
     isFullSheet,
     displayAmountClean,
@@ -332,6 +347,8 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     handleDownloadReceipt,
   } = flow;
 
+  const showTestFab = Boolean(isTestMode && shellProps.testActions && !isPreview);
+
   const hasAnyOverlay =
     isLoading ||
     status === 'paid' ||
@@ -339,11 +356,42 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     Boolean(utrErrorModal) ||
     showCancelModal ||
     showContactModal ||
-    Boolean(toast?.show);
+    Boolean(toast?.show) ||
+    showTestFab;
 
   if (!contained && !hasAnyOverlay) {
     return null;
   }
+
+  const isProcessingPane = isCancelFlowActive || activeTestProcess !== null;
+  const activeProcStep = activeTestProcess !== null ? testProcessStep : cancelStep;
+  const activeProcWidth =
+    activeTestProcess !== null ? testProcessProgressWidth : cancelProgressWidth;
+
+  const procCopy =
+    activeTestProcess === 'success'
+      ? {
+          title: 'Securing Payment',
+          subtitle: 'Processing test transaction',
+          footer: 'Finalizing payment...',
+        }
+      : activeTestProcess === 'failed'
+      ? {
+          title: 'Verifying Payment',
+          subtitle: 'Running failure test',
+          footer: 'Finalizing payment...',
+        }
+      : activeTestProcess === 'timeout'
+      ? {
+          title: 'Processing Payment',
+          subtitle: 'Testing timeout scenario',
+          footer: 'Finalizing payment...',
+        }
+      : {
+          title: 'Cancelling Payment',
+          subtitle: 'Processing your cancellation request',
+          footer: 'Finalizing cancellation...',
+        };
 
   const content = (
     <>
@@ -508,16 +556,16 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
       <div className={`hp-pay-sheet ${isSheetOpen ? 'is-on' : ''} ${isFullSheet ? 'is-full' : ''}`}>
         <div className="w-11 h-1 rounded-full bg-white/25 mb-auto shrink-0" />
 
-        {/* Pane A: Cancelling Progress */}
-        {isCancelFlowActive && (
+        {/* Pane A: Cancelling / Test Processing Progress */}
+        {isProcessingPane && (
           <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center">
             <div className="hp-pay-orb">
               <div className="hp-pay-orb-glow" />
               <div className="hp-pay-orb-inner" />
             </div>
-            <h2 className="text-[21px] font-bold text-[#ff2d2d] m-0">Cancelling Payment</h2>
+            <h2 className="text-[21px] font-bold text-[#ff4d6d] m-0">{procCopy.title}</h2>
             <p className="mt-2.5 text-[13.5px] text-[#9b8490] m-0">
-              Processing your cancellation request
+              {procCopy.subtitle}
             </p>
 
             <div className="flex justify-between w-full mt-8 px-2">
@@ -526,13 +574,13 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
                 { id: 2, label: 'Verifying', Icon: ShieldCheck },
                 { id: 3, label: 'Confirming', Icon: Check },
               ].map(({ id, label, Icon }) => {
-                const active = cancelStep === id;
-                const done = cancelStep > id;
+                const active = activeProcStep === id;
+                const done = activeProcStep > id;
                 return (
                   <div
                     key={id}
                     className={`flex-1 flex flex-col items-center gap-1.5 text-[11px] transition-colors duration-300 ${
-                      active ? 'text-[#ff2d2d]' : done ? 'text-[#d99a9a]' : 'text-[#7d6b74]'
+                      active ? 'text-[#ff4d6d]' : done ? 'text-[#d99a9a]' : 'text-[#7d6b74]'
                     }`}
                   >
                     <span
@@ -555,7 +603,7 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
             <div className="w-[calc(100%-16px)] h-1 rounded-full bg-white/10 mt-3.5 overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#c8102e] to-[#ff6b6b] transition-all duration-500 ease-out"
-                style={{ width: cancelProgressWidth }}
+                style={{ width: activeProcWidth }}
               />
             </div>
 
@@ -563,24 +611,35 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
               <span className="hp-pay-bounce-dot" />
               <span className="hp-pay-bounce-dot" />
               <span className="hp-pay-bounce-dot" />
-              <span className="ml-1">Finalizing cancellation...</span>
+              <span className="ml-1">{procCopy.footer}</span>
             </div>
           </div>
         )}
 
-        {/* Pane B: Failed / Cancelled / Expired / Error */}
-        {!isCancelFlowActive &&
+        {/* Pane B: Failed / Cancelled / Expired / Timeout / Error */}
+        {!isProcessingPane &&
           (status === 'failed' || status === 'cancelled' || status === 'expired' || status === 'error') && (
             <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
-              <div className="hp-pay-badge is-fail">
-                <svg viewBox="0 0 24 24">
-                  <path d="M6 6l12 12" />
-                  <path d="M18 6L6 18" />
-                </svg>
-              </div>
+              {isTimeoutOutcome ? (
+                <div className="hp-pay-badge is-timeout">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </div>
+              ) : (
+                <div className="hp-pay-badge is-fail">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12" />
+                    <path d="M18 6L6 18" />
+                  </svg>
+                </div>
+              )}
 
               <h2 className="text-[21px] font-bold text-white m-0">
-                {status === 'cancelled'
+                {isTimeoutOutcome
+                  ? 'Payment Timeout'
+                  : status === 'cancelled'
                   ? 'Payment Cancelled'
                   : status === 'expired'
                   ? 'Payment Expired'
@@ -590,31 +649,37 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
               <div className="w-full mt-7 rounded-2xl bg-[#2e1820] border border-white/10 px-4 py-1.5 text-left">
                 <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
                   <span>TXN ID</span>
-                  <b className="text-[#ff6b6b] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
+                  <b className={`font-semibold font-mono text-[12.5px] truncate max-w-[200px] ${isTimeoutOutcome ? 'text-[#fbbf24]' : 'text-[#ff6b6b]'}`}>
                     {resultInfo?.orderId || resultInfo?.txnId || txnId || '—'}
                   </b>
                 </div>
                 <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
                   <span>Reason</span>
-                  <b className="text-[#ff6b6b] font-semibold text-[12.5px] text-right max-w-[210px]">
+                  <b className={`font-semibold text-[12.5px] text-right max-w-[210px] ${isTimeoutOutcome ? 'text-[#fbbf24]' : 'text-[#ff6b6b]'}`}>
                     {resolvedReason}
                   </b>
                 </div>
                 {resultInfo?.utr && (
                   <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
                     <span>UTR</span>
-                    <b className="text-[#ff6b6b] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
+                    <b className={`font-semibold font-mono text-[12.5px] truncate max-w-[200px] ${isTimeoutOutcome ? 'text-[#fbbf24]' : 'text-[#ff6b6b]'}`}>
                       {resultInfo.utr}
                     </b>
                   </div>
                 )}
                 <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] gap-3">
                   <span>Amount</span>
-                  <b className="text-[#ff6b6b] font-semibold text-[13.5px] tabular-nums">
+                  <b className={`font-semibold text-[13.5px] tabular-nums ${isTimeoutOutcome ? 'text-[#fbbf24]' : 'text-[#ff6b6b]'}`}>
                     ₹{displayAmountClean}
                   </b>
                 </div>
               </div>
+
+              {!isEmbeddedQuery && redirectCountdown !== null && redirectCountdown !== undefined && redirectCountdown > 0 && (
+                <div className="w-full mt-4 p-3.5 rounded-xl bg-[#2e1820] text-white text-[13.5px] font-medium">
+                  Redirecting in <b className="text-[#ff6b6b] font-bold tabular-nums">{redirectCountdown}</b> seconds...
+                </div>
+              )}
 
               <div className="w-full mt-4 space-y-2.5">
                 {onPayAgain && status !== 'error' && (
@@ -677,7 +742,7 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
           )}
 
         {/* Pane C: Payment Successful */}
-        {!isCancelFlowActive && status === 'paid' && (
+        {!isProcessingPane && status === 'paid' && (
           <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
             <div className="hp-pay-badge is-ok">
               <svg viewBox="0 0 24 24">
@@ -710,9 +775,9 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
                 </b>
               </div>
               <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                <span>UTR</span>
+                <span>UTR Number</span>
                 <b className="text-[#6ee7a0] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
-                  {resultInfo?.utr || utr || 'Verified'}
+                  {resultInfo?.utr || utr || (isTestMode ? 'SANDBOX-UTR' : 'Verified')}
                 </b>
               </div>
               <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
@@ -796,6 +861,76 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
           )}
           <span className="truncate">{toast.msg}</span>
         </div>
+      )}
+      {/* Floating Test Action Button + Popover Menu (Video-style Simulator) */}
+      {showTestFab && (
+        <>
+          {testMenuOpen && (
+            <div
+              className="fixed inset-0 z-[72]"
+              style={{ pointerEvents: 'auto' }}
+              onClick={() => setTestMenuOpen(false)}
+            />
+          )}
+          <div
+            className="fixed bottom-5 right-5 z-[75] flex flex-col items-end"
+            style={{ pointerEvents: 'auto' }}
+          >
+            {testMenuOpen && (
+              <div
+                className="mb-3 w-[248px] rounded-2xl bg-white p-3.5 shadow-[0_20px_55px_rgba(0,0,0,0.45)] border border-slate-200/90"
+                style={{ animation: 'hpPayModalPop 0.22s cubic-bezier(0.2, 1.25, 0.4, 1) both' }}
+              >
+                <div className="text-[13.5px] font-bold text-slate-900 text-center mb-2.5">
+                  Test Payment Mode
+                </div>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={activeTestProcess !== null}
+                    onClick={() => handleTriggerTestAction('success')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/90 text-emerald-700 font-semibold text-[13px] transition cursor-pointer border border-emerald-200/70 disabled:opacity-50 text-left"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Success Payment</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeTestProcess !== null}
+                    onClick={() => handleTriggerTestAction('failed')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100/90 text-rose-700 font-semibold text-[13px] transition cursor-pointer border border-rose-200/70 disabled:opacity-50 text-left"
+                  >
+                    <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>Failed Payment</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeTestProcess !== null}
+                    onClick={() => handleTriggerTestAction('timeout')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/90 text-amber-700 font-semibold text-[13px] transition cursor-pointer border border-amber-200/70 disabled:opacity-50 text-left"
+                  >
+                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Timeout Payment</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={activeTestProcess !== null}
+              onClick={() => setTestMenuOpen((prev) => !prev)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-white font-bold text-[13.5px] shadow-[0_10px_28px_rgba(0,0,0,0.38)] border border-white/20 cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+              style={{
+                background:
+                  'linear-gradient(135deg, var(--hp-accent, #c8102e), var(--hp-accent-2, #ff2d55))',
+              }}
+            >
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span>Test Action</span>
+            </button>
+          </div>
+        </>
       )}
     </>
   );

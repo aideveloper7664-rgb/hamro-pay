@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DeveloperOrderPay } from './DeveloperOrderPay';
-import { PaymentFlowShell } from '../../components/PaymentFlowShell';
+import { PaymentFlowShell, TestActionKind } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
@@ -111,6 +111,7 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [redirectCountdown, setRedirectCountdown] = useState<number | null>(null);
+  const [testActionLoading, setTestActionLoading] = useState<TestActionKind | null>(null);
 
   const isTerminal = isSuccess || isExpired || isCancelled || errorKind !== null || Boolean(failedState);
 
@@ -632,13 +633,16 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   }, [sessionId, isTerminal]);
 
   const safeRedirectUrl = getSafeRedirectUrl(data?.redirect_url || data?.redirectUrl);
+  const shouldAutoRedirect =
+    isSuccess ||
+    (Boolean(data?.is_test) && (isExpired || isCancelled || Boolean(failedState)));
 
   useEffect(() => {
-    if (!isSuccess || !safeRedirectUrl || isEmbeddedQuery) {
+    if (!shouldAutoRedirect || !safeRedirectUrl || isEmbeddedQuery) {
       setRedirectCountdown(null);
       return;
     }
-    setRedirectCountdown(3);
+    setRedirectCountdown(5);
     const interval = setInterval(() => {
       setRedirectCountdown((prev) => {
         if (prev === null || prev <= 1) {
@@ -650,7 +654,53 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isSuccess, safeRedirectUrl, isEmbeddedQuery]);
+  }, [shouldAutoRedirect, safeRedirectUrl, isEmbeddedQuery]);
+
+  const handleTestAction = async (action: TestActionKind) => {
+    if (!data?.is_test || testActionLoading !== null) return;
+    setTestActionLoading(action);
+    try {
+      setIsSuccess(false);
+      setIsExpired(false);
+      setIsCancelled(false);
+      setFailedState(null);
+      setVerifyError(null);
+      setErrorMessage(null);
+
+      if (action === 'success') {
+        try {
+          const res = await fetch(`${API_URL}/api/payment-link/${encodeURIComponent(id)}/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sessionId ? { utr: '000000000000', session_id: sessionId } : { utr: '000000000000' }),
+          });
+          const resData = await res.json().catch(() => ({}));
+          if (res.ok && resData?.success !== false) {
+            try { sessionStorage.removeItem(`hamropay_session_${id}`); } catch {}
+            const payload = resData?.data || resData || {};
+            setOrderResult(payload);
+            setUtr(payload.utr || 'SANDBOX-UTR');
+          } else {
+            setOrderResult({ order_id: sessionId || id, utr: 'SANDBOX-UTR', amount: payAmount || data?.amount });
+            setUtr('SANDBOX-UTR');
+          }
+        } catch {
+          setOrderResult({ order_id: sessionId || id, utr: 'SANDBOX-UTR', amount: payAmount || data?.amount });
+          setUtr('SANDBOX-UTR');
+        }
+        setIsSuccess(true);
+      } else if (action === 'failed') {
+        setFailedState({ message: 'Bank Declined' });
+      } else if (action === 'timeout') {
+        setErrorMessage('Payment Timeout');
+        setIsExpired(true);
+      } else {
+        setIsCancelled(true);
+      }
+    } finally {
+      setTestActionLoading(null);
+    }
+  };
 
   // Cancel Payment Flow
   const handleCancelPayment = async () => {
@@ -950,8 +1000,16 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
           : 'Find UTR in your bank app transaction history'
       }
       isShaking={isShaking}
+      testActions={
+        isTestMode
+          ? {
+              loading: testActionLoading,
+              onAction: handleTestAction,
+            }
+          : undefined
+      }
       onExpire={() => setIsExpired(true)}
-      onDownloadQr={!isTestMode ? handleDownloadQr : undefined}
+      onDownloadQr={handleDownloadQr}
       isDownloadingQr={isDownloading}
       onCancelConfirm={handleCancelPayment}
       onRetryLoad={() => {
@@ -959,8 +1017,8 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
         loadPaymentData();
       }}
       onPayAgain={startNewCheckout}
-      onDone={handleGoHome}
-      doneLabel={isSuccess ? 'Done' : 'Return Home'}
+      onDone={safeRedirectUrl && shouldAutoRedirect ? () => { window.location.href = safeRedirectUrl; } : handleGoHome}
+      doneLabel={safeRedirectUrl && shouldAutoRedirect ? 'OK' : isSuccess ? 'Done' : 'Return Home'}
       toast={{ show: toastShow, msg: toastMsg, type: toastType }}
     />
   );

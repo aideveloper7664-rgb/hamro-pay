@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_BRANDING } from '../../services/customize.service';
-import type { PaymentFlowShellProps } from '../PaymentFlowShell';
+import type { PaymentFlowShellProps, TestActionKind } from '../PaymentFlowShell';
 
 export interface ConfettiPiece {
   id: number;
@@ -76,6 +76,9 @@ export function usePayFlow(props: PaymentFlowShellProps) {
   const [showMinimalUtr, setShowMinimalUtr] = useState(false);
   const [cancelStep, setCancelStep] = useState<0 | 1 | 2 | 3>(0);
   const [isCancelFlowActive, setIsCancelFlowActive] = useState(false);
+  const [testMenuOpen, setTestMenuOpen] = useState(false);
+  const [activeTestProcess, setActiveTestProcess] = useState<TestActionKind | null>(null);
+  const [testProcessStep, setTestProcessStep] = useState<0 | 1 | 2 | 3>(0);
   const [secondsLeft, setSecondsLeft] = useState<number>(defaultExpirySeconds);
   const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
   const [receiptDownloaded, setReceiptDownloaded] = useState(false);
@@ -222,6 +225,24 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     setCancelStep(0);
   };
 
+  const handleTriggerTestAction = async (action: TestActionKind) => {
+    if (isPreview || !props.testActions || activeTestProcess !== null) return;
+    setTestMenuOpen(false);
+    setActiveTestProcess(action);
+    setTestProcessStep(1);
+
+    const apiPromise = Promise.resolve(props.testActions.onAction(action)).catch(() => {});
+
+    await new Promise((r) => setTimeout(r, 480));
+    setTestProcessStep(2);
+    await new Promise((r) => setTimeout(r, 480));
+    setTestProcessStep(3);
+    await Promise.all([apiPromise, new Promise((r) => setTimeout(r, 420))]);
+
+    setActiveTestProcess(null);
+    setTestProcessStep(0);
+  };
+
   const handleRequestClose = () => {
     if (isPreview) return;
     if (status === 'active') {
@@ -233,6 +254,7 @@ export function usePayFlow(props: PaymentFlowShellProps) {
 
   const isSheetOpen =
     isCancelFlowActive ||
+    activeTestProcess !== null ||
     status === 'paid' ||
     status === 'failed' ||
     status === 'cancelled' ||
@@ -241,6 +263,7 @@ export function usePayFlow(props: PaymentFlowShellProps) {
 
   const isFullSheet =
     !isCancelFlowActive &&
+    activeTestProcess === null &&
     (status === 'paid' ||
       status === 'failed' ||
       status === 'cancelled' ||
@@ -273,6 +296,15 @@ export function usePayFlow(props: PaymentFlowShellProps) {
       ? '100%'
       : '0%';
 
+  const testProcessProgressWidth =
+    testProcessStep === 1
+      ? '33%'
+      : testProcessStep === 2
+      ? '68%'
+      : testProcessStep === 3
+      ? '100%'
+      : '0%';
+
   const resolvedDoneLabel = doneLabel || (redirectUrl ? 'Continue' : 'OK');
 
   const resolvedReason =
@@ -282,6 +314,10 @@ export function usePayFlow(props: PaymentFlowShellProps) {
       : status === 'expired'
       ? 'Payment session expired'
       : errorInfo?.message || 'Payment could not be completed');
+
+  const isTimeoutOutcome =
+    status === 'expired' &&
+    /timeout/i.test(`${resultInfo?.reason || ''} ${errorInfo?.title || ''}`);
 
   const handleDownloadReceipt = async () => {
     if (isDownloadingReceipt) return;
@@ -616,6 +652,12 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     setShowMinimalUtr,
     cancelStep,
     isCancelFlowActive,
+    testMenuOpen,
+    setTestMenuOpen,
+    activeTestProcess,
+    testProcessStep,
+    testProcessProgressWidth,
+    isTimeoutOutcome,
     secondsLeft,
     totalSeconds,
     progressFraction,
@@ -638,6 +680,7 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     utrInputRef,
     confettiPieces,
     handleConfirmCancelFlow,
+    handleTriggerTestAction,
     handleRequestClose,
     isSheetOpen,
     isFullSheet,

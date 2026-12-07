@@ -88,12 +88,9 @@ const BentoGridEditorialInk: React.FC<PaymentFlowShellProps> = (props) => {
           </div>
         </div>
 
-        {(props.enableUtrEntry || (isTestMode && props.testActions)) && (
+        {props.enableUtrEntry && (
           <div className="card t t-u" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <TemplateUtrSection shellProps={props} flow={flow} />
-            {isTestMode && props.testActions && (
-              <TemplateTestSimulatorCard shellProps={props} />
-            )}
           </div>
         )}
       </div>

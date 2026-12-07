@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { PaymentFlowShell } from '../../components/PaymentFlowShell';
+import { PaymentFlowShell, TestActionKind } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
@@ -49,7 +49,8 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
   const [serverTimeOffset, setServerTimeOffset] = useState<number>(0);
 
   // UI actions
-  const [testActionLoading, setTestActionLoading] = useState<'success' | 'failed' | 'cancelled' | null>(null);
+  const [testActionLoading, setTestActionLoading] = useState<TestActionKind | null>(null);
+  const [hasSimulatedTest, setHasSimulatedTest] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
 
   // Redirect & Popup state
@@ -251,9 +252,16 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
     };
   }, [orderId]);
 
-  // Handle auto-redirect / close when paid (disabled in ?embedded=1 iframe mode)
+  // Handle auto-redirect / close when paid or after a test outcome
+  const isRedirectableOutcome =
+    status === 'paid' ||
+    (Boolean(data?.is_test) && (status === 'failed' || status === 'expired' || status === 'cancelled'));
+
   useEffect(() => {
-    if (status !== 'paid') return;
+    if (!isRedirectableOutcome) {
+      setRedirectCountdown(null);
+      return;
+    }
 
     if (isEmbeddedQuery) {
       setRedirectCountdown(null);
@@ -263,7 +271,7 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
     const redirectUrl = data?.redirect_url;
     if (redirectUrl) {
-      setRedirectCountdown(3);
+      setRedirectCountdown(5);
       const interval = setInterval(() => {
         setRedirectCountdown(prev => {
           if (prev === null || prev <= 1) {
@@ -284,43 +292,92 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       }, 1000);
 
       return () => clearInterval(interval);
-    } else if (isPopupEmbedded) {
+    } else if (isPopupEmbedded && status === 'paid') {
       setShowCloseNotice(true);
     }
-  }, [status, data?.redirect_url, isEmbeddedQuery, isPopupEmbedded]);
+  }, [isRedirectableOutcome, status, data?.redirect_url, isEmbeddedQuery, isPopupEmbedded]);
 
   // Test action simulator
-  const handleTestAction = async (action: 'success' | 'failed' | 'cancelled') => {
+  const handleTestAction = async (action: TestActionKind) => {
     if (testActionLoading !== null) return;
     setTestActionLoading(action);
 
-    try {
-      const res = await fetch(`${API_URL}/api/developer/test-action/${encodeURIComponent(orderId)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
-      });
+    const applyLocalOutcome = (
+      targetAction: TestActionKind,
+      backendStatus?: string,
+      backendMsg?: string | null,
+      backendUtr?: string | null
+    ) => {
+      isTerminalRef.current = true;
+      setHasSimulatedTest(true);
+      if (targetAction === 'timeout') {
+        setStatus('expired');
+        setStatusMessage(backendMsg || 'Payment Timeout');
+      } else if (targetAction === 'failed') {
+        setStatus(backendStatus || 'failed');
+        setStatusMessage(backendMsg || 'Bank Declined');
+      } else if (targetAction === 'cancelled') {
+        setStatus(backendStatus || 'cancelled');
+        setStatusMessage(backendMsg || 'Cancelled by user');
+      } else {
+        setStatus(backendStatus || 'paid');
+        setStatusMessage(backendMsg || null);
+        setUtr(backendUtr || 'SANDBOX-UTR');
+      }
+    };
 
-      if (!res.ok) {
+    try {
+      const candidateActions: string[] =
+        action === 'timeout' ? ['timeout', 'expired', 'cancelled'] : [action];
+
+      let res: Response | null = null;
+      for (const candidate of candidateActions) {
+        res = await fetch(`${API_URL}/api/developer/test-action/${encodeURIComponent(orderId)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: candidate }),
+        });
+        if (res.ok || res.status !== 400) break;
+      }
+
+      if (!res || !res.ok) {
+        if (hasSimulatedTest) {
+          applyLocalOutcome(action);
+          return;
+        }
         let msg = 'Simulator action rejected';
-        try {
-          const errJson = await res.json();
-          if (errJson?.message) msg = errJson.message;
-        } catch {}
+        if (res) {
+          try {
+            const errJson = await res.json();
+            if (errJson?.message) msg = errJson.message;
+          } catch {}
+        }
         showToast(msg, 'error');
-        setTestActionLoading(null);
         return;
       }
 
       const json = await res.json();
       const updatedData = json?.data || json;
-      const newStatus = (updatedData?.status || (action === 'success' ? 'paid' : action)).toLowerCase();
+      const newStatus = String(
+        updatedData?.status || (action === 'success' ? 'paid' : action === 'timeout' ? 'expired' : action)
+      ).toLowerCase();
 
-      setStatus(newStatus);
-      isTerminalRef.current = true;
-      showToast(`Simulated: ${action.toUpperCase()}`, 'success');
+      applyLocalOutcome(
+        action,
+        action === 'timeout' ? 'expired' : newStatus,
+        action === 'timeout'
+          ? 'Payment Timeout'
+          : action === 'failed'
+          ? updatedData?.message || 'Bank Declined'
+          : updatedData?.message || null,
+        updatedData?.utr || (action === 'success' ? 'SANDBOX-UTR' : null)
+      );
     } catch {
-      showToast('Network error in test simulator', 'error');
+      if (hasSimulatedTest) {
+        applyLocalOutcome(action);
+      } else {
+        showToast('Network error in test simulator', 'error');
+      }
     } finally {
       setTestActionLoading(null);
     }
@@ -431,7 +488,7 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
       : null;
 
   const doneAction = (() => {
-    if (status === 'paid') {
+    if (status === 'paid' || isRedirectableOutcome) {
       if (data?.redirect_url) return handleManualRedirect;
       if (showCloseNotice) return handleCloseWindow;
       return onBackToDashboard || (() => { window.location.href = '/'; });
@@ -440,8 +497,10 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
   })();
 
   const doneLabel = (() => {
+    if (data?.redirect_url && isRedirectableOutcome) {
+      return isTestMode ? 'OK' : 'Return to Merchant';
+    }
     if (status === 'paid') {
-      if (data?.redirect_url) return 'Return to Merchant';
       if (showCloseNotice) return 'Close Window';
       return 'Done';
     }
