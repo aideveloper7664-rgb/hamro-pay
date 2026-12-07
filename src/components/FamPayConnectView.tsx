@@ -516,45 +516,45 @@ export default function FamPayConnectView({
       {/* 2-STEP ADD FAMPAY ACCOUNT MODAL */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-gradient-to-b from-[#17060a] to-[#0d0205] border border-[rgba(255,45,85,0.28)] w-full max-w-lg rounded-3xl p-6 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.85)] relative space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#17171c] border border-[#ff8a00]/40 flex items-center justify-center shadow-[0_0_20px_rgba(255,138,0,0.2)]">
-                  <FamPayIcon className="w-6 h-6" />
+          <div className="bg-gradient-to-b from-[#17060a] to-[#0d0205] border border-[rgba(255,45,85,0.28)] w-full max-w-[420px] rounded-2xl p-5 shadow-[0_24px_70px_rgba(0,0,0,0.85)] relative space-y-4">
+            <div className="flex items-center justify-between pb-3.5 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#17171c] border border-[#ff8a00]/40 flex items-center justify-center shadow-[0_0_16px_rgba(255,138,0,0.18)]">
+                  <FamPayIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#fff2f4] tracking-tight">Connect FamPay</h3>
-                  <span className="text-xs text-[#ff8ca3] font-semibold">Step {step} of 2</span>
+                  <h3 className="text-[15px] font-extrabold text-[#fff2f4] tracking-tight">Connect FamPay</h3>
+                  <span className="text-[11px] text-[#ff8ca3] font-semibold">Step {step} of 2</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={closeAddModal}
-                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89fa5] hover:text-white flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-[#b89fa5] hover:text-white flex items-center justify-center transition cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 text-center text-xs font-bold">
-              <div className={`py-2.5 px-3 rounded-xl border flex items-center justify-center gap-2 transition-all ${
+            <div className="grid grid-cols-2 gap-2 text-center text-[11.5px] font-bold">
+              <div className={`py-2 px-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all ${
                 step === 1
-                  ? 'bg-[#ff1e4b]/15 border-[#ff1e4b]/60 text-white shadow-[0_0_18px_rgba(255,30,75,0.18)]'
+                  ? 'bg-[#ff1e4b]/15 border-[#ff1e4b]/60 text-white shadow-[0_0_14px_rgba(255,30,75,0.16)]'
                   : 'bg-emerald-500/10 border-emerald-500/30 text-[#2bf29a]'
               }`}>
-                <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-extrabold ${
+                <span className={`w-4.5 h-4.5 rounded-full text-[10px] flex items-center justify-center font-extrabold ${
                   step === 1 ? 'bg-[#ff1e4b] text-white' : 'bg-[#2bf29a] text-[#07150e]'
                 }`}>
-                  {step > 1 ? <Check className="w-3 h-3 stroke-[3]" /> : '1'}
+                  {step > 1 ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : '1'}
                 </span>
                 <span>Account Details</span>
               </div>
-              <div className={`py-2.5 px-3 rounded-xl border flex items-center justify-center gap-2 transition-all ${
+              <div className={`py-2 px-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all ${
                 step === 2
-                  ? 'bg-[#ff1e4b]/15 border-[#ff1e4b]/60 text-white shadow-[0_0_18px_rgba(255,30,75,0.18)]'
+                  ? 'bg-[#ff1e4b]/15 border-[#ff1e4b]/60 text-white shadow-[0_0_14px_rgba(255,30,75,0.16)]'
                   : 'bg-white/[0.03] border-white/10 text-[#83686e]'
               }`}>
-                <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-extrabold ${
+                <span className={`w-4.5 h-4.5 rounded-full text-[10px] flex items-center justify-center font-extrabold ${
                   step === 2 ? 'bg-[#ff1e4b] text-white' : 'bg-white/10 text-[#83686e]'
                 }`}>
                   2
@@ -564,34 +564,34 @@ export default function FamPayConnectView({
             </div>
 
             {step === 1 && (
-              <form onSubmit={handleStep1Next} className="space-y-5">
+              <form onSubmit={handleStep1Next} className="space-y-4">
                 <div>
-                  <label className="block text-[13px] text-[#e6d5d9] font-semibold mb-2">
+                  <label className="block text-xs text-[#e6d5d9] font-semibold mb-1.5">
                     FamPay UPI ID <span className="text-[#ff4d6d]">*</span>
                   </label>
-                  <div className="flex items-center h-[54px] bg-white/[0.04] border border-white/12 rounded-2xl px-4 gap-3 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-4 focus-within:ring-[#ff1e4b]/15 transition-all">
-                    <AtSign className="w-5 h-5 text-[#ff8a00] shrink-0" />
+                  <div className="flex items-center h-[44px] bg-white/[0.04] border border-white/12 rounded-xl px-3.5 gap-2.5 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-2 focus-within:ring-[#ff1e4b]/20 transition-all">
+                    <AtSign className="w-4 h-4 text-[#ff8a00] shrink-0" />
                     <input
                       type="text"
                       required
                       placeholder="Enter your FamPay UPI ID"
                       value={upiId}
                       onChange={e => setUpiId(e.target.value)}
-                      className="w-full h-full bg-transparent text-[15px] text-[#fff2f4] placeholder-[#7f666c] font-mono focus:outline-none"
+                      className="w-full h-full bg-transparent text-sm text-[#fff2f4] placeholder-[#7f666c] font-mono focus:outline-none"
                     />
                   </div>
-                  <p className="text-[11.5px] text-[#8f777d] mt-1.5">
+                  <p className="text-[11px] text-[#8f777d] mt-1">
                     Virtual payment address ending with @fam.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-[13px] text-[#e6d5d9] font-semibold mb-2">
+                  <label className="block text-xs text-[#e6d5d9] font-semibold mb-1.5">
                     Registered Mobile Number <span className="text-[#ff4d6d]">*</span>
                   </label>
-                  <div className="flex items-center h-[54px] bg-white/[0.04] border border-white/12 rounded-2xl px-4 gap-3 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-4 focus-within:ring-[#ff1e4b]/15 transition-all">
-                    <Smartphone className="w-5 h-5 text-[#ff8ca3] shrink-0" />
-                    <span className="text-sm font-mono font-bold text-[#a08b92] pr-2.5 border-r border-white/10 select-none">
+                  <div className="flex items-center h-[44px] bg-white/[0.04] border border-white/12 rounded-xl px-3.5 gap-2.5 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-2 focus-within:ring-[#ff1e4b]/20 transition-all">
+                    <Smartphone className="w-4 h-4 text-[#ff8ca3] shrink-0" />
+                    <span className="text-xs font-mono font-bold text-[#a08b92] pr-2 border-r border-white/10 select-none">
                       +91
                     </span>
                     <input
@@ -601,25 +601,25 @@ export default function FamPayConnectView({
                       placeholder="10-digit mobile number"
                       value={phone}
                       onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                      className="w-full h-full bg-transparent text-[15px] text-[#fff2f4] placeholder-[#7f666c] font-mono tracking-wider focus:outline-none"
+                      className="w-full h-full bg-transparent text-sm text-[#fff2f4] placeholder-[#7f666c] font-mono tracking-wider focus:outline-none"
                     />
                   </div>
-                  <p className="text-[11.5px] text-[#8f777d] mt-1.5">
+                  <p className="text-[11px] text-[#8f777d] mt-1">
                     10-digit mobile number linked with your FamPay account.
                   </p>
                 </div>
 
-                <div className="pt-2 flex gap-3">
+                <div className="pt-1 flex gap-2.5">
                   <button
                     type="button"
                     onClick={closeAddModal}
-                    className="flex-1 h-[50px] rounded-2xl border border-white/12 bg-white/[0.03] text-sm text-[#c7b1b7] font-bold hover:bg-white/[0.08] transition cursor-pointer"
+                    className="flex-1 h-[42px] rounded-xl border border-white/12 bg-white/[0.03] text-[13px] text-[#c7b1b7] font-bold hover:bg-white/[0.08] transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 h-[50px] rounded-2xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-sm text-white font-extrabold shadow-[0_10px_28px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 h-[42px] rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-[13px] text-white font-extrabold shadow-[0_8px_22px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <span>Continue</span>
                     <ArrowRight className="w-4 h-4" />
@@ -629,33 +629,33 @@ export default function FamPayConnectView({
             )}
 
             {step === 2 && (
-              <form onSubmit={handleStep2Submit} className="space-y-5">
+              <form onSubmit={handleStep2Submit} className="space-y-4">
                 <div>
-                  <label className="block text-[13px] text-[#e6d5d9] font-semibold mb-2">
+                  <label className="block text-xs text-[#e6d5d9] font-semibold mb-1.5">
                     FamPay Gmail Address <span className="text-[#ff4d6d]">*</span>
                   </label>
-                  <div className="flex items-center h-[54px] bg-white/[0.04] border border-white/12 rounded-2xl px-4 gap-3 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-4 focus-within:ring-[#ff1e4b]/15 transition-all">
-                    <Mail className="w-5 h-5 text-[#ff8ca3] shrink-0" />
+                  <div className="flex items-center h-[44px] bg-white/[0.04] border border-white/12 rounded-xl px-3.5 gap-2.5 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-2 focus-within:ring-[#ff1e4b]/20 transition-all">
+                    <Mail className="w-4 h-4 text-[#ff8ca3] shrink-0" />
                     <input
                       type="email"
                       required
                       placeholder="Enter your Gmail address"
                       value={gmailEmail}
                       onChange={e => setGmailEmail(e.target.value)}
-                      className="w-full h-full bg-transparent text-[15px] text-[#fff2f4] placeholder-[#7f666c] focus:outline-none"
+                      className="w-full h-full bg-transparent text-sm text-[#fff2f4] placeholder-[#7f666c] focus:outline-none"
                     />
                   </div>
-                  <p className="text-[11.5px] text-[#8f777d] mt-1.5">
+                  <p className="text-[11px] text-[#8f777d] mt-1">
                     Gmail receiving FamPay payment alert notifications.
                   </p>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[13px] text-[#e6d5d9] font-semibold">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs text-[#e6d5d9] font-semibold">
                       Google App Password <span className="text-[#ff4d6d]">*</span>
                     </label>
-                    <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                    <span className={`text-[10.5px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
                       gmailAppPassword.replace(/\s+/g, '').length === 16
                         ? 'bg-emerald-500/15 text-[#2bf29a]'
                         : 'bg-white/5 text-[#8f777d]'
@@ -663,8 +663,8 @@ export default function FamPayConnectView({
                       {gmailAppPassword.replace(/\s+/g, '').length}/16
                     </span>
                   </div>
-                  <div className="flex items-center h-[54px] bg-white/[0.04] border border-white/12 rounded-2xl pl-4 pr-2 gap-3 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-4 focus-within:ring-[#ff1e4b]/15 transition-all">
-                    <KeyRound className="w-5 h-5 text-[#ff8a00] shrink-0" />
+                  <div className="flex items-center h-[44px] bg-white/[0.04] border border-white/12 rounded-xl pl-3.5 pr-1.5 gap-2.5 focus-within:border-[#ff1e4b] focus-within:bg-white/[0.06] focus-within:ring-2 focus-within:ring-[#ff1e4b]/20 transition-all">
+                    <KeyRound className="w-4 h-4 text-[#ff8a00] shrink-0" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
@@ -672,27 +672,27 @@ export default function FamPayConnectView({
                       placeholder="Enter 16-character App Password"
                       value={gmailAppPassword}
                       onChange={e => setGmailAppPassword(e.target.value)}
-                      className="w-full h-full bg-transparent text-[15px] text-[#fff2f4] placeholder-[#7f666c] font-mono tracking-wider focus:outline-none"
+                      className="w-full h-full bg-transparent text-sm text-[#fff2f4] placeholder-[#7f666c] font-mono tracking-wider focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-[#8f777d] hover:text-white hover:bg-white/5 transition cursor-pointer shrink-0"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8f777d] hover:text-white hover:bg-white/5 transition cursor-pointer shrink-0"
                     >
-                      {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <p className="text-[11.5px] text-[#8f777d] mt-1.5 leading-relaxed">
+                  <p className="text-[11px] text-[#8f777d] mt-1 leading-relaxed">
                     Google Account → Security → 2-Step Verification → App Passwords.
                   </p>
                 </div>
 
-                <div className="pt-2 flex gap-3">
+                <div className="pt-1 flex gap-2.5">
                   <button
                     type="button"
                     onClick={() => setStep(1)}
                     disabled={isSubmitting}
-                    className="flex-1 h-[50px] rounded-2xl border border-white/12 bg-white/[0.03] text-sm text-[#c7b1b7] font-bold hover:bg-white/[0.08] flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="flex-1 h-[42px] rounded-xl border border-white/12 bg-white/[0.03] text-[13px] text-[#c7b1b7] font-bold hover:bg-white/[0.08] flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -700,13 +700,13 @@ export default function FamPayConnectView({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 h-[50px] rounded-2xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-sm text-white font-extrabold shadow-[0_10px_28px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 h-[42px] rounded-xl bg-gradient-to-r from-[#ff1e4b] to-[#d8002f] text-[13px] text-white font-extrabold shadow-[0_8px_22px_rgba(255,30,75,0.35)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isSubmitting ? (
-                      <RefreshCw className="w-4.5 h-4.5 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
                       <>
-                        <Check className="w-4.5 h-4.5" />
+                        <Check className="w-4 h-4" />
                         <span>Verify &amp; Save</span>
                       </>
                     )}
