@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { BrandingObject, DEFAULT_BRANDING } from '../services/customize.service';
+import { BrandingObject } from '../services/customize.service';
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,6 +16,9 @@ import {
   Store,
   X,
 } from 'lucide-react';
+import { TEMPLATE_COMPONENTS } from './pay/templates';
+import { formatMmSs, usePayFlow } from './pay/usePayFlow';
+import { PayFlowOverlays, PayLoadingSplash } from './pay/PayFlowOverlays';
 
 export interface PaymentFlowErrorInfo {
   title: string;
@@ -103,559 +106,73 @@ export interface PaymentFlowShellProps {
   toast?: PaymentFlowToast;
 }
 
-interface ConfettiPiece {
-  id: number;
-  left: string;
-  color: string;
-  dx: string;
-  rot: string;
-  delay: string;
-}
+const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
+  const {
+    merchantName,
+    logoUrl,
+    note,
+    txnId,
+    hasUniqueAmount = false,
+    uniqueAmountMessage,
+    brandPoweredBy = 'HamroPay',
+    isTestMode = false,
+    isEmbeddedQuery = false,
+    upiPayUrl,
+    qrImageSrc,
+    autoDetect,
 
-const CONFETTI_COLORS = ['#ff2d2d', '#c8102e', '#ff8080', '#ffd166', '#22c55e'];
+    isLoading,
+    status,
 
-const formatMmSs = (totalSec: number) => {
-  const safe = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
-};
+    enableUtrEntry = false,
+    utr = '',
+    onUtrChange,
+    onFillTestUtr,
+    onVerifyUtr,
+    isVerifyingUtr = false,
+    verifyError,
+    utrHintText,
+    isShaking = false,
 
-export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
-  merchantName,
-  logoUrl,
-  title,
-  note,
-  txnId,
-  amountFormatted,
-  hasUniqueAmount = false,
-  uniqueAmountMessage,
-  successSubtitle,
-  expiresAt,
-  serverTimeOffset = 0,
-  defaultExpirySeconds = 480,
-  brandPoweredBy = 'HamroPay',
-  footerText,
-  isTestMode = false,
-  isEmbeddedQuery = false,
-  upiPayUrl,
-  qrImageSrc,
-  autoDetect,
-  supportEmail,
-  supportPhone,
+    testActions,
 
-  isLoading,
-  status,
-  errorInfo,
-  resultInfo,
-  redirectCountdown,
-  redirectUrl,
+    theme,
+    isPreview = false,
+    isPreviewDesktop = false,
+    paymentsLeftText,
 
-  enableUtrEntry = false,
-  utr = '',
-  onUtrChange,
-  onFillTestUtr,
-  onVerifyUtr,
-  isVerifyingUtr = false,
-  verifyError,
-  utrErrorModal,
-  onDismissUtrErrorModal,
-  utrHintText,
-  isShaking = false,
+    onDownloadQr,
+    isDownloadingQr = false,
+    onDone,
+  } = props;
 
-  testActions,
-
-  theme,
-  isPreview = false,
-  isPreviewDesktop = false,
-  hideBranding,
-  paymentsLeftText,
-  onContinueRedirect,
-
-  onExpire,
-  onDownloadQr,
-  isDownloadingQr = false,
-  onCancelConfirm,
-  onRetryLoad,
-  onPayAgain,
-  isRetrying = false,
-  onDone,
-  doneLabel,
-  toast,
-}) => {
-  const [logoError, setLogoError] = useState(false);
-  const [qrImgError, setQrImgError] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [showMinimalUtr, setShowMinimalUtr] = useState(false);
-  const [cancelStep, setCancelStep] = useState<0 | 1 | 2 | 3>(0); // 0=idle, 1..3=cancelling steps
-  const [isCancelFlowActive, setIsCancelFlowActive] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number>(defaultExpirySeconds);
-  const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
-  const [receiptDownloaded, setReceiptDownloaded] = useState(false);
-
-  const effectiveTheme = theme || DEFAULT_BRANDING;
-  const activeLayout = (effectiveTheme.layout || 'classic') as 'classic' | 'split' | 'minimal';
-  const isMinimalLayout = activeLayout === 'minimal';
-  const isSplitLayout = activeLayout === 'split';
-  const isThemed = Boolean(
-    theme &&
-      (isPreview ||
-        (theme.theme_id && theme.theme_id !== 'default') ||
-        Boolean(theme.custom_color) ||
-        (theme.shape && theme.shape !== 'round') ||
-        (theme.font && theme.font !== 'modern') ||
-        (theme.layout && theme.layout !== 'classic') ||
-        (theme.pattern && theme.pattern !== 'none') ||
-        (theme.button && theme.button !== 'gradient'))
-  );
-  const shouldHideBranding = Boolean(hideBranding ?? effectiveTheme.hide_branding);
-  const resolvedBrandingTitle = effectiveTheme.title?.trim() || null;
-  const resolvedHeading = resolvedBrandingTitle || (title && title !== merchantName ? title : null);
-  const resolvedSuccessMsg = effectiveTheme.success_msg?.trim() || null;
-  const resolvedSupportLine = effectiveTheme.support?.trim()
-    ? /^need\s+help\??/i.test(effectiveTheme.support.trim())
-      ? effectiveTheme.support.trim()
-      : `Need help? ${effectiveTheme.support.trim()}`
-    : null;
-  const resolvedFooterText = (footerText ?? effectiveTheme.footer)?.trim() || null;
-
-  const utrInputRef = useRef<HTMLInputElement | null>(null);
-  const onExpireRef = useRef(onExpire);
-  onExpireRef.current = onExpire;
-
-  useEffect(() => {
-    setLogoError(false);
-  }, [logoUrl]);
-
-  useEffect(() => {
-    setQrImgError(false);
-  }, [qrImageSrc]);
-
-  // Countdown clock (frozen in preview mode)
-  useEffect(() => {
-    if (isPreview) {
-      setSecondsLeft(defaultExpirySeconds);
-      return;
-    }
-    if (isLoading || status !== 'active') {
-      if (status === 'expired') setSecondsLeft(0);
-      return;
-    }
-
-    const computeRemaining = () => {
-      if (expiresAt) {
-        const expMs = Date.parse(expiresAt);
-        if (!isNaN(expMs)) {
-          return Math.max(0, Math.floor((expMs - (Date.now() + serverTimeOffset)) / 1000));
-        }
-      }
-      return null;
-    };
-
-    const initial = computeRemaining();
-    if (initial !== null) {
-      setSecondsLeft(initial);
-      if (initial <= 0) {
-        onExpireRef.current();
-        return;
-      }
-    } else {
-      setSecondsLeft(defaultExpirySeconds);
-    }
-
-    const timer = setInterval(() => {
-      if (expiresAt) {
-        const rem = computeRemaining();
-        if (rem !== null) {
-          setSecondsLeft(rem);
-          if (rem <= 0) {
-            clearInterval(timer);
-            onExpireRef.current();
-          }
-          return;
-        }
-      }
-      setSecondsLeft((prev) => {
-        const next = Math.max(0, prev - 1);
-        if (next <= 0) {
-          clearInterval(timer);
-          onExpireRef.current();
-        }
-        return next;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [expiresAt, serverTimeOffset, defaultExpirySeconds, isLoading, status, isPreview]);
-
-  // Confetti pieces generated cleanly when paid
-  const confettiPieces = useMemo<ConfettiPiece[]>(() => {
-    if (status !== 'paid') return [];
-    return Array.from({ length: 36 }).map((_, i) => ({
-      id: i,
-      left: `${30 + ((i * 19) % 40)}%`,
-      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-      dx: `${((i % 2 === 0 ? 1 : -1) * (35 + ((i * 23) % 130)))}px`,
-      rot: `${((i % 2 === 0 ? 1 : -1) * (180 + ((i * 41) % 320)))}deg`,
-      delay: `${(i % 7) * 0.04}s`,
-    }));
-  }, [status]);
-
-  // Trigger animated 3-step cancel sheet then real API cancel
-  const handleConfirmCancelFlow = async () => {
-    setShowCancelModal(false);
-    setIsCancelFlowActive(true);
-    setCancelStep(1);
-
-    const apiPromise = onCancelConfirm().catch(() => {});
-
-    await new Promise((r) => setTimeout(r, 520));
-    setCancelStep(2);
-    await new Promise((r) => setTimeout(r, 520));
-    setCancelStep(3);
-    await Promise.all([apiPromise, new Promise((r) => setTimeout(r, 420))]);
-
-    setIsCancelFlowActive(false);
-    setCancelStep(0);
-  };
-
-  const isSheetOpen =
-    isCancelFlowActive ||
-    status === 'paid' ||
-    status === 'failed' ||
-    status === 'cancelled' ||
-    status === 'expired' ||
-    status === 'error';
-
-  const isFullSheet =
-    !isCancelFlowActive &&
-    (status === 'paid' ||
-      status === 'failed' ||
-      status === 'cancelled' ||
-      status === 'expired' ||
-      status === 'error');
-
-  const isLowTime = secondsLeft <= 60 && secondsLeft > 0 && status === 'active';
-  const showPageBlur = isSheetOpen || showCancelModal || Boolean(utrErrorModal) || showContactModal;
-
-  const displayAmountClean = (() => {
-    const num = Number(amountFormatted);
-    if (!isNaN(num) && Number.isInteger(num)) {
-      return num.toFixed(2);
-    }
-    return amountFormatted;
-  })();
-
-  const cancelProgressWidth =
-    cancelStep === 1 ? '33%' : cancelStep === 2 ? '68%' : cancelStep === 3 ? '100%' : '0%';
-
-  const resolvedDoneLabel =
-    doneLabel || (redirectUrl ? 'Continue' : 'OK');
-
-  const resolvedReason =
-    resultInfo?.reason ||
-    (status === 'cancelled'
-      ? 'Cancelled by user'
-      : status === 'expired'
-      ? 'Payment session expired'
-      : errorInfo?.message || 'Payment could not be completed');
-
-  const handleDownloadReceipt = async () => {
-    if (isDownloadingReceipt) return;
-    setIsDownloadingReceipt(true);
-    try {
-      const width = 840;
-      const height = 980;
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const drawRoundRect = (
-        x: number,
-        y: number,
-        w: number,
-        h: number,
-        r: number
-      ) => {
-        const radius = Math.min(r, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + radius, y);
-        ctx.lineTo(x + w - radius, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-        ctx.lineTo(x + w, y + h - radius);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-        ctx.lineTo(x + radius, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-        ctx.lineTo(x, y + radius);
-        ctx.quadraticCurveTo(x, y, x + radius, y);
-        ctx.closePath();
-      };
-
-      const fitText = (text: string, maxWidth: number) => {
-        if (ctx.measureText(text).width <= maxWidth) return text;
-        let trimmed = text;
-        while (trimmed.length > 3 && ctx.measureText(trimmed + '...').width > maxWidth) {
-          trimmed = trimmed.slice(0, -1);
-        }
-        return trimmed + '...';
-      };
-
-      const isPaid = status === 'paid';
-      const accentColor = isPaid ? '#22c55e' : '#e11d48';
-      const valueColor = isPaid ? '#6ee7a0' : '#ff6b6b';
-      const statusLabel = isPaid
-        ? 'Confirmed'
-        : status === 'cancelled'
-        ? 'Cancelled'
-        : status === 'expired'
-        ? 'Expired'
-        : 'Failed';
-      const headingText = isPaid
-        ? 'Payment Successful'
-        : status === 'cancelled'
-        ? 'Payment Cancelled'
-        : status === 'expired'
-        ? 'Payment Expired'
-        : errorInfo?.title || 'Payment Failed';
-
-      // Outer backdrop
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#160b10');
-      bgGrad.addColorStop(1, '#221218');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
-
-      // Card container
-      const cx = 42;
-      const cy = 40;
-      const cw = 756;
-      const ch = 900;
-      drawRoundRect(cx, cy, cw, ch, 28);
-      ctx.fillStyle = '#24141a';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.stroke();
-
-      // Header band clipped to card top
-      ctx.save();
-      drawRoundRect(cx, cy, cw, ch, 28);
-      ctx.clip();
-      ctx.fillStyle = '#1a1216';
-      ctx.fillRect(cx, cy, cw, 96);
-      ctx.fillStyle = '#ff2d2d';
-      ctx.fillRect(cx, cy + 93, cw, 3);
-      ctx.restore();
-
-      // Merchant monogram badge
-      const badgeGrad = ctx.createLinearGradient(cx + 32, cy + 24, cx + 80, cy + 72);
-      badgeGrad.addColorStop(0, '#ff4d4d');
-      badgeGrad.addColorStop(1, '#c8102e');
-      drawRoundRect(cx + 32, cy + 24, 48, 48, 12);
-      ctx.fillStyle = badgeGrad;
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 22px Poppins, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText((merchantName || 'H').charAt(0).toUpperCase(), cx + 56, cy + 49);
-
-      // Merchant title & verified text
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '600 20px Poppins, system-ui, sans-serif';
-      ctx.fillText(fitText(merchantName || 'Merchant', 360), cx + 96, cy + 44);
-      ctx.fillStyle = '#ffb3b3';
-      ctx.font = '500 13px Poppins, system-ui, sans-serif';
-      ctx.fillText('Verified Merchant', cx + 96, cy + 67);
-
-      // PAYMENT RECEIPT pill
-      drawRoundRect(cx + cw - 190, cy + 31, 158, 34, 10);
-      ctx.fillStyle = 'rgba(255, 45, 45, 0.16)';
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255, 45, 45, 0.35)';
-      ctx.stroke();
-      ctx.fillStyle = '#ffb3b3';
-      ctx.font = '700 12px Poppins, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('PAYMENT RECEIPT', cx + cw - 111, cy + 49);
-
-      // Status icon circle
-      const iconX = width / 2;
-      const iconY = 202;
-      ctx.beginPath();
-      ctx.arc(iconX, iconY, 54, 0, Math.PI * 2);
-      ctx.fillStyle = isPaid ? 'rgba(34, 197, 94, 0.16)' : 'rgba(225, 29, 72, 0.16)';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(iconX, iconY, 38, 0, Math.PI * 2);
-      ctx.fillStyle = accentColor;
-      ctx.fill();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      if (isPaid) {
-        ctx.moveTo(iconX - 15, iconY + 1);
-        ctx.lineTo(iconX - 4, iconY + 12);
-        ctx.lineTo(iconX + 16, iconY - 10);
-      } else {
-        ctx.moveTo(iconX - 12, iconY - 12);
-        ctx.lineTo(iconX + 12, iconY + 12);
-        ctx.moveTo(iconX + 12, iconY - 12);
-        ctx.lineTo(iconX - 12, iconY + 12);
-      }
-      ctx.stroke();
-
-      // Heading & timestamp
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 28px Poppins, system-ui, sans-serif';
-      ctx.fillText(headingText, width / 2, 290);
-
-      const nowStr = new Date().toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      ctx.fillStyle = '#cbb6bb';
-      ctx.font = '400 15px Poppins, system-ui, sans-serif';
-      ctx.fillText(isTestMode ? `${nowStr}  •  Test Mode` : nowStr, width / 2, 320);
-
-      // Amount
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 54px Poppins, system-ui, sans-serif';
-      ctx.fillText(`₹${displayAmountClean}`, width / 2, 392);
-
-      // Perforated divider + side cutouts
-      const divY = 434;
-      ctx.save();
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + 28, divY);
-      ctx.lineTo(cx + cw - 28, divY);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = '#1b0e14';
-      ctx.beginPath();
-      ctx.arc(cx, divY, 16, -Math.PI / 2, Math.PI / 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx + cw, divY, 16, Math.PI / 2, (Math.PI * 3) / 2);
-      ctx.fill();
-
-      // Details card
-      const bx = 78;
-      const by = 468;
-      const bw = 684;
-      const bh = 320;
-      drawRoundRect(bx, by, bw, bh, 20);
-      ctx.fillStyle = '#2e1820';
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-      ctx.stroke();
-
-      const resolvedTxnId = resultInfo?.orderId || resultInfo?.txnId || txnId || '—';
-      const rows: Array<{ label: string; value: string; highlight?: boolean; mono?: boolean }> = [
-        { label: 'TXN ID', value: resolvedTxnId, highlight: true, mono: true },
-        { label: 'Status', value: statusLabel, highlight: true },
-        isPaid
-          ? { label: 'UTR / Ref', value: resultInfo?.utr || utr || 'Verified', highlight: true, mono: true }
-          : { label: 'Reason', value: resolvedReason, highlight: true },
-        { label: 'Merchant', value: merchantName || '—', highlight: true },
-        { label: 'Amount', value: `₹${displayAmountClean}`, highlight: true },
-      ];
-
-      const rowH = bh / rows.length;
-      rows.forEach((row, idx) => {
-        const ry = by + idx * rowH;
-        if (idx > 0) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(bx + 24, ry);
-          ctx.lineTo(bx + bw - 24, ry);
-          ctx.stroke();
-        }
-        const textY = ry + rowH / 2 + 6;
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#9b8490';
-        ctx.font = '500 16px Poppins, system-ui, sans-serif';
-        ctx.fillText(row.label, bx + 26, textY);
-
-        ctx.textAlign = 'right';
-        ctx.fillStyle = row.highlight ? valueColor : '#ffffff';
-        ctx.font = row.mono
-          ? '600 15.5px ui-monospace, SFMono-Regular, Menlo, monospace'
-          : '600 16px Poppins, system-ui, sans-serif';
-        ctx.fillText(fitText(row.value, bw - 210), bx + bw - 26, textY);
-      });
-
-      // Footer
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#9b8490';
-      ctx.font = '500 13px Poppins, system-ui, sans-serif';
-      ctx.fillText('SSL Secured   •   256-bit Encrypted   •   UPI Verified', width / 2, 845);
-
-      if (!shouldHideBranding) {
-        ctx.fillStyle = '#cbb6bb';
-        ctx.font = '600 14.5px Poppins, system-ui, sans-serif';
-        ctx.fillText(`Powered by ${brandPoweredBy}`, width / 2, 882);
-      }
-
-      const safeFileId = String(resolvedTxnId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'payment';
-      const fileName = `receipt-${safeFileId}.png`;
-
-      const triggerDownload = (url: string, revokeAfter: boolean) => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        if (revokeAfter) {
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-      };
-
-      await new Promise<void>((resolve) => {
-        if (canvas.toBlob) {
-          canvas.toBlob((blob) => {
-            if (blob) {
-              triggerDownload(URL.createObjectURL(blob), true);
-            } else {
-              triggerDownload(canvas.toDataURL('image/png'), false);
-            }
-            resolve();
-          }, 'image/png');
-        } else {
-          triggerDownload(canvas.toDataURL('image/png'), false);
-          resolve();
-        }
-      });
-
-      setReceiptDownloaded(true);
-      setTimeout(() => setReceiptDownloaded(false), 2200);
-    } finally {
-      setIsDownloadingReceipt(false);
-    }
-  };
+  const flow = usePayFlow(props);
+  const {
+    logoError,
+    setLogoError,
+    qrImgError,
+    setQrImgError,
+    setShowCancelModal,
+    setShowContactModal,
+    showMinimalUtr,
+    setShowMinimalUtr,
+    secondsLeft,
+    effectiveTheme,
+    activeLayout,
+    isMinimalLayout,
+    isSplitLayout,
+    isThemed,
+    shouldHideBranding,
+    resolvedBrandingTitle,
+    resolvedHeading,
+    resolvedSupportLine,
+    resolvedFooterText,
+    utrInputRef,
+    isSheetOpen,
+    isLowTime,
+    showPageBlur,
+    displayAmountClean,
+  } = flow;
 
   const appShellClass = isEmbeddedQuery
     ? 'hp-pay-shell hp-pay-embedded'
@@ -1288,38 +805,7 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
       `}</style>
 
       <div className={appShellClass}>
-        {/* Confetti burst when paid */}
-        {status === 'paid' &&
-          confettiPieces.map((c) => (
-            <div
-              key={c.id}
-              className="hp-pay-confetti"
-              style={
-                {
-                  left: c.left,
-                  background: c.color,
-                  animationDelay: c.delay,
-                  '--dx': c.dx,
-                  '--r': c.rot,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-
-        {/* 1. Verifying / Initial Splash Loader */}
-        <div className={`hp-pay-splash ${isLoading ? 'is-on' : ''}`}>
-          <div className="hp-pay-spin">
-            <svg viewBox="0 0 62 62" className="w-full h-full overflow-visible block">
-              <circle className="trk" cx="31" cy="31" r="29.5" pathLength="188" />
-              <circle className="arc" cx="31" cy="31" r="29.5" pathLength="188" />
-            </svg>
-          </div>
-          <p className="relative m-0 text-[#ff3b3b] font-medium text-[15.5px] tracking-wide">
-            Loading checkout<s className="hp-pay-dot">.</s>
-            <s className="hp-pay-dot">.</s>
-            <s className="hp-pay-dot">.</s>
-          </p>
-        </div>
+        <PayFlowOverlays shellProps={props} flow={flow} contained />
 
         {/* 2. Scrollable Active Checkout Page */}
         <div className={`hp-pay-page ${showPageBlur ? 'is-blur' : ''} ${isLoading ? 'is-hidden' : ''}`}>
@@ -1839,415 +1325,38 @@ export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = ({
           </button>
         )}
 
-        {/* Modal: Invalid UTR */}
-        {utrErrorModal && (
-          <div
-            className="hp-pay-mask"
-            onClick={() => {
-              onDismissUtrErrorModal?.();
-              setTimeout(() => utrInputRef.current?.focus(), 60);
-            }}
-          >
-            <div className="hp-pay-modal text-center" onClick={(e) => e.stopPropagation()}>
-              <div className="w-12 h-12 rounded-full border-2 border-[#e11d48] text-[#e11d48] mx-auto mb-3.5 flex items-center justify-center">
-                <X className="w-5 h-5 stroke-[2.5]" />
-              </div>
-              <h3 className="m-0 mb-2 text-[20px] font-bold text-[#2a1a1c]">Invalid UTR</h3>
-              <p className="m-0 mb-5 text-[14px] text-[#7a828e] leading-relaxed">
-                {utrErrorModal}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onDismissUtrErrorModal?.();
-                  setTimeout(() => utrInputRef.current?.focus(), 60);
-                }}
-                className="w-full min-h-[44px] py-3 rounded-[10px] bg-[#c8102e] text-white font-semibold text-[14px] shadow-[0_6px_16px_rgba(200,16,46,0.34)] border-0 cursor-pointer active:scale-[0.98] transition"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Modal: Cancel Payment Confirmation */}
-        {showCancelModal && (
-          <div className="hp-pay-mask" onClick={() => setShowCancelModal(false)}>
-            <div className="hp-pay-modal text-left" onClick={(e) => e.stopPropagation()}>
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white mx-auto mb-3.5 flex items-center justify-center shadow-[0_6px_18px_rgba(200,16,46,0.35)]">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <h3 className="m-0 mb-2 text-[20px] font-bold text-[#2a1a1c] text-center">
-                Cancel Payment?
-              </h3>
-              <p className="m-0 mb-5 text-[14px] text-[#7a828e] leading-relaxed">
-                Are you sure you want to cancel this payment? If you already paid, keep your UTR and contact the merchant.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCancelModal(false)}
-                  className="flex-1 min-h-[44px] py-3 rounded-[10px] bg-[#f3f4f6] text-[#444] border border-[#e5e7eb] font-semibold text-[14px] cursor-pointer active:scale-[0.98] transition"
-                >
-                  No
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmCancelFlow}
-                  className="flex-1 min-h-[44px] py-3 rounded-[10px] bg-[#c8102e] text-white font-semibold text-[14px] shadow-[0_6px_16px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
-                >
-                  Yes, Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modal: Contact Merchant / Support */}
-        {showContactModal && (
-          <div className="hp-pay-mask" onClick={() => setShowContactModal(false)}>
-            <div className="hp-pay-modal text-left" onClick={(e) => e.stopPropagation()}>
-              <div className="w-12 h-12 rounded-full bg-[#fff0f1] border border-[#f5cfd3] text-[#c8102e] mx-auto mb-3 flex items-center justify-center">
-                <Headphones className="w-5 h-5" />
-              </div>
-              <h3 className="m-0 mb-1 text-[18px] font-bold text-[#2a1a1c] text-center">
-                Payment Support
-              </h3>
-              <p className="m-0 mb-4 text-[12.5px] text-[#7a828e] text-center">
-                Share your transaction reference if money was debited.
-              </p>
-              <div className="rounded-xl bg-[#fdf7f8] border border-[#f2dce0] p-3.5 space-y-2.5 text-[12.5px] mb-4">
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#8a8f98]">Merchant</span>
-                  <span className="font-semibold text-[#2a1a1c] truncate max-w-[190px]">{merchantName}</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#8a8f98]">Reference ID</span>
-                  <span className="font-mono font-semibold text-[#2a1a1c] truncate max-w-[190px]">{txnId}</span>
-                </div>
-                {supportEmail && (
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#8a8f98]">Email</span>
-                    <a href={`mailto:${supportEmail}`} className="font-semibold text-[#c8102e] truncate max-w-[190px]">
-                      {supportEmail}
-                    </a>
-                  </div>
-                )}
-                {supportPhone && (
-                  <div className="flex justify-between gap-2">
-                    <span className="text-[#8a8f98]">Phone</span>
-                    <a href={`tel:${supportPhone}`} className="font-semibold text-[#c8102e] truncate max-w-[190px]">
-                      {supportPhone}
-                    </a>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowContactModal(false)}
-                className="w-full min-h-[44px] py-3 rounded-[10px] bg-[#c8102e] text-white font-semibold text-[14px] border-0 cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Animated Slide-up Bottom Sheet (Cancelling / Failed / Expired / Error / Paid) */}
-        <div className={`hp-pay-sheet ${isSheetOpen ? 'is-on' : ''} ${isFullSheet ? 'is-full' : ''}`}>
-          <div className="w-11 h-1 rounded-full bg-white/25 mb-auto shrink-0" />
-
-          {/* Pane A: Cancelling Progress */}
-          {isCancelFlowActive && (
-            <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center">
-              <div className="hp-pay-orb">
-                <div className="hp-pay-orb-glow" />
-                <div className="hp-pay-orb-inner" />
-              </div>
-              <h2 className="text-[21px] font-bold text-[#ff2d2d] m-0">Cancelling Payment</h2>
-              <p className="mt-2.5 text-[13.5px] text-[#9b8490] m-0">
-                Processing your cancellation request
-              </p>
-
-              <div className="flex justify-between w-full mt-8 px-2">
-                {[
-                  { id: 1, label: 'Encrypting', Icon: Lock },
-                  { id: 2, label: 'Verifying', Icon: ShieldCheck },
-                  { id: 3, label: 'Confirming', Icon: Check },
-                ].map(({ id, label, Icon }) => {
-                  const active = cancelStep === id;
-                  const done = cancelStep > id;
-                  return (
-                    <div
-                      key={id}
-                      className={`flex-1 flex flex-col items-center gap-1.5 text-[11px] transition-colors duration-300 ${
-                        active ? 'text-[#ff2d2d]' : done ? 'text-[#d99a9a]' : 'text-[#7d6b74]'
-                      }`}
-                    >
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
-                          active
-                            ? 'bg-[#ff2d2d]/25 text-[#ff5c5c] shadow-[0_0_14px_rgba(255,45,45,0.4)]'
-                            : done
-                            ? 'bg-[#ff2d2d]/15 text-[#f2a7a7]'
-                            : 'bg-white/10 text-[#7d6b74]'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </span>
-                      <span>{label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="w-[calc(100%-16px)] h-1 rounded-full bg-white/10 mt-3.5 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#c8102e] to-[#ff6b6b] transition-all duration-500 ease-out"
-                  style={{ width: cancelProgressWidth }}
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 mt-5 text-[12px] text-[#8b7480]">
-                <span className="hp-pay-bounce-dot" />
-                <span className="hp-pay-bounce-dot" />
-                <span className="hp-pay-bounce-dot" />
-                <span className="ml-1">Finalizing cancellation...</span>
-              </div>
-            </div>
-          )}
-
-          {/* Pane B: Failed / Cancelled / Expired / Error */}
-          {!isCancelFlowActive &&
-            (status === 'failed' || status === 'cancelled' || status === 'expired' || status === 'error') && (
-              <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
-                <div className="hp-pay-badge is-fail">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M6 6l12 12" />
-                    <path d="M18 6L6 18" />
-                  </svg>
-                </div>
-
-                <h2 className="text-[21px] font-bold text-white m-0">
-                  {status === 'cancelled'
-                    ? 'Payment Cancelled'
-                    : status === 'expired'
-                    ? 'Payment Expired'
-                    : errorInfo?.title || 'Payment Failed'}
-                </h2>
-
-                <div className="w-full mt-7 rounded-2xl bg-[#2e1820] border border-white/10 px-4 py-1.5 text-left">
-                  <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                    <span>TXN ID</span>
-                    <b className="text-[#ff6b6b] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
-                      {resultInfo?.orderId || resultInfo?.txnId || txnId || '—'}
-                    </b>
-                  </div>
-                  <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                    <span>Reason</span>
-                    <b className="text-[#ff6b6b] font-semibold text-[12.5px] text-right max-w-[210px]">
-                      {resolvedReason}
-                    </b>
-                  </div>
-                  {resultInfo?.utr && (
-                    <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                      <span>UTR</span>
-                      <b className="text-[#ff6b6b] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
-                        {resultInfo.utr}
-                      </b>
-                    </div>
-                  )}
-                  <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] gap-3">
-                    <span>Amount</span>
-                    <b className="text-[#ff6b6b] font-semibold text-[13.5px] tabular-nums">
-                      ₹{displayAmountClean}
-                    </b>
-                  </div>
-                </div>
-
-                <div className="w-full mt-4 space-y-2.5">
-                  {onPayAgain && status !== 'error' && (
-                    <button
-                      type="button"
-                      disabled={isRetrying}
-                      onClick={onPayAgain}
-                      className="hp-pay-primary-btn w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
-                    >
-                      {isRetrying && <RefreshCw className="w-4 h-4 animate-spin" />}
-                      <span>{isRetrying ? 'Creating Order...' : 'Try Again'}</span>
-                    </button>
-                  )}
-                  {status === 'error' && errorInfo?.canRetry && onRetryLoad && (
-                    <button
-                      type="button"
-                      onClick={onRetryLoad}
-                      className="hp-pay-primary-btn w-full min-h-[48px] py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
-                    >
-                      Retry Payment
-                    </button>
-                  )}
-                  {(status !== 'error' || Boolean(resultInfo?.orderId || resultInfo?.txnId || txnId)) && (
-                    <div style={{ opacity: 0, animation: 'hpPayRise 0.45s 0.78s forwards' }}>
-                      <button
-                        type="button"
-                        disabled={isDownloadingReceipt}
-                        onClick={handleDownloadReceipt}
-                        className="w-full min-h-[46px] py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-semibold text-[14px] cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
-                      >
-                        {receiptDownloaded ? (
-                          <>
-                            <Check className="w-4 h-4 text-[#6ee7a0]" />
-                            <span className="text-[#6ee7a0]">Receipt Downloaded</span>
-                          </>
-                        ) : (
-                          <>
-                            <Download className="w-4 h-4" />
-                            <span>{isDownloadingReceipt ? 'Generating PNG...' : 'Download Receipt'}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
-                  {!isEmbeddedQuery && onDone && (
-                    <button
-                      type="button"
-                      onClick={onDone}
-                      className={`w-full min-h-[48px] py-3.5 rounded-xl font-bold text-[14px] cursor-pointer active:scale-[0.98] transition ${
-                        (onPayAgain && status !== 'error') || (status === 'error' && errorInfo?.canRetry)
-                          ? 'bg-white/10 text-white border border-white/15 hover:bg-white/15'
-                          : 'bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white border-0 shadow-[0_8px_22px_rgba(200,16,46,0.35)]'
-                      }`}
-                    >
-                      {doneLabel || 'Return Home'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-          {/* Pane C: Payment Successful */}
-          {!isCancelFlowActive && status === 'paid' && (
-            <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
-              <div className="hp-pay-badge is-ok">
-                <svg viewBox="0 0 24 24">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </div>
-
-              <h2 className="text-[21px] font-bold text-white m-0">Payment Successful</h2>
-              {resolvedSuccessMsg && (
-                <p className="mt-1.5 text-[13.5px] font-medium text-[#e2f7eb] m-0 max-w-[340px] leading-snug break-words">
-                  {resolvedSuccessMsg}
-                </p>
-              )}
-              {successSubtitle && (
-                <p className="mt-1.5 text-[13px] text-[#cbb6bb] m-0">
-                  {successSubtitle}
-                </p>
-              )}
-              {isTestMode && (
-                <div className="mt-2 px-3 py-1 rounded-md bg-amber-500/20 border border-amber-400/35 text-amber-200 text-[11px] font-semibold">
-                  Test Simulator Payment (No real money moved)
-                </div>
-              )}
-
-              <div className="w-full mt-7 rounded-2xl bg-[#2e1820] border border-white/10 px-4 py-1.5 text-left">
-                <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                  <span>TXN ID</span>
-                  <b className="text-[#6ee7a0] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
-                    {resultInfo?.orderId || resultInfo?.txnId || txnId || '—'}
-                  </b>
-                </div>
-                <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                  <span>UTR</span>
-                  <b className="text-[#6ee7a0] font-semibold font-mono text-[12.5px] truncate max-w-[200px]">
-                    {resultInfo?.utr || utr || 'Verified'}
-                  </b>
-                </div>
-                <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] border-b border-white/10 gap-3">
-                  <span>Merchant</span>
-                  <b className="text-[#6ee7a0] font-semibold text-[13px] truncate max-w-[200px]">
-                    {merchantName}
-                  </b>
-                </div>
-                <div className="hp-pay-det-row flex justify-between items-center py-3 text-[13px] text-[#9b8490] gap-3">
-                  <span>Amount</span>
-                  <b className="text-[#6ee7a0] font-semibold text-[14px] tabular-nums">
-                    ₹{displayAmountClean}
-                  </b>
-                </div>
-              </div>
-
-              <div className="w-full mt-4" style={{ opacity: 0, animation: 'hpPayRise 0.45s 0.78s forwards' }}>
-                <button
-                  type="button"
-                  disabled={isDownloadingReceipt}
-                  onClick={handleDownloadReceipt}
-                  className="w-full min-h-[46px] py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/15 font-semibold text-[14px] cursor-pointer active:scale-[0.98] transition disabled:opacity-60 flex items-center justify-center gap-2"
-                >
-                  {receiptDownloaded ? (
-                    <>
-                      <Check className="w-4 h-4 text-[#6ee7a0]" />
-                      <span className="text-[#6ee7a0]">Receipt Downloaded</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4" />
-                      <span>{isDownloadingReceipt ? 'Generating PNG...' : 'Download Receipt'}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {!isEmbeddedQuery && redirectCountdown !== null && redirectCountdown !== undefined && redirectCountdown > 0 && (
-                <div className="w-full mt-3 p-3.5 rounded-xl bg-[#2e1820] text-white text-[13.5px] font-medium">
-                  Redirecting in <b className="text-[#ff6b6b] font-bold tabular-nums">{redirectCountdown}</b> seconds...
-                </div>
-              )}
-
-              {isEmbeddedQuery ? (
-                <div className="w-full mt-3 p-3.5 rounded-xl bg-[#2e1820] text-[#cbd5e1] text-[13px] font-medium">
-                  Payment confirmed. Returning to merchant page...
-                </div>
-              ) : (
-                (redirectUrl ? (onContinueRedirect || onDone) : onDone) && (
-                  <button
-                    type="button"
-                    onClick={redirectUrl ? (onContinueRedirect || onDone) : onDone}
-                    className="hp-pay-primary-btn w-full min-h-[48px] mt-3 py-3.5 rounded-xl bg-gradient-to-br from-[#ff5252] to-[#c8102e] text-white font-bold text-[15px] shadow-[0_8px_22px_rgba(200,16,46,0.35)] border-0 cursor-pointer active:scale-[0.98] transition"
-                  >
-                    {redirectUrl ? 'Continue' : resolvedDoneLabel}
-                  </button>
-                )
-              )}
-            </div>
-          )}
-
-          <div className="mb-auto" />
-        </div>
-
-        {/* Toast Banner */}
-        {toast?.show && (
-          <div
-            className={`absolute top-[74px] left-1/2 -translate-x-1/2 z-[55] px-4 py-2 rounded-xl shadow-xl text-[12px] font-semibold flex items-center gap-2 whitespace-nowrap max-w-[90%] truncate ${
-              toast.type === 'error'
-                ? 'bg-[#2b1018] text-[#ffb4c2] border border-[#ff2d2d]/40'
-                : toast.type === 'success'
-                ? 'bg-[#0f291e] text-[#6ee7a0] border border-[#22c55e]/40'
-                : 'bg-[#1a1216] text-white border border-white/15'
-            }`}
-          >
-            {toast.type === 'error' ? (
-              <X className="w-3.5 h-3.5 text-[#ff4d4d] shrink-0" />
-            ) : (
-              <Check className="w-3.5 h-3.5 text-[#22c55e] shrink-0" />
-            )}
-            <span className="truncate">{toast.msg}</span>
-          </div>
-        )}
       </div>
     </div>
   );
+};
+
+export const PaymentFlowShell: React.FC<PaymentFlowShellProps> = (props) => {
+  const templateId = props.theme?.template;
+  if (templateId && templateId !== 'default') {
+    const TemplateComp = TEMPLATE_COMPONENTS[templateId];
+    if (TemplateComp) {
+      return (
+        <Suspense
+          fallback={
+            <div
+              style={{
+                position: props.isPreview ? 'relative' : 'fixed',
+                inset: props.isPreview ? undefined : 0,
+                minHeight: props.isPreview ? 560 : '100dvh',
+                width: '100%',
+                background: '#150d11',
+              }}
+            >
+              <PayLoadingSplash isLoading />
+            </div>
+          }
+        >
+          <TemplateComp {...props} />
+        </Suspense>
+      );
+    }
+  }
+  return <ClassicPaymentFlow {...props} />;
 };
 
 export default PaymentFlowShell;

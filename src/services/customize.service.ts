@@ -29,8 +29,43 @@ export interface FontItem {
   stack: string;
 }
 
+export interface TemplateItem {
+  id: string;
+  no: string;
+  name: string;
+  layout: string;
+  style: string;
+  is_new: boolean;
+  free: boolean;
+}
+
+export const TEMPLATE_FALLBACK: TemplateItem[] = [
+  { id: 'default', no: '—', name: 'Hamro Classic', layout: 'Classic', style: 'Custom Theme', is_new: false, free: true },
+  { id: 'vault-obsidian-gold', no: '00', name: 'Vault · Obsidian Gold', layout: 'Vault', style: 'Obsidian Gold', is_new: true, free: true },
+  { id: 'classic-card-midnight-violet', no: '01', name: 'Classic Card · Midnight Violet', layout: 'Classic Card', style: 'Midnight Violet', is_new: false, free: true },
+  { id: 'bottom-sheet-neo-brutal', no: '03', name: 'Bottom Sheet · Neo Brutal', layout: 'Bottom Sheet', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'bento-grid-editorial-ink', no: '07', name: 'Bento Grid · Editorial Ink', layout: 'Bento Grid', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'hero-overlap-editorial-ink', no: '16', name: 'Hero Overlap · Editorial Ink', layout: 'Hero Overlap', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'classic-card-neo-brutal', no: '21', name: 'Classic Card · Neo Brutal', layout: 'Classic Card', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'tabbed-steps-editorial-ink', no: '25', name: 'Tabbed Steps · Editorial Ink', layout: 'Tabbed Steps', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'hero-overlap-cyber-neon', no: '26', name: 'Hero Overlap · Cyber Neon', layout: 'Hero Overlap', style: 'Cyber Neon', is_new: false, free: true },
+  { id: 'classic-card-aurora-glass', no: '31', name: 'Classic Card · Aurora Glass', layout: 'Classic Card', style: 'Aurora Glass', is_new: false, free: true },
+  { id: 'tabbed-steps-cyber-neon', no: '35', name: 'Tabbed Steps · Cyber Neon', layout: 'Tabbed Steps', style: 'Cyber Neon', is_new: false, free: true },
+  { id: 'wallet-card-neo-brutal', no: '40', name: 'Wallet Card · Neo Brutal', layout: 'Wallet Card', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'bottom-sheet-editorial-ink', no: '43', name: 'Bottom Sheet · Editorial Ink', layout: 'Bottom Sheet', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'classic-card-editorial-ink', no: '61', name: 'Classic Card · Editorial Ink', layout: 'Classic Card', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'bento-grid-neo-brutal', no: '67', name: 'Bento Grid · Neo Brutal', layout: 'Bento Grid', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'hero-overlap-neo-brutal', no: '76', name: 'Hero Overlap · Neo Brutal', layout: 'Hero Overlap', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'wallet-card-editorial-ink', no: '80', name: 'Wallet Card · Editorial Ink', layout: 'Wallet Card', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'tabbed-steps-neo-brutal', no: '85', name: 'Tabbed Steps · Neo Brutal', layout: 'Tabbed Steps', style: 'Neo Brutal', is_new: false, free: true },
+  { id: 'orbit-ring-editorial-ink', no: '89', name: 'Orbit Ring · Editorial Ink', layout: 'Orbit Ring', style: 'Editorial Ink', is_new: false, free: true },
+  { id: 'wallet-card-cyber-neon', no: '90', name: 'Wallet Card · Cyber Neon', layout: 'Wallet Card', style: 'Cyber Neon', is_new: false, free: true },
+  { id: 'hero-overlap-sunset-pop', no: '96', name: 'Hero Overlap · Sunset Pop', layout: 'Hero Overlap', style: 'Sunset Pop', is_new: false, free: true },
+];
+
 export interface CustomizeThemesCatalog {
   themes: ThemeItem[];
+  templates: TemplateItem[];
   shapes: ShapeItem[];
   fonts: FontItem[];
   layouts: { id: string; name: string; hint?: string }[];
@@ -47,12 +82,21 @@ export interface CustomizeThemesCatalog {
   };
   defaults: {
     theme: string;
+    template?: string;
     shape: string;
     font: string;
     layout: string;
     pattern: string;
     button: string;
   };
+}
+
+export interface CustomizeAccessInfo {
+  custom_pages: boolean;
+  qr_theme: boolean;
+  branding: boolean;
+  templates: boolean;
+  plan?: string;
 }
 
 export interface BrandingVars {
@@ -80,6 +124,10 @@ export interface BrandingVars {
 }
 
 export interface BrandingObject {
+  template?: string;
+  template_name?: string;
+  template_layout?: string;
+  template_style?: string;
   theme_id?: string;
   theme_name?: string;
   mode: 'dark' | 'light';
@@ -101,6 +149,7 @@ export interface BrandingObject {
 }
 
 export interface CustomizeSettings {
+  template: string;
   theme: string;
   color: string | null;
   brand_name: string | null;
@@ -117,20 +166,26 @@ export interface CustomizeSettings {
 }
 
 export const DEFAULT_SETTINGS: CustomizeSettings = {
+  template: 'default',
   theme: 'default', color: null, brand_name: null, logo_url: null, footer: null,
   shape: 'round', font: 'modern', layout: 'classic', pattern: 'none', button: 'gradient',
   title: null, success_msg: null, support: null
 };
 
-// Fills new fields for older backend responses (before migration 004)
+// Fills new fields for older backend responses (before migration 004 / 005)
 export const normalizeSettings = (s: Partial<CustomizeSettings> | null | undefined): CustomizeSettings => ({
   ...DEFAULT_SETTINGS,
   ...(s || {}),
+  template: s?.template || 'default',
   color: s?.color || null, brand_name: s?.brand_name || null, logo_url: s?.logo_url || null, footer: s?.footer || null,
   title: s?.title || null, success_msg: s?.success_msg || null, support: s?.support || null
 });
 
 export const DEFAULT_BRANDING: BrandingObject = {
+  template: 'default',
+  template_name: 'Hamro Classic',
+  template_layout: 'Classic',
+  template_style: 'Custom Theme',
   theme_id: 'default',
   theme_name: 'Crimson Night',
   mode: 'dark',
@@ -179,7 +234,17 @@ export const getCustomizeThemes = async (): Promise<CustomizeThemesCatalog> => {
         throw new Error(`Failed to load themes (HTTP ${res.status})`);
       }
       const json = await res.json();
-      const catalogData = json?.data || json;
+      const raw = json?.data || json;
+      const catalogData: CustomizeThemesCatalog = {
+        ...raw,
+        templates: Array.isArray(raw?.templates) && raw.templates.length > 0
+          ? raw.templates
+          : TEMPLATE_FALLBACK,
+        defaults: {
+          template: 'default',
+          ...(raw?.defaults || {}),
+        },
+      };
       cachedCatalog = catalogData;
       return catalogData;
     } finally {
@@ -190,21 +255,54 @@ export const getCustomizeThemes = async (): Promise<CustomizeThemesCatalog> => {
   return catalogPromise;
 };
 
-export const getCustomizeConfig = async (): Promise<{ settings: CustomizeSettings; branding: BrandingObject }> => {
+export const getCustomizeConfig = async (): Promise<{
+  settings: CustomizeSettings;
+  branding: BrandingObject;
+  access?: CustomizeAccessInfo;
+}> => {
   const data = await apiCall('/api/customize');
-  return {
-    settings: normalizeSettings(data.settings),
-    branding: data.branding
+  const settings = normalizeSettings(data.settings);
+  const branding: BrandingObject = {
+    ...(data.branding || DEFAULT_BRANDING),
+    template: data.branding?.template || settings.template || 'default',
   };
+  const access: CustomizeAccessInfo | undefined = data.access
+    ? {
+        custom_pages: Boolean(data.access.custom_pages),
+        qr_theme: Boolean(data.access.qr_theme),
+        branding: Boolean(data.access.branding),
+        templates: data.access.templates ?? true,
+        plan: data.access.plan,
+      }
+    : undefined;
+  return { settings, branding, access };
 };
 
 export const updateCustomizeConfig = async (
   draft: Partial<CustomizeSettings>
-): Promise<{ settings: CustomizeSettings; branding: BrandingObject }> => {
+): Promise<{
+  settings: CustomizeSettings;
+  branding: BrandingObject;
+  access?: CustomizeAccessInfo;
+}> => {
   const data = await apiCall('/api/customize', 'PUT', draft);
+  const settings = normalizeSettings(data.settings);
+  const branding: BrandingObject = {
+    ...(data.branding || DEFAULT_BRANDING),
+    template: data.branding?.template || settings.template || 'default',
+  };
   return {
-    settings: normalizeSettings(data.settings),
-    branding: data.branding
+    settings,
+    branding,
+    access: data.access
+      ? {
+          custom_pages: Boolean(data.access.custom_pages),
+          qr_theme: Boolean(data.access.qr_theme),
+          branding: Boolean(data.access.branding),
+          templates: data.access.templates ?? true,
+          plan: data.access.plan,
+        }
+      : undefined,
   };
 };
 
@@ -233,7 +331,11 @@ export const previewCustomizeConfig = async (
     }
 
     const json = await res.json();
-    return json?.data?.branding || json?.branding || json;
+    const b = json?.data?.branding || json?.branding || json;
+    return {
+      ...b,
+      template: b?.template || draft.template || 'default',
+    };
   } finally {
     if (activePreviewAbort === controller) {
       activePreviewAbort = null;
@@ -243,8 +345,12 @@ export const previewCustomizeConfig = async (
 
 export const resetCustomizeConfig = async (): Promise<{ settings: CustomizeSettings; branding: BrandingObject }> => {
   const data = await apiCall('/api/customize/reset', 'POST');
+  const settings = normalizeSettings(data.settings);
   return {
-    settings: normalizeSettings(data.settings),
-    branding: data.branding
+    settings,
+    branding: {
+      ...(data.branding || DEFAULT_BRANDING),
+      template: data.branding?.template || settings.template || 'default',
+    }
   };
 };

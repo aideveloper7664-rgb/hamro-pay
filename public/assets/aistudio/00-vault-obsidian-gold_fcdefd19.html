@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>00 · Vault · Obsidian Gold</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07070b;--s1:#0f0f16;--s2:#171722;--line:#25253a;--text:#f6f2e8;--mut:#8f8c82;--gold:#e9c46a;--gold2:#b8891f;--ok:#4ade80;--err:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;position:relative;overflow-x:hidden}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(520px 380px at 50% -40px,rgba(233,196,106,.22),transparent 70%),radial-gradient(420px 420px at 100% 100%,rgba(184,137,31,.12),transparent 70%)}
+.vault{position:relative;max-width:440px;margin:0 auto;padding:18px 18px 70px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;align-items:center;gap:12px}
+.brand{flex:1;display:flex;align-items:center;gap:12px;min-width:0}
+.avatar{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 19px Sora,sans-serif;color:#1a1204;background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px rgba(233,196,106,.6);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.mname{font:700 16px Sora,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;font-size:11px;color:var(--mut)}
+.vb{color:var(--gold);font-weight:700;letter-spacing:.04em}
+.close{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--s1);color:var(--text);cursor:pointer;flex:none}
+.hero{text-align:center;padding-top:6px}
+.lbl{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.amt{font:800 60px/1.05 Sora,sans-serif;letter-spacing:-.03em;margin:10px 0 14px;background:linear-gradient(180deg,#fff6d6,var(--gold) 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.amt .cur{font-size:.45em;font-weight:600;margin-right:6px;vertical-align:.55em}
+.amt .dec{font-size:.45em;font-weight:600;opacity:.8}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-size:13px;color:var(--mut)}
+.pill b{font:700 14px 'JetBrains Mono',monospace;color:var(--text);font-variant-numeric:tabular-nums}
+.live{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pl 1.6s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.scanner{display:flex;flex-direction:column;align-items:center;gap:16px}
+.frame{position:relative;padding:20px;background:var(--s1);border:1px solid var(--line);border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 60px rgba(233,196,106,.08)}
+.qrbox{position:relative;background:#fff;border-radius:16px;padding:14px;width:244px;height:244px;overflow:hidden}
+#qr{width:100%;height:100%}#qr img{display:block;width:100%!important;height:100%!important}#qr canvas{display:none!important}
+.scan{position:absolute;left:0;right:0;height:46px;top:-46px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(233,196,106,.45),transparent);border-bottom:2px solid rgba(233,196,106,.9);animation:sc 2.8s ease-in-out infinite}
+@keyframes sc{0%{top:-46px;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:100%;opacity:0}}
+.cn{position:absolute;width:26px;height:26px;border:3px solid var(--gold)}
+.cn.a{left:8px;top:8px;border-right:0;border-bottom:0;border-top-left-radius:16px}.cn.b{right:8px;top:8px;border-left:0;border-bottom:0;border-top-right-radius:16px}
+.cn.c{left:8px;bottom:8px;border-right:0;border-top:0;border-bottom-left-radius:16px}.cn.d{right:8px;bottom:8px;border-left:0;border-top:0;border-bottom-right-radius:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font:600 14px Inter,sans-serif;padding:13px 18px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--text);text-decoration:none;transition:.15s}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{border:0;color:#1a1204;font-weight:700;background:linear-gradient(135deg,#f3d98b,var(--gold) 50%,var(--gold2));box-shadow:0 10px 26px rgba(233,196,106,.25)}
+.btn.gold:hover{filter:brightness(1.06)}.btn:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:10px;width:100%}.row .btn{flex:1}
+.bar{height:6px;border-radius:9px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:9px;transition:width 1s linear}
+.steps{list-style:none;position:relative;display:flex;flex-direction:column;gap:18px;padding:4px 4px 4px 2px}
+.steps::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:2px;background:linear-gradient(var(--gold),var(--line) 40%)}
+.steps li{position:relative;display:flex;gap:16px;align-items:flex-start}
+.steps .n{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 13px Sora,sans-serif;background:var(--s2);border:1px solid var(--line);color:var(--mut)}
+.steps li.on .n{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1204;border:0;box-shadow:0 0 0 5px rgba(233,196,106,.15)}
+.steps b{display:block;font-size:14px}.steps span{font-size:12.5px;color:var(--mut)}
+.apps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.apps span{font-size:12px;font-weight:600;padding:7px 14px;border-radius:99px;background:var(--s1);border:1px solid var(--line);color:var(--mut)}
+details{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font:600 14px Inter,sans-serif}
+summary::after{content:"＋";color:var(--gold)}details[open] summary::after{content:"－"}
+.utr{margin-top:16px}
+.ur{display:flex;gap:10px}
+.input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font:500 14px 'JetBrains Mono',monospace;letter-spacing:.08em;outline:none}
+.input:focus{border-color:var(--gold)}.input::placeholder{color:#5c5a52;letter-spacing:0;font-family:Inter,sans-serif}
+.msg{font-size:12.5px;min-height:16px;margin-top:9px}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.foot{text-align:center;font-size:11.5px;color:var(--mut);line-height:1.7}
+.foot code{font-family:'JetBrains Mono',monospace;color:var(--text);opacity:.8;letter-spacing:.04em}
+.result{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;background:var(--bg);z-index:50;padding:30px}
+.result.show{display:flex}.rico{font-size:64px}.result h2{font:700 26px Sora,sans-serif}.result p{color:var(--mut);font-size:14px}
+.dnav{position:fixed;right:10px;bottom:10px;z-index:40;display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.72);color:#fff;border-radius:99px;padding:3px 4px;font:600 11px system-ui,sans-serif;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1)}
+.dnav a{color:#fff;text-decoration:none;padding:5px 9px;border-radius:99px}.dnav a:hover{background:rgba(255,255,255,.2)}.dnav span{padding:0 6px;opacity:.85;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.scan,.live{animation:none}}
+</style></head><body><div class="glow"></div>
+<main class="vault">
+ <header class="top"><div class="brand"><div class="avatar" data-avatar></div><div style="min-width:0"><div class="mname" data-bind="merchant"></div><div class="sub"><span class="vb" data-verified hidden>✔ VERIFIED MERCHANT</span><span>🔒 Secure UPI checkout</span></div></div></div><button class="close" data-close aria-label="Close">✕</button></header>
+ <section class="hero"><div class="lbl">Amount to pay</div><div class="amt"><span class="cur">₹</span><span data-bind="amountint"></span><span class="dec" data-bind="amountdec"></span></div><div class="pill"><i class="live"></i>Waiting for payment · <b data-timer>00:00</b></div></section>
+ <section class="scanner"><div class="frame"><div class="qrbox"><div id="qr" data-dark="#0b0b10" data-light="#ffffff"></div><div class="scan"></div></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i></div>
+  <div class="row"><button class="btn" data-save>⬇ Save QR</button><button class="btn" data-copy>⧉ Copy UPI ID</button></div>
+  <a class="btn gold" style="width:100%" data-upilink>Open in UPI app ↗</a></section>
+ <div class="bar"><i data-bar></i></div>
+ <ol class="steps"><li class="on"><div class="n">1</div><div><b>Scan the QR</b><span>Use GPay, PhonePe, Paytm, BHIM or any UPI app</span></div></li><li><div class="n">2</div><div><b>Pay exactly ₹<span data-bind="amount"></span></b><span>Don’t change the amount or the note</span></div></li><li><div class="n">3</div><div><b>Confirmed automatically</b><span>Keep this page open until it says Successful</span></div></li></ol>
+ <div class="apps"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>BHIM</span></div>
+ <details><summary>Already paid? Verify with UTR</summary><div class="utr"><div class="ur"><input class="input" data-utr inputmode="numeric" maxlength="12" placeholder="12-digit UTR number" autocomplete="off"><button class="btn gold" data-verify>Verify</button></div><div class="msg" data-msg></div><div class="hint">Find the UTR in your bank app’s transaction history</div></div></details>
+ <div class="foot">Txn · <code data-bind="txn"></code><br>Paying to <code data-bind="upi"></code></div>
+</main>
+<div class="result" data-result><div class="rico" data-ricon>✅</div><h2 data-rtitle></h2><p data-rtext></p></div>
+<div class="dnav"><a href="96-hero-overlap-sunset-pop.html" title="Previous">‹</a><span>★ NEW · 00 · Vault · Obsidian Gold  (1/20)</span><a href="01-classic-card-midnight-violet.html" title="Next">›</a><a href="../index.html" title="Gallery">▦</a></div>
+<script>
+/* ===== CONFIG — edit here, or pass URL params:
+   ?merchant=MyShop&upi=name@bank&amount=50&txn=ABC123&secs=480&logo=https://...&verified=1&demo=1&nav=0 ===== */
+const _q = new URLSearchParams(location.search);
+const CONFIG = {
+  merchant: _q.get('merchant') || 'Your Merchant',
+  upiId:    _q.get('upi')      || 'merchant@upi',
+  amount:   parseFloat(_q.get('amount') || '50'),
+  txnId:    _q.get('txn')      || Array.from({length:14},function(){return '0123456789ABCDEF'[Math.random()*16|0]}).join(''),
+  seconds:  parseInt(_q.get('secs') || '480', 10),
+  logo:     _q.get('logo') || '',
+  verified: _q.get('verified') === '1',       /* show badge ONLY if your backend verified the merchant */
+  onClose:  function(){ if (history.length > 1) history.back(); },
+
+  /* ---- BACKEND HOOKS: connect to Firebase / Supabase / your API ---- */
+  verifyUtr: async function(utr, txnId, amount){
+    if (_q.get('demo') === '1') return {ok:true};          // preview only
+    return {ok:false, error:'Verification backend not connected yet.'};
+  },
+  checkPaid: async function(txnId){ return false; }       // optional auto-detect (polled every 3s)
+};</script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>
+(function(){
+var $=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))};
+var I=(CONFIG.merchant.trim().charAt(0)||'M').toUpperCase(), parts=CONFIG.amount.toFixed(2).split('.');
+var map={merchant:CONFIG.merchant,amount:CONFIG.amount.toFixed(2),amountint:Number(parts[0]).toLocaleString('en-IN'),amountdec:'.'+parts[1],txn:CONFIG.txnId,upi:CONFIG.upiId,initial:I};
+$$('[data-bind]').forEach(function(e){var v=map[e.getAttribute('data-bind')];if(v!=null)e.textContent=v});
+$$('[data-avatar]').forEach(function(e){if(CONFIG.logo){var im=document.createElement('img');im.alt='';im.src=CONFIG.logo;e.appendChild(im)}else e.textContent=I});
+$$('[data-verified]').forEach(function(e){e.hidden=!CONFIG.verified});
+$$('[data-close]').forEach(function(e){e.onclick=function(){CONFIG.onClose()}});
+if(_q.get('nav')==='0'){$$('.dnav').forEach(function(e){e.remove()})}
+function toast(t){var e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:99px;font:600 13px system-ui;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.4)';document.body.appendChild(e);setTimeout(function(){e.remove()},1800)}
+/* QR */
+var link='upi://pay?pa='+encodeURIComponent(CONFIG.upiId)+'&pn='+encodeURIComponent(CONFIG.merchant)+'&am='+CONFIG.amount.toFixed(2)+'&cu=INR&tn='+encodeURIComponent(CONFIG.txnId)+'&tr='+encodeURIComponent(CONFIG.txnId);
+var qe=$('#qr');
+if(qe&&window.QRCode){new QRCode(qe,{text:link,width:480,height:480,colorDark:qe.getAttribute('data-dark')||'#000',colorLight:qe.getAttribute('data-light')||'#fff',correctLevel:QRCode.CorrectLevel.M})}
+$$('[data-upilink]').forEach(function(a){a.href=link});
+$$('[data-save]').forEach(function(b){b.onclick=function(){var s=$('#qr canvas');if(!s)return;var p=40,c=document.createElement('canvas');c.width=s.width+p*2;c.height=s.height+p*2;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(s,p,p);var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='pay-qr-'+CONFIG.txnId+'.png';a.click();toast('QR saved')}});
+$$('[data-copy]').forEach(function(b){b.onclick=function(){try{navigator.clipboard.writeText(CONFIG.upiId).then(function(){toast('UPI ID copied')})}catch(e){toast(CONFIG.upiId)}}});
+$$('[data-tab]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-tab');$$('[data-tab]').forEach(function(x){x.classList.toggle('on',x===b)});$$('[data-pane]').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-pane')===k)})}});
+/* timer */
+var total=CONFIG.seconds,left=total,done=false,tick,poll;
+$$('[data-ring]').forEach(function(c){var r=parseFloat(c.getAttribute('r')),C=2*Math.PI*r;c.style.strokeDasharray=C;c._C=C});
+function pad(n){return String(n).padStart(2,'0')}
+function draw(){var l=Math.max(left,0),m=pad(Math.floor(l/60)),s=pad(l%60);
+$$('[data-timer]').forEach(function(e){e.textContent=m+':'+s});$$('[data-tm]').forEach(function(e){e.textContent=m});$$('[data-ts]').forEach(function(e){e.textContent=s});
+$$('[data-ring]').forEach(function(c){c.style.strokeDashoffset=c._C*(1-l/total)});$$('[data-bar]').forEach(function(e){e.style.width=(l/total*100)+'%'})}
+draw();
+function finish(ok,title,text){done=true;clearInterval(tick);clearInterval(poll);var r=$('[data-result]');$('[data-ricon]').textContent=ok?'✅':'⌛';$('[data-rtitle]').textContent=title;$('[data-rtext]').textContent=text;r.classList.add('show')}
+tick=setInterval(function(){if(done)return;left--;draw();if(left<=0)finish(false,'Session Expired','Please start a new payment.')},1000);
+/* utr */
+var ui=$$('[data-utr]');
+ui.forEach(function(i){i.addEventListener('input',function(){i.value=i.value.replace(/\D/g,'')})});
+$$('[data-verify]').forEach(function(b){b.onclick=async function(){
+ var scope=b.closest('.utr,.utrline,.term')||document,inp=scope.querySelector('[data-utr]')||ui[0],msg=scope.querySelector('[data-msg]')||$('[data-msg]');
+ var utr=inp.value.trim();msg.className='msg';
+ if(!/^\d{12}$/.test(utr)){msg.classList.add('err');msg.textContent='Enter a valid 12-digit UTR number.';return}
+ b.disabled=true;msg.textContent='Verifying…';
+ try{var r=await CONFIG.verifyUtr(utr,CONFIG.txnId,CONFIG.amount);
+  if(r&&r.ok)finish(true,'Payment Successful','₹'+CONFIG.amount.toFixed(2)+' paid to '+CONFIG.merchant+' · UTR '+utr);
+  else{msg.classList.add('err');msg.textContent=(r&&r.error)||'Could not verify this UTR.'}
+ }catch(e){msg.classList.add('err');msg.textContent='Network error. Try again.'}
+ b.disabled=false}});
+poll=setInterval(async function(){if(done)return;try{if(await CONFIG.checkPaid(CONFIG.txnId))finish(true,'Payment Successful','₹'+CONFIG.amount.toFixed(2)+' paid to '+CONFIG.merchant)}catch(e){}},3000);
+})();</script></body></html>
