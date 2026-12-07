@@ -1,4 +1,4 @@
-import { apiCall, publicApiCall, API_URL } from './api';
+import { apiCall, API_URL, getApiAuthHeaders } from './api';
 
 export interface ThemePreview {
   bg: string;
@@ -96,6 +96,7 @@ export interface BrandingObject {
   success_msg?: string | null;
   support?: string | null;
   powered_by: string;
+  hide_branding?: boolean;
   vars: BrandingVars;
 }
 
@@ -222,7 +223,7 @@ export const previewCustomizeConfig = async (
     const res = await fetch(`${API_URL}/api/customize/preview`, {
       method: 'POST',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getApiAuthHeaders() },
       body: JSON.stringify(draft),
       signal: controller.signal
     });

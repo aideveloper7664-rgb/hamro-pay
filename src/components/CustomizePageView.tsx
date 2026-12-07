@@ -217,11 +217,11 @@ export default function CustomizePageView({
   // ---------- states ----------
   if (loading) {
     return (
-      <div className="page-content py-8 animate-pulse">
-        <div className="h-8 w-64 bg-white/5 rounded-xl mb-4" /><div className="h-4 w-96 bg-white/5 rounded-lg mb-8" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 space-y-6"><div className="h-60 bg-white/5 rounded-2xl" /><div className="h-72 bg-white/5 rounded-2xl" /></div>
-          <div className="lg:col-span-5"><div className="h-[560px] bg-white/5 rounded-3xl" /></div>
+      <div className="page-content">
+        <div className="max-w-3xl mx-auto space-y-5 animate-pulse">
+          <div className="h-56 bg-white/5 rounded-2xl" />
+          <div className="h-80 bg-white/5 rounded-2xl" />
+          <div className="h-64 bg-white/5 rounded-2xl" />
         </div>
       </div>
     );
