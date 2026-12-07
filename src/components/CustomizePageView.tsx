@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  Palette, Smartphone, Monitor, RotateCcw, Save, Undo2, Search, Check, AlertCircle,
-  RefreshCw, ChevronDown, Lock, Eye, ExternalLink, X, Image as ImageIcon, LayoutTemplate,
-  Sparkles, Store, ShieldCheck, Zap, CheckCircle2
+  Palette, RotateCcw, Save, Undo2, Search, Check, AlertCircle,
+  RefreshCw, ChevronDown, Lock, Eye, X, Image as ImageIcon, LayoutTemplate,
+  Sparkles, Store, ShieldCheck, CheckCircle2
 } from 'lucide-react';
 import {
   CustomizeThemesCatalog,
@@ -30,7 +30,6 @@ interface CustomizePageViewProps {
 }
 
 type Group = 'All' | 'Dark' | 'Gradient' | 'Light';
-type Screen = 'landing' | 'pay' | 'success';
 
 const SETTING_KEYS: (keyof CustomizeSettings)[] = [
   'theme', 'color', 'shape', 'font', 'layout', 'pattern', 'button',
@@ -50,201 +49,6 @@ const SHAPE_RADIUS: Record<string, string> = { sharp: '6px', round: '12px', pill
 
 const norm = (v: unknown) => (v === undefined || v === null || v === '' ? null : v);
 const isHex = (v: string) => /^#([0-9a-fA-F]{6})$/.test(v);
-
-// ---------- tiny deterministic QR look-alike (preview only) ----------
-function fakeQr(n = 25): boolean[][] {
-  let seed = 11;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const m: boolean[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => rnd() > 0.5));
-  const finder = (r: number, c: number) => {
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
-      const edge = i === 0 || j === 0 || i === 6 || j === 6;
-      const core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
-      m[r + i][c + j] = edge || core;
-    }
-    for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) {
-      if (i === -1 || j === -1 || i === 7 || j === 7) {
-        const rr = r + i, cc = c + j;
-        if (rr >= 0 && cc >= 0 && rr < n && cc < n) m[rr][cc] = false;
-      }
-    }
-  };
-  finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
-  return m;
-}
-const QR = fakeQr();
-
-const QrSvg: React.FC<{ size: number }> = ({ size }) => (
-  <svg width={size} height={size} viewBox={`0 0 ${QR.length} ${QR.length}`} shapeRendering="crispEdges" aria-hidden="true">
-    <rect width={QR.length} height={QR.length} fill="#fff" />
-    {QR.flatMap((row, y) => row.map((on, x) => (on ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0a0a0a" /> : null)))}
-  </svg>
-);
-
-// ---------- live preview (inline vars, independent of page CSS) ----------
-interface PreviewProps {
-  branding: BrandingObject;
-  draft: CustomizeSettings;
-  merchantName: string;
-  screen: Screen;
-  device: 'mobile' | 'desktop';
-}
-
-const LivePreview: React.FC<PreviewProps> = ({ branding, draft, merchantName, screen, device }) => {
-  const [logoFailed, setLogoFailed] = useState(false);
-  useEffect(() => { setLogoFailed(false); }, [draft.logo_url]);
-  const v = branding.vars as Record<string, string>;
-  const brand = (draft.brand_name && draft.brand_name.trim()) || merchantName || 'Your Store';
-  const title = (draft.title && draft.title.trim()) || 'Product Purchase';
-  const successMsg = (draft.success_msg && draft.success_msg.trim()) || 'Thank you! Your order is confirmed.';
-  const minimal = draft.layout === 'minimal';
-  const split = draft.layout === 'split' && device === 'desktop';
-  const radiusBtn = v['--hp-radius-btn'] || SHAPE_RADIUS[draft.shape] || '12px';
-
-  const btn: React.CSSProperties = {
-    background: v['--hp-btn-bg'] || v['--hp-grad'], color: v['--hp-btn-color'] || v['--hp-on-accent'],
-    border: v['--hp-btn-border'] || '1px solid transparent', boxShadow: v['--hp-btn-shadow'] || 'none',
-    borderRadius: radiusBtn, fontFamily: v['--hp-font']
-  };
-  const panel: React.CSSProperties = { background: v['--hp-surface-2'], border: `1px solid ${v['--hp-border']}`, borderRadius: v['--hp-radius-sm'] };
-  const logo = draft.logo_url && draft.logo_url.startsWith('https://') && !logoFailed ? (
-    <img src={draft.logo_url} alt="" referrerPolicy="no-referrer" onError={() => setLogoFailed(true)} className="w-full h-full rounded-full object-cover" />
-  ) : (
-    <span style={{ color: v['--hp-accent'], fontWeight: 800, fontSize: 22 }}>{brand.charAt(0).toUpperCase()}</span>
-  );
-
-  const Foot = (
-    <div className="text-center mt-4" style={{ color: v['--hp-muted'], fontSize: 11.5, lineHeight: 1.7 }}>
-      {draft.footer ? <div>{draft.footer}</div> : <div>Payments processed securely</div>}
-      {draft.support ? <div>Need help? {draft.support}</div> : null}
-      <div>Powered by <b style={{ color: v['--hp-accent'] }}>Hamro Pay</b></div>
-    </div>
-  );
-
-  let body: React.ReactNode;
-  if (screen === 'landing') {
-    body = (
-      <>
-        <div className="relative" style={{ height: 104, background: v['--hp-grad'] }}>
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 85% -20%, rgba(255,255,255,.35), transparent 55%)' }} />
-        </div>
-        <div className="flex items-center justify-center -mt-9 relative">
-          <div className="w-[68px] h-[68px] rounded-full p-1 flex items-center justify-center overflow-hidden" style={{ background: v['--hp-surface'], boxShadow: `0 0 0 1px ${v['--hp-border']}, 0 12px 26px -6px rgba(0,0,0,.5)` }}>{logo}</div>
-        </div>
-        <div className="px-6 pb-6 pt-3 text-center">
-          <div className="font-extrabold text-[17px] flex items-center justify-center gap-1.5">
-            {brand}
-            <span className="inline-flex w-4 h-4 rounded-full items-center justify-center" style={{ background: v['--hp-accent'], color: v['--hp-on-accent'] }}><Check className="w-2.5 h-2.5" /></span>
-          </div>
-          <div style={{ color: v['--hp-muted'], fontSize: 13 }} className="mt-0.5">{title}</div>
-          <div className="mt-4 text-[11px] font-bold uppercase tracking-widest" style={{ color: v['--hp-muted'] }}>Amount to pay</div>
-          <div className="text-[40px] font-extrabold tracking-tight leading-tight"><span style={{ color: v['--hp-accent'] }}>₹</span>499.00</div>
-          {!minimal && (
-            <>
-              <div className="my-3 px-3.5 text-left text-[12.5px]" style={panel}>
-                {[['Order', 'HP-8F2K91QX'], ['Pay via', 'Any UPI app'], ['Valid for', '5 minutes']].map(([a, b], i, arr) => (
-                  <div key={a} className="flex justify-between py-2" style={{ borderBottom: i < arr.length - 1 ? `1px dashed ${v['--hp-border']}` : 'none' }}>
-                    <span style={{ color: v['--hp-muted'] }}>{a}</span><b>{b}</b>
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-center gap-1.5 flex-wrap mb-3">
-                {['Secure', 'Instant', 'UPI · QR'].map(c => (
-                  <span key={c} className="text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: v['--hp-surface-2'], border: `1px solid ${v['--hp-border']}`, color: v['--hp-muted'] }}>{c}</span>
-                ))}
-              </div>
-            </>
-          )}
-          <button type="button" className="w-full py-3.5 font-extrabold text-[15px] flex items-center justify-center gap-2 mt-2" style={btn}><Zap className="w-4 h-4" /> Pay ₹499.00</button>
-          {Foot}
-        </div>
-      </>
-    );
-  } else if (screen === 'pay') {
-    const qr = (
-      <div className="text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono font-extrabold text-[13px] mb-3" style={{ ...panel, borderRadius: 999 }}>
-          <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: v['--hp-accent'] }} /> 04:59
-        </div>
-        <div><div className="inline-block p-3 bg-white" style={{ borderRadius: v['--hp-radius-sm'], boxShadow: `0 14px 34px -10px ${v['--hp-glow']}` }}><QrSvg size={split ? 140 : 176} /></div></div>
-        <div className="text-[26px] font-extrabold mt-3"><span style={{ color: v['--hp-accent'] }}>₹</span>499.00</div>
-        <div style={{ color: v['--hp-muted'], fontSize: 12.5 }} className="mb-3">Scan with any UPI app to pay</div>
-      </div>
-    );
-    body = (
-      <div className="p-5">
-        <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-9 h-9 rounded-full p-0.5 flex items-center justify-center overflow-hidden" style={{ background: v['--hp-surface-2'], border: `1px solid ${v['--hp-border']}` }}>{logo}</div>
-          <div className="font-bold text-sm">{brand}</div>
-        </div>
-        {split ? (
-          <div className="grid grid-cols-2 gap-6 items-center">
-            {qr}
-            <div className="text-left">
-              <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: v['--hp-muted'] }}>Order summary</div>
-              <div className="px-3.5 text-[12.5px]" style={panel}>
-                {[['Merchant', brand], ['Order', 'HP-8F2K91QX'], ['Amount', '₹499.00']].map(([a, b], i) => (
-                  <div key={a} className="flex justify-between gap-2 py-2" style={{ borderBottom: i < 2 ? `1px dashed ${v['--hp-border']}` : 'none' }}>
-                    <span style={{ color: v['--hp-muted'] }}>{a}</span><b className="truncate">{b}</b>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : qr}
-        <button type="button" className="w-full py-3 font-extrabold text-sm mt-1" style={btn}>Open UPI app</button>
-        {!minimal && (
-          <div className="flex gap-2 mt-3">
-            <div className="flex-1 px-3 py-2.5 text-[13px]" style={{ ...panel, color: v['--hp-muted'] }}>12-digit UTR / reference</div>
-            <div className="px-4 py-2.5 text-[13px] font-bold" style={panel}>Submit</div>
-          </div>
-        )}
-        {Foot}
-      </div>
-    );
-  } else {
-    body = (
-      <>
-        <div className="relative flex items-center justify-center" style={{ height: 150, background: v['--hp-grad'] }}>
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 80% 0, rgba(255,255,255,.3), transparent 55%)' }} />
-          <div className="relative w-[96px] h-[96px] rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,.16)' }}>
-            <div className="w-[62px] h-[62px] rounded-full bg-white flex items-center justify-center shadow-lg"><Check className="w-8 h-8" style={{ color: v['--hp-accent'] }} strokeWidth={3.5} /></div>
-          </div>
-        </div>
-        <div className="px-6 pb-6 pt-4 text-center">
-          <div className="text-[19px] font-extrabold">Payment Successful!</div>
-          <div style={{ color: v['--hp-muted'], fontSize: 13 }} className="mt-1">{successMsg}</div>
-          <div className="mt-4 p-3.5 text-left" style={panel}>
-            <div className="flex items-center justify-between text-[13px] font-bold">
-              <span>Redirecting in 5 seconds…</span>
-              <span className="px-4 py-1 text-[12px]" style={{ ...btn, borderRadius: 999 }}>OK</span>
-            </div>
-            <div className="h-1.5 rounded-full mt-2.5 overflow-hidden" style={{ background: v['--hp-border'] }}>
-              <div className="h-full w-1/3 rounded-full" style={{ background: v['--hp-grad'] }} />
-            </div>
-          </div>
-          {Foot}
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <div
-      className="w-full rounded-2xl overflow-hidden relative"
-      style={{ ...(branding.vars as React.CSSProperties), background: v['--hp-bg'], color: v['--hp-text'], fontFamily: v['--hp-font'], border: '1px solid rgba(255,255,255,.08)' }}
-    >
-      <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: v['--hp-pattern'], backgroundSize: v['--hp-pattern-size'] }} />
-      <div className={`relative p-4 sm:p-5 flex justify-center ${device === 'desktop' ? 'min-h-[430px]' : 'min-h-[520px]'}`}>
-        <div className="w-full" style={{ maxWidth: device === 'desktop' ? 560 : 340 }}>
-          <div style={{ background: v['--hp-surface'], border: `1px solid ${v['--hp-border']}`, borderRadius: v['--hp-radius'], overflow: 'hidden', boxShadow: '0 30px 70px -20px rgba(0,0,0,.5)' }}>
-            {body}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // ---------- small UI helpers ----------
 const Card: React.FC<{ icon: React.ReactNode; title: string; badge?: React.ReactNode; sub?: string; children: React.ReactNode }> = ({ icon, title, badge, sub, children }) => (
@@ -296,9 +100,6 @@ export default function CustomizePageView({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [screen, setScreen] = useState<Screen>('landing');
-  const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile');
-  const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [group, setGroup] = useState<Group>('All');
   const [search, setSearch] = useState('');
@@ -458,26 +259,16 @@ export default function CustomizePageView({
             <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: branding.vars['--hp-grad'] }}><Palette className="w-5 h-5" style={{ color: branding.vars['--hp-on-accent'] }} /></span>
             Customize Page
           </h1>
-          <p className="text-sm text-[#b89fa5] mt-1.5">Your checkout, payment links and QR pages all use this look. Changes preview live.</p>
+          <p className="text-sm text-[#b89fa5] mt-1.5">Your checkout, payment links and QR pages all use this look. Click Preview to see it exactly as customers will.</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={openFullPreview} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10"><ExternalLink className="w-4 h-4" /> Full preview</button>
+          <button type="button" onClick={openFullPreview} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10"><Eye className="w-4 h-4" /> Preview</button>
           <button type="button" onClick={() => setResetOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#b89fa5] bg-white/5 border border-white/10 hover:bg-white/10"><RotateCcw className="w-4 h-4" /> Reset</button>
         </div>
       </div>
 
-      {/* mobile tabs */}
-      <div className="lg:hidden flex gap-1 p-1 rounded-xl bg-white/5 mb-5">
-        {(['edit', 'preview'] as const).map(t => (
-          <button key={t} type="button" onClick={() => setMobileTab(t)} className={`flex-1 py-2 rounded-lg text-sm font-bold ${mobileTab === t ? 'bg-white/10 text-white' : 'text-[#b89fa5]'}`}>
-            {t === 'edit' ? 'Customize' : 'Live preview'}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT: controls */}
-        <div className={`lg:col-span-7 space-y-5 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
+      <div className="max-w-3xl mx-auto">
+        <div className="space-y-5">
           <Card
             icon={<Sparkles className="w-4 h-4" />} title="Theme"
             badge={<span className="text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: 'rgba(52,211,153,.12)', color: '#34d399' }}>Active: {themes.find(t => t.id === saved.theme)?.name || '—'}</span>}
@@ -606,24 +397,6 @@ export default function CustomizePageView({
           </Card>
         </div>
 
-        {/* RIGHT: sticky live preview */}
-        <div className={`lg:col-span-5 lg:sticky lg:top-4 ${mobileTab === 'edit' ? 'hidden lg:block' : ''}`}>
-          <div className="rounded-2xl p-4 border" style={{ background: 'rgba(255,255,255,.03)', borderColor: 'rgba(255,255,255,.08)' }}>
-            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <div className="flex gap-1 p-1 rounded-xl bg-white/5">
-                {([['landing', 'Landing'], ['pay', 'Payment'], ['success', 'Success']] as [Screen, string][]).map(([id, n]) => (
-                  <button key={id} type="button" onClick={() => setScreen(id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${screen === id ? 'bg-white/10 text-white' : 'text-[#b89fa5]'}`}>{n}</button>
-                ))}
-              </div>
-              <div className="flex gap-1 p-1 rounded-xl bg-white/5">
-                <button type="button" aria-label="Phone" onClick={() => setDevice('mobile')} className={`p-1.5 rounded-lg ${device === 'mobile' ? 'bg-white/10 text-white' : 'text-[#b89fa5]'}`}><Smartphone className="w-4 h-4" /></button>
-                <button type="button" aria-label="Desktop" onClick={() => setDevice('desktop')} className={`p-1.5 rounded-lg ${device === 'desktop' ? 'bg-white/10 text-white' : 'text-[#b89fa5]'}`}><Monitor className="w-4 h-4" /></button>
-              </div>
-            </div>
-            <LivePreview branding={branding} draft={draft} merchantName={merchantName} screen={screen} device={device} />
-            <p className="text-[11px] text-[#b89fa5] mt-3 flex items-center gap-1.5"><Eye className="w-3.5 h-3.5" /> Sample order. Customers never see a UPI ID — only the QR.</p>
-          </div>
-        </div>
       </div>
 
       {/* sticky save bar */}
@@ -633,6 +406,7 @@ export default function CustomizePageView({
             {hasChanges ? <><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" /> {changedKeys.length} unsaved change{changedKeys.length > 1 ? 's' : ''}</> : <><CheckCircle2 className="w-4 h-4 text-emerald-400" /> All changes saved</>}
           </span>
           <div className="flex gap-2">
+            <button type="button" onClick={openFullPreview} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 hover:bg-white/10"><Eye className="w-4 h-4" /> Preview</button>
             <button type="button" disabled={!hasChanges || saving} onClick={discard} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10 disabled:opacity-40"><Undo2 className="w-4 h-4" /> Discard</button>
             <button type="button" disabled={!hasChanges || saving} onClick={save} className="btn-primary inline-flex items-center gap-2 disabled:opacity-40">
               {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {saving ? 'Saving…' : 'Save'}
