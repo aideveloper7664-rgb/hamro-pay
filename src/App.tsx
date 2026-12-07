@@ -75,7 +75,7 @@ export default function App() {
   const VALID_VIEWS = new Set([
     'dashboard', 'links', 'store', 'store-customize', 'wallet', 'transactions', 'notifications', 'pricing',
     'profile', 'referral', 'promo', 'support', 'developer',
-    'fampay', 'amazon', 'paytm', 'customize'
+    'fampay', 'amazon', 'paytm', 'customize', 'customize-templates', 'customize-themes'
   ]);
 
   const [currentView, setCurrentView] = useState<string>(() => {
@@ -1167,6 +1167,8 @@ export default function App() {
         );
 
       case 'customize':
+      case 'customize-templates':
+      case 'customize-themes':
         return (
           <CustomizePageView
             showToast={showToast}
@@ -1175,6 +1177,7 @@ export default function App() {
             merchantName={profile.name}
             planState={currentPlanState}
             plansCatalog={plansCatalog}
+            section={currentView === 'customize-themes' ? 'theme' : 'templates'}
           />
         );
 

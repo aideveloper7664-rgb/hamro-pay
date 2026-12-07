@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   Palette, RotateCcw, Save, Undo2, Search, Check, AlertCircle,
   RefreshCw, ChevronDown, Lock, Eye, X, Image as ImageIcon, LayoutTemplate,
-  Sparkles, Store, ShieldCheck, CheckCircle2, Smartphone, Monitor, LayoutGrid,
+  Sparkles, Store, ShieldCheck, CheckCircle2, Smartphone, Monitor,
   ChevronUp, Info
 } from 'lucide-react';
 import {
@@ -31,6 +31,7 @@ interface CustomizePageViewProps {
   merchantName?: string;
   planState?: CurrentPlanState | null;
   plansCatalog?: PlanDefinition[];
+  section?: TabKey;
 }
 
 type Group = 'All' | 'Dark' | 'Gradient' | 'Light';
@@ -387,7 +388,7 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
 
 // ---------- page ----------
 export default function CustomizePageView({
-  showToast, onViewChange, merchantName = 'Demo Merchant', planState, plansCatalog = []
+  showToast, onViewChange, merchantName = 'Demo Merchant', planState, plansCatalog = [], section = 'templates'
 }: CustomizePageViewProps) {
   const activePlan = planState?.plan;
   const canLook = Boolean(activePlan && (activePlan.custom_pages || activePlan.qr_theme));
@@ -396,7 +397,6 @@ export default function CustomizePageView({
   const reqBrand = getRequiredPlanName(plansCatalog, p => Boolean(p.branding), 'ADVANCE');
   const goToPlans = () => onViewChange?.('pricing');
 
-  const [activeTab, setActiveTab] = useState<TabKey>('templates');
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'desktop'>('mobile');
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
@@ -629,44 +629,12 @@ export default function CustomizePageView({
   return (
     <div className="page-content">
       <div className="max-w-7xl mx-auto pb-4">
-        {/* Top segmented tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="inline-flex p-1 rounded-2xl bg-white/5 border border-white/10">
-            <button
-              type="button"
-              onClick={() => setActiveTab('templates')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition ${
-                activeTab === 'templates'
-                  ? 'bg-[#ff2d55] text-white shadow-lg'
-                  : 'text-[#b89fa5] hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              <span>Templates</span>
-              <span className={`text-[10.5px] px-1.5 py-0.5 rounded-full font-bold ${
-                activeTab === 'templates' ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-300'
-              }`}>
-                FREE
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('theme')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition ${
-                activeTab === 'theme'
-                  ? 'bg-[#ff2d55] text-white shadow-lg'
-                  : 'text-[#b89fa5] hover:text-white'
-              }`}
-            >
-              <Palette className="w-4 h-4" />
-              <span>Theme &amp; Branding</span>
-            </button>
-          </div>
-
+        {/* Mobile Live Preview toggle */}
+        <div className="flex justify-end mb-3 lg:hidden">
           <button
             type="button"
             onClick={() => setMobilePreviewOpen(v => !v)}
-            className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 text-white"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 text-white"
           >
             <Eye className="w-3.5 h-3.5 text-[#ff2d55]" />
             <span>{mobilePreviewOpen ? 'Hide Preview' : 'Live Preview'}</span>
@@ -692,7 +660,7 @@ export default function CustomizePageView({
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 items-start">
           {/* Left column: Active tab workspace */}
           <div className="min-w-0">
-            {activeTab === 'templates' ? (
+            {section === 'templates' ? (
               <div className="space-y-4">
                 {/* Search & Filter Bar */}
                 <div

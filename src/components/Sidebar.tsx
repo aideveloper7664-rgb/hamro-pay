@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CurrentPlanState, PlanType } from '../types';
 import { hasDeveloperPortalAccess, hasApiDocsAccess } from '../services/plans.service';
-import { X, User, LogOut, Wallet, Lock, Palette } from 'lucide-react';
+import { X, User, LogOut, Wallet, Lock, Palette, LayoutGrid } from 'lucide-react';
 import { FontAwesomeIcon, faBolt, faBagShopping, faBell, faGift } from '../lib/fontawesome';
 import { FamPayIcon, PaytmIcon, AmazonPayIcon } from './BrandIcons';
 
@@ -41,9 +41,11 @@ function SidebarInner({
     store: currentView === 'store' || currentView === 'store-customize',
     cashier: currentView === 'fampay' || currentView === 'paytm' || currentView === 'amazon',
     dev: currentView === 'developer' || currentView === 'api-docs' || currentView === 'api-integration',
+    customize: currentView === 'customize' || currentView === 'customize-templates' || currentView === 'customize-themes',
   });
 
   const isStoreActive = currentView === 'store' || currentView === 'store-customize';
+  const isCustomizeActive = currentView === 'customize' || currentView === 'customize-templates' || currentView === 'customize-themes';
 
   useEffect(() => {
     if (currentView === 'store' || currentView === 'store-customize') {
@@ -54,6 +56,9 @@ function SidebarInner({
     }
     if (currentView === 'developer' || currentView === 'api-docs' || currentView === 'api-integration') {
       setExpandedGroups(prev => (prev.dev ? prev : { ...prev, dev: true }));
+    }
+    if (currentView === 'customize' || currentView === 'customize-templates' || currentView === 'customize-themes') {
+      setExpandedGroups(prev => (prev.customize ? prev : { ...prev, customize: true }));
     }
   }, [currentView]);
 
@@ -663,32 +668,82 @@ function SidebarInner({
               <span className="hp-new-badge">New</span>
             </div>
 
-            {/* Customize Page */}
-            <div
-              className={`hp-nav-item ${currentView === 'customize' ? 'active' : ''}`}
-              onClick={() => handleNavClick('customize')}
-            >
-              <span
-                className="hp-nav-icon"
-                style={{
-                  background: 'linear-gradient(135deg, #a78bfa, #7c5cf0)',
-                  boxShadow: '0 4px 14px rgba(167,139,250,0.35)',
-                }}
+            {/* Customize Group */}
+            <div className={`hp-nav-group flex flex-col ${expandedGroups.customize ? 'expanded' : ''}`}>
+              <div
+                className={`hp-nav-item ${expandedGroups.customize ? 'expanded' : ''} ${isCustomizeActive ? 'active' : ''}`}
+                onClick={() => toggleGroup('customize')}
               >
+                <span
+                  className="hp-nav-icon"
+                  style={{
+                    background: 'linear-gradient(135deg, #a78bfa, #7c5cf0)',
+                    boxShadow: '0 4px 14px rgba(167,139,250,0.35)',
+                  }}
+                >
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
+                <span className="flex-1 min-w-0 truncate">Customize</span>
                 <svg
-                  className="w-4 h-4"
+                  className={`w-3.5 h-3.5 hp-chevron transition-transform duration-200 ${expandedGroups.customize ? 'rotate-180' : ''}`}
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  <path d="m6 9 6 6 6-6" />
                 </svg>
-              </span>
-              <span className="flex-1 min-w-0 truncate">Customize Page</span>
+              </div>
+              <div className="hp-sub-wrap">
+                <div className="hp-sub-inner">
+                  <div className="hp-sub-list">
+                    {/* Templates */}
+                    <div
+                      className={`hp-sub-item ${currentView === 'customize-templates' || currentView === 'customize' ? 'active' : ''}`}
+                      onClick={() => handleNavClick('customize-templates')}
+                    >
+                      <span
+                        className="hp-sub-icon"
+                        style={{
+                          background: 'linear-gradient(135deg, #ff1e4b, #b8002c)',
+                        }}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="flex-1 min-w-0 truncate">Templates</span>
+                    </div>
+
+                    {/* Themes */}
+                    <div
+                      className={`hp-sub-item ${currentView === 'customize-themes' ? 'active' : ''}`}
+                      onClick={() => handleNavClick('customize-themes')}
+                    >
+                      <span
+                        className="hp-sub-icon"
+                        style={{
+                          background: 'linear-gradient(135deg, #a78bfa, #7c5cf0)',
+                        }}
+                      >
+                        <Palette className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="flex-1 min-w-0 truncate">Themes</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Divider */}

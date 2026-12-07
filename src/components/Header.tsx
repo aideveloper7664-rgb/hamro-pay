@@ -26,6 +26,8 @@ function HeaderInner({
   const getViewTitle = () => {
     switch (currentView) {
       case 'customize': return 'Customize Page';
+      case 'customize-templates': return 'Templates';
+      case 'customize-themes': return 'Themes';
       case 'wallet': return 'Credits & Bonus';
       case 'transactions': return 'Payment History';
       case 'notifications': return 'Notifications';
