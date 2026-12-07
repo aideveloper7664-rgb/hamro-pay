@@ -67,7 +67,7 @@ function SidebarInner({
   const handleNavClick = (viewId: string) => {
     if ((viewId === 'api-docs' || viewId === 'api-integration') && !apiDocsLocked) {
       if (typeof window !== 'undefined') {
-        window.location.assign('/docs');
+        window.open('/docs', '_blank', 'noopener,noreferrer');
       }
       onClose();
       return;

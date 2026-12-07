@@ -1126,7 +1126,7 @@ export default function App() {
           );
         }
         if (typeof window !== 'undefined') {
-          window.location.assign('/docs');
+          window.open('/docs', '_blank', 'noopener,noreferrer');
         }
         return null;
       }

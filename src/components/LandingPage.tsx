@@ -1580,7 +1580,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           <li><a href="#dashboard" onClick={() => setMobileMenuOpen(false)}>Studio</a></li>
           <li><a href="#calculator" onClick={() => setMobileMenuOpen(false)}>Calculator</a></li>
           <li><a href="#products" onClick={() => setMobileMenuOpen(false)}>Products</a></li>
-          <li><a href="/docs" onClick={() => setMobileMenuOpen(false)}>Developers</a></li>
+          <li><a href="/docs" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>Developers</a></li>
           <li><a href="#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</a></li>
         </ul>
 
@@ -2585,8 +2585,8 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
             <div>
               <h4>Developers</h4>
               <ul>
-                <li><a href="/docs">Developer Portal</a></li>
-                <li><a href="/docs">Hamro API Docs</a></li>
+                <li><a href="/docs" target="_blank" rel="noopener noreferrer">Developer Portal</a></li>
+                <li><a href="/docs" target="_blank" rel="noopener noreferrer">Hamro API Docs</a></li>
                 <li>
                   <button
                     type="button"
