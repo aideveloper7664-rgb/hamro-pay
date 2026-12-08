@@ -100,6 +100,7 @@ export default function DeveloperPortalView({
   // Developer orders state
   const [orders, setOrders] = useState<DeveloperOrder[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+  const [orderStats, setOrderStats] = useState<{ total: number; success: number; pending: number; failed: number } | null>(null);
 
   const maskedKey = realKey ? `${realKey.slice(0, 6)}${'•'.repeat(Math.max(16, Math.min(realKey.length - 6, 30)))}` : '';
 
@@ -156,6 +157,9 @@ export default function DeveloperPortalView({
       if (Array.isArray(data)) {
         setOrders(data);
       }
+      if (res?.stats && typeof res.stats.total === 'number') {
+        setOrderStats(res.stats);
+      }
     } catch (err: any) {
       if (isApiDisabledError(err)) {
         setApiDisabledLocked(true);
@@ -184,9 +188,17 @@ export default function DeveloperPortalView({
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       fetchOrders(true);
-    }, orders.some(o => o.status === 'pending') ? 10000 : 60000);
+    }, 10000);
+    // refresh right away when the tab / window becomes active again
+    const onFocus = () => { if (!document.hidden) fetchOrders(true); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
   }, [orders, portalAllowed, apiDisabledLocked]);
 
   const handleCopy = () => {
@@ -741,7 +753,7 @@ export default function DeveloperPortalView({
               </svg>
             </div>
             <div className="stat-label">API Orders</div>
-            <div className="stat-value">{orders.length}</div>
+            <div className="stat-value">{orderStats ? orderStats.total : orders.length}</div>
           </div>
 
           <div className="stat-card" data-accent="green">
@@ -752,7 +764,7 @@ export default function DeveloperPortalView({
               </svg>
             </div>
             <div className="stat-label">Successful</div>
-            <div className="stat-value">{successfulOrders.length}</div>
+            <div className="stat-value">{orderStats ? orderStats.success : successfulOrders.length}</div>
           </div>
 
           <div className="stat-card" data-accent="gold">

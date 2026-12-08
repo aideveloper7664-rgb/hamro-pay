@@ -174,7 +174,7 @@ const VaultObsidianGold: React.FC<PaymentFlowShellProps> = (props) => {
           <TemplateAmountDisplay flow={flow} className="amt" />
           <div className={`pill ${flow.isLowTime ? 'is-low' : ''}`}>
             <i className="live" />
-            Waiting for payment · <b>{flow.formattedTime}</b>
+            Expires in <b>{flow.formattedTime}</b>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <TemplateNotices shellProps={props} flow={flow} />

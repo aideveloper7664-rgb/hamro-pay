@@ -55,7 +55,8 @@ export const deleteWebhook = async (url?: string) =>
 export const setMode = async (mode: 'test' | 'live') =>
   apiCall('/api/developer/mode', 'POST', { mode });
 
-export const getApiOrders = async () => apiCall('/api/developer/orders');
+// full payload: { data: [...latest orders], stats: { total, success, pending, failed } }
+export const getApiOrders = async () => apiCallFull('/api/developer/orders?limit=100');
 
 export const createApiOrder = async (data: { amount: number; title?: string }, apiKey: string) =>
   apiCall('/api/developer/create-order', 'POST', data, { 'X-HamroAPI-Key': apiKey });

@@ -2,6 +2,18 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PaymentFlowShell, TestActionKind } from '../../components/PaymentFlowShell';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 
+// Adds hp_result=success|failed to the merchant redirect_url (hp_order is already added by the backend).
+// hp_result can be faked by anyone, so merchants must confirm with order-status on their server.
+const withResult = (url: string, status: string): string => {
+  try {
+    const u = new URL(url);
+    u.searchParams.set('hp_result', status === 'paid' ? 'success' : 'failed');
+    return u.toString();
+  } catch {
+    return url;
+  }
+};
+
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
 
 interface DeveloperOrderPayProps {
@@ -280,10 +292,10 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
               if (window.opener && isPopupEmbedded) {
                 window.close();
               } else {
-                window.location.href = redirectUrl;
+                window.location.href = withResult(redirectUrl, status);
               }
             } catch {
-              window.location.href = redirectUrl;
+              window.location.href = withResult(redirectUrl, status);
             }
             return 0;
           }
@@ -422,7 +434,7 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
 
   const handleManualRedirect = () => {
     if (data?.redirect_url) {
-      window.location.href = data.redirect_url;
+      window.location.href = withResult(data.redirect_url, status);
     }
   };
 
