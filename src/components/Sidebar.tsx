@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CurrentPlanState, PlanType } from '../types';
 import { hasDeveloperPortalAccess, hasApiDocsAccess } from '../services/plans.service';
-import { X, User, LogOut, Wallet, Lock, Palette, LayoutGrid } from 'lucide-react';
+import { X, User, LogOut, Wallet, Lock, Palette, LayoutGrid, DatabaseBackup } from 'lucide-react';
 import { FontAwesomeIcon, faBolt, faBagShopping, faBell, faGift } from '../lib/fontawesome';
 import { FamPayIcon, PaytmIcon, AmazonPayIcon } from './BrandIcons';
 
@@ -514,6 +514,23 @@ function SidebarInner({
                 </svg>
               </span>
               <span className="flex-1 min-w-0 truncate">Transactions</span>
+            </div>
+
+            {/* Data Backup */}
+            <div
+              className={`hp-nav-item ${currentView === 'backup' ? 'active' : ''}`}
+              onClick={() => handleNavClick('backup')}
+            >
+              <span
+                className="hp-nav-icon"
+                style={{
+                  background: 'linear-gradient(135deg, #5b8cff, #3b5bdb)',
+                  boxShadow: '0 4px 14px rgba(91,140,255,0.35)',
+                }}
+              >
+                <DatabaseBackup className="w-4 h-4" strokeWidth={2.2} />
+              </span>
+              <span className="flex-1 min-w-0 truncate">Data Backup</span>
             </div>
 
             {/* Notifications */}

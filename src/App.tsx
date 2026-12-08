@@ -45,6 +45,7 @@ const DeveloperPortalView = lazy(() => import('./components/DeveloperPortalView'
 const FamPayConnectView = lazy(() => import('./components/FamPayConnectView'));
 const AmazonConnectView = lazy(() => import('./components/AmazonConnectView'));
 const CustomizePageView = lazy(() => import('./components/CustomizePageView'));
+const BackupView = lazy(() => import('./components/BackupView'));
 const StorePortalView = lazy(() => import('./components/StorePortalView'));
 const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
@@ -75,7 +76,7 @@ export default function App() {
   const VALID_VIEWS = new Set([
     'dashboard', 'links', 'store', 'store-customize', 'wallet', 'transactions', 'notifications', 'pricing',
     'profile', 'referral', 'promo', 'support', 'developer',
-    'fampay', 'amazon', 'paytm', 'customize', 'customize-templates', 'customize-themes'
+    'fampay', 'amazon', 'paytm', 'customize', 'customize-templates', 'customize-themes', 'backup'
   ]);
 
   const [currentView, setCurrentView] = useState<string>(() => {
@@ -1165,6 +1166,9 @@ export default function App() {
             plansCatalog={plansCatalog}
           />
         );
+
+      case 'backup':
+        return <BackupView showToast={showToast} onViewChange={setCurrentView} />;
 
       case 'customize':
       case 'customize-templates':
