@@ -46,6 +46,7 @@ const FamPayConnectView = lazy(() => import('./components/FamPayConnectView'));
 const AmazonConnectView = lazy(() => import('./components/AmazonConnectView'));
 const CustomizePageView = lazy(() => import('./components/CustomizePageView'));
 const BackupView = lazy(() => import('./components/BackupView'));
+const BackupBanner = lazy(() => import('./components/BackupBanner'));
 const StorePortalView = lazy(() => import('./components/StorePortalView'));
 const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
@@ -1395,6 +1396,12 @@ export default function App() {
             isSimulated={isApiSimulated}
             onOpenApiSettings={handleOpenApiSettings}
           />
+        )}
+
+        {currentView !== 'backup' && (
+          <Suspense fallback={null}>
+            <BackupBanner onOpen={() => setCurrentView('backup')} />
+          </Suspense>
         )}
 
         {/* Dynamic content viewport */}

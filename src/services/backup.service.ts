@@ -11,6 +11,17 @@ export interface BackupSnapshot {
   created_at: string;
 }
 
+export type BackupPhase = 'ok' | 'warn' | 'due' | 'blocked';
+
+export interface BackupAlert {
+  phase: BackupPhase;
+  days_left?: number | null;
+  retention_days?: number | null;
+  grace_days?: number;
+  blocks_in_days?: number | null;
+  plan?: string;
+}
+
 export interface BackupStatus {
   plan: string;
   retention_days: number | null;
@@ -21,13 +32,22 @@ export interface BackupStatus {
   due: boolean;
   days_left: number | null;
   junk_cleanup_days: number;
+  phase: BackupPhase;
+  grace_days: number;
+  blocks_in_days: number | null;
+  est_bytes: number;
   snapshots: BackupSnapshot[];
 }
 
 export const getBackupStatus = (): Promise<BackupStatus> => apiCall('/api/backup/status');
 export const createBackupSnapshot = (): Promise<BackupSnapshot> => apiCall('/api/backup/snapshots', 'POST', {});
-export const clearBackupSnapshot = (id: string): Promise<{ deleted: Record<string, number> }> =>
-  apiCall(`/api/backup/snapshots/${encodeURIComponent(id)}/clear`, 'POST', { confirm: true });
+export const getBackupAlert = (): Promise<BackupAlert> => apiCall('/api/backup/alert');
+// Step 1 of delete: email a 6-digit code to the registered email
+export const sendBackupClearCode = (id: string): Promise<{ email: string; expires_in: number; resend_after: number }> =>
+  apiCall(`/api/backup/snapshots/${encodeURIComponent(id)}/clear-code`, 'POST', {});
+// Step 2: delete with the code
+export const clearBackupSnapshot = (id: string, code: string): Promise<{ deleted: Record<string, number> }> =>
+  apiCall(`/api/backup/snapshots/${encodeURIComponent(id)}/clear`, 'POST', { confirm: true, code });
 
 // Downloads the ZIP and saves it in the browser. Resolves when the whole file was received.
 export async function downloadBackupZip(id: string): Promise<void> {

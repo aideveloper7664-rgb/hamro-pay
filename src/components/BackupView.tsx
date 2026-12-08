@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { DatabaseBackup, Download, Trash2, RefreshCw, ShieldCheck, AlertTriangle, CheckCircle2, Loader2, Clock, FileText } from 'lucide-react';
+import { DatabaseBackup, Download, Trash2, RefreshCw, ShieldCheck, AlertTriangle, CheckCircle2, Loader2, Clock, FileText, Mail, HardDrive } from 'lucide-react';
 import {
-  BackupStatus, BackupSnapshot, getBackupStatus, createBackupSnapshot, downloadBackupZip, clearBackupSnapshot
+  BackupStatus, BackupSnapshot, getBackupStatus, createBackupSnapshot, downloadBackupZip, clearBackupSnapshot, sendBackupClearCode
 } from '../services/backup.service';
 import { ShowToastFn } from '../services/plans.service';
 
@@ -12,6 +12,7 @@ interface BackupViewProps {
 
 const fmtDate = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const fmtSize = (b: number) => (b < 1024 * 1024 ? `${Math.max(Math.round(b / 1024), 1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 const n = (v: number) => Number(v || 0).toLocaleString('en-IN');
 
 const card = 'rounded-2xl border border-[rgba(255,45,85,0.14)] bg-white/[0.03] p-4 sm:p-5';
@@ -20,9 +21,19 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'download' | 'clear' | null>(null);
+  const [busy, setBusy] = useState<'download' | 'clear' | 'code' | null>(null);
   const [pending, setPending] = useState<BackupSnapshot | null>(null);   // downloaded, waiting for "delete from DB?"
   const [confirming, setConfirming] = useState(false);
+  const [codeSent, setCodeSent] = useState<{ email: string; resendAt: number } | null>(null);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (!codeSent) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [codeSent]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -48,7 +59,7 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
       const snap = await createBackupSnapshot();
       await downloadBackupZip(snap.id);
       setPending({ ...snap, downloaded_at: new Date().toISOString() });
-      setConfirming(false);
+      resetDeleteFlow();
       showToast('Backup downloaded. Check the ZIP before deleting.', 'success');
       load();
     } catch (e: any) {
@@ -58,18 +69,40 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
     }
   };
 
-  const handleClear = async () => {
+  const resetDeleteFlow = () => { setConfirming(false); setCodeSent(null); setCode(''); setCodeError(null); };
+
+  // Step 1: email a code to the registered email
+  const handleSendCode = async () => {
     if (!pending || busy) return;
-    setBusy('clear');
+    setBusy('code');
+    setCodeError(null);
     try {
-      const r = await clearBackupSnapshot(pending.id);
+      const r = await sendBackupClearCode(pending.id);
+      setCodeSent({ email: r.email, resendAt: Date.now() + (r.resend_after || 60) * 1000 });
+      setCode('');
+      setNow(Date.now());
+      showToast(`Code sent to ${r.email}`, 'success');
+    } catch (e: any) {
+      setCodeError(e?.message || 'Could not send the code');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Step 2: delete with the code
+  const handleClear = async () => {
+    if (!pending || busy || code.length !== 6) return;
+    setBusy('clear');
+    setCodeError(null);
+    try {
+      const r = await clearBackupSnapshot(pending.id, code);
       const total = (Object.values(r.deleted || {}) as number[]).reduce((a, b) => a + b, 0);
       showToast(`${n(total)} records deleted from the database.`, 'success');
       setPending(null);
-      setConfirming(false);
+      resetDeleteFlow();
       load();
     } catch (e: any) {
-      showToast(e?.message || 'Delete failed', 'error');
+      setCodeError(e?.message || 'Delete failed');
     } finally {
       setBusy(null);
     }
@@ -130,10 +163,16 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
                 </div>
               </div>
             )}
-            {status.due && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[rgba(255,184,52,0.1)] border border-[rgba(255,184,52,0.3)] p-3">
-                <AlertTriangle className="w-4 h-4 text-[#ffb834] shrink-0 mt-0.5" />
-                <p className="text-[12.5px] text-[#ffd98a]">Your data is older than the {retention} days your plan keeps. Download a backup and clear it. You can do this any time, even before the limit.</p>
+            {status.phase !== 'ok' && (
+              <div className={`mt-4 flex items-start gap-2.5 rounded-xl p-3 border ${status.phase === 'blocked' ? 'bg-[rgba(255,30,75,0.1)] border-[rgba(255,30,75,0.35)]' : 'bg-[rgba(255,184,52,0.1)] border-[rgba(255,184,52,0.3)]'}`}>
+                <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${status.phase === 'blocked' ? 'text-[#ff6b86]' : 'text-[#ffb834]'}`} />
+                <p className={`text-[12.5px] ${status.phase === 'blocked' ? 'text-[#ffb3c0]' : 'text-[#ffd98a]'}`}>
+                  {status.phase === 'blocked'
+                    ? 'New orders are paused because the backup is overdue. Payments already in progress are not affected. Download a backup and clear it to continue.'
+                    : status.phase === 'due'
+                      ? `Your ${retention}-day limit is over. Download a backup and clear it within ${status.blocks_in_days != null ? Math.max(Math.ceil(status.blocks_in_days), 1) : status.grace_days} day(s), or new orders will be paused.`
+                      : `Your ${retention}-day limit is near (${status.days_left} day(s) left). You can back up any time, even before the limit.`}
+                </p>
               </div>
             )}
             <button type="button" onClick={() => onViewChange && onViewChange('pricing')} className="mt-3 text-[12px] font-bold text-[#ff4d6d] hover:underline cursor-pointer">
@@ -152,6 +191,19 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Storage meter */}
+          <div className={card}>
+            <div className="flex items-center gap-2 text-sm font-extrabold mb-2"><HardDrive className="w-4 h-4 text-[#ff4d6d]" /> Storage used (estimate)</div>
+            <div className="flex items-end justify-between gap-3">
+              <div className="text-2xl font-extrabold font-mono">{fmtSize(status.est_bytes || 0)}</div>
+              <div className="text-[12px] text-[#a39498] text-right">{n(total)} records{retention != null ? ` · kept ${retention} days` : ''}</div>
+            </div>
+            <div className="mt-2.5 h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#ff2d55] to-[#ff5a3c]" style={{ width: `${Math.min(100, Math.max(total ? 4 : 0, Math.round((status.est_bytes || 0) / (50 * 1024 * 1024) * 100)))}%` }} />
+            </div>
+            <p className="text-[11px] text-[#83686e] mt-1.5">Bar shows size against 50 MB, a rough reference. Backing up and clearing brings it down.</p>
           </div>
 
           {/* Download */}
@@ -188,20 +240,45 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
               </div>
               {!confirming ? (
                 <div className="mt-4 flex flex-wrap gap-2.5">
-                  <button type="button" onClick={() => setConfirming(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-[#c81e45] hover:bg-[#e0234f] cursor-pointer">
+                  <button type="button" disabled={!!busy} onClick={() => { setConfirming(true); handleSendCode(); }} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-[#c81e45] hover:bg-[#e0234f] disabled:opacity-60 cursor-pointer">
                     <Trash2 className="w-4 h-4" /> Clear this data from database
                   </button>
                   <button type="button" onClick={() => setPending(null)} className="px-4 py-2.5 rounded-xl font-bold text-sm text-[#a39498] bg-white/5 hover:bg-white/10 cursor-pointer">Keep it for now</button>
                 </div>
               ) : (
                 <div className="mt-4 rounded-xl bg-[rgba(255,30,75,0.08)] border border-[rgba(255,30,75,0.3)] p-3.5">
-                  <p className="text-[12.5px] text-[#ffb3c0] font-semibold">This cannot be undone. Are you sure you saved the ZIP?</p>
-                  <div className="mt-3 flex gap-2.5">
-                    <button type="button" disabled={busy === 'clear'} onClick={handleClear} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm text-white bg-[#c81e45] hover:bg-[#e0234f] disabled:opacity-60 cursor-pointer">
-                      {busy === 'clear' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} Yes, delete
-                    </button>
-                    <button type="button" disabled={busy === 'clear'} onClick={() => setConfirming(false)} className="px-4 py-2 rounded-lg font-bold text-sm text-[#a39498] bg-white/5 hover:bg-white/10 cursor-pointer">Cancel</button>
-                  </div>
+                  <p className="text-[12.5px] text-[#ffb3c0] font-semibold">This cannot be undone. Make sure you saved the ZIP.</p>
+                  {busy === 'code' && !codeSent ? (
+                    <p className="mt-3 text-[12.5px] text-[#a39498] inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Sending a code to your registered email…</p>
+                  ) : codeSent ? (
+                    <>
+                      <p className="mt-3 text-[12.5px] text-[#d9c9cd] inline-flex items-center gap-2"><Mail className="w-4 h-4 text-[#ff4d6d]" /> Enter the 6-digit code sent to <b>{codeSent.email}</b></p>
+                      <input
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={code}
+                        onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setCodeError(null); }}
+                        placeholder="••••••"
+                        className="mt-2.5 w-44 px-3 py-2.5 rounded-lg bg-black/30 border border-white/15 text-center text-xl tracking-[0.4em] font-mono font-bold text-white outline-none focus:border-[#ff4d6d]"
+                      />
+                      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                        <button type="button" disabled={busy === 'clear' || code.length !== 6} onClick={handleClear} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm text-white bg-[#c81e45] hover:bg-[#e0234f] disabled:opacity-50 cursor-pointer">
+                          {busy === 'clear' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} Confirm &amp; delete
+                        </button>
+                        <button type="button" disabled={!!busy || now < codeSent.resendAt} onClick={handleSendCode} className="px-3 py-2 rounded-lg font-bold text-[12.5px] text-[#a39498] bg-white/5 hover:bg-white/10 disabled:opacity-50 cursor-pointer">
+                          {now < codeSent.resendAt ? `Resend in ${Math.ceil((codeSent.resendAt - now) / 1000)}s` : 'Resend code'}
+                        </button>
+                        <button type="button" disabled={busy === 'clear'} onClick={resetDeleteFlow} className="px-3 py-2 rounded-lg font-bold text-[12.5px] text-[#a39498] bg-white/5 hover:bg-white/10 cursor-pointer">Cancel</button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="mt-3 flex gap-2.5">
+                      <button type="button" disabled={!!busy} onClick={handleSendCode} className="px-4 py-2 rounded-lg font-bold text-sm text-white bg-[#c81e45] hover:bg-[#e0234f] disabled:opacity-50 cursor-pointer">Send code again</button>
+                      <button type="button" onClick={resetDeleteFlow} className="px-4 py-2 rounded-lg font-bold text-sm text-[#a39498] bg-white/5 hover:bg-white/10 cursor-pointer">Cancel</button>
+                    </div>
+                  )}
+                  {codeError && <p className="mt-2.5 text-[12.5px] font-semibold text-[#ff6b86]">{codeError}</p>}
                 </div>
               )}
             </div>
