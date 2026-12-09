@@ -41,6 +41,7 @@ export interface TemplateItem {
 
 export const TEMPLATE_FALLBACK: TemplateItem[] = [
   { id: 'default', no: '—', name: 'Hamro Classic', layout: 'Classic', style: 'Custom Theme', is_new: false, free: true },
+  { id: 'ticket-live-status', no: '97', name: 'Ticket · Live Status', layout: 'Ticket', style: 'Live Status', is_new: true, free: true },
   { id: 'vault-obsidian-gold', no: '00', name: 'Vault · Obsidian Gold', layout: 'Vault', style: 'Obsidian Gold', is_new: true, free: true },
   { id: 'classic-card-midnight-violet', no: '01', name: 'Classic Card · Midnight Violet', layout: 'Classic Card', style: 'Midnight Violet', is_new: false, free: true },
   { id: 'bottom-sheet-neo-brutal', no: '03', name: 'Bottom Sheet · Neo Brutal', layout: 'Bottom Sheet', style: 'Neo Brutal', is_new: false, free: true },

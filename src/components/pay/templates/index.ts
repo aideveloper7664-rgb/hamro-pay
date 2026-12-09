@@ -25,6 +25,7 @@ export const TEMPLATE_COMPONENTS: Record<
   'orbit-ring-editorial-ink': React.lazy(() => import('./OrbitRingEditorialInk')),
   'wallet-card-cyber-neon': React.lazy(() => import('./WalletCardCyberNeon')),
   'hero-overlap-sunset-pop': React.lazy(() => import('./HeroOverlapSunsetPop')),
+  'ticket-live-status': React.lazy(() => import('./TicketLiveStatus')),
 };
 
 export function isValidTemplateId(id: string | null | undefined): boolean {

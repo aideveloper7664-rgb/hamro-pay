@@ -58,6 +58,13 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
   const [status, setStatus] = useState<string>('pending');
   const [utr, setUtr] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // "Already paid? Enter UTR" (manual fallback; the backend only accepts it when the real payment is found)
+  const [utrInput, setUtrInput] = useState('');
+  const [isVerifyingUtr, setIsVerifyingUtr] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [utrErrorModal, setUtrErrorModal] = useState<string | null>(null);
+  const [isShaking, setIsShaking] = useState(false);
   const [serverTimeOffset, setServerTimeOffset] = useState<number>(0);
 
   // UI actions
@@ -499,6 +506,51 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
         }
       : null;
 
+  const handleUtrChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUtrInput(e.target.value.replace(/[^A-Za-z0-9]/g, ''));
+    if (verifyError) setVerifyError(null);
+  };
+
+  const rejectUtr = (msg: string) => {
+    setIsShaking(true);
+    setTimeout(() => setIsShaking(false), 600);
+    setVerifyError(msg);
+    setUtrErrorModal(msg);
+  };
+
+  const handleVerifyUtr = async () => {
+    if (isVerifyingUtr || status !== 'pending') return;
+    const value = utrInput.trim();
+    if (!value) return rejectUtr('Please enter your UTR number.');
+    if (value.length < 6 || value.length > 30) return rejectUtr('Please enter a valid UTR number (6 to 30 characters).');
+
+    setIsVerifyingUtr(true);
+    setVerifyError(null);
+    try {
+      const res = await fetch(`${API_URL}/api/developer/public-verify/${encodeURIComponent(orderId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ utr: value }),
+      });
+      let json: any = {};
+      try { json = await res.json(); } catch { json = {}; }
+      if (res.ok && json?.success !== false) {
+        isTerminalRef.current = true;
+        setUtr(json?.data?.utr || value);
+        setStatus('paid');
+        return;
+      }
+      const code = String(json?.code || '');
+      if (code === 'ORDER_EXPIRED') { isTerminalRef.current = true; setStatus('expired'); return; }
+      if (code === 'ORDER_CANCELLED') { isTerminalRef.current = true; setStatus('cancelled'); return; }
+      rejectUtr(json?.message || 'Verification failed. Please check your UTR.');
+    } catch {
+      rejectUtr('Network error during verification. Please try again.');
+    } finally {
+      setIsVerifyingUtr(false);
+    }
+  };
+
   const doneAction = (() => {
     if (status === 'paid' || isRedirectableOutcome) {
       if (data?.redirect_url) return handleManualRedirect;
@@ -559,6 +611,16 @@ export const DeveloperOrderPay: React.FC<DeveloperOrderPayProps> = ({
         utr,
         reason: statusMessage || defaultReason,
       }}
+      enableUtrEntry={!isTestMode}
+      utr={utrInput}
+      onUtrChange={handleUtrChange}
+      onVerifyUtr={handleVerifyUtr}
+      isVerifyingUtr={isVerifyingUtr}
+      verifyError={verifyError}
+      utrErrorModal={utrErrorModal}
+      onDismissUtrErrorModal={() => setUtrErrorModal(null)}
+      utrHintText="Find the UTR in your UPI app. It is accepted only after the payment is received."
+      isShaking={isShaking}
       redirectCountdown={redirectCountdown}
       redirectUrl={data?.redirect_url}
       onContinueRedirect={data?.redirect_url ? handleManualRedirect : undefined}
