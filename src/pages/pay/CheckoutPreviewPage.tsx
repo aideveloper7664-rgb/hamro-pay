@@ -454,6 +454,7 @@ export const CheckoutPreviewPage: React.FC = () => {
                     : ''
                 }
                 theme={branding}
+                checkoutScope={scope}
                 status="active"
                 isLoading={false}
                 isPreview

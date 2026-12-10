@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { TEMPLATE_COMPONENTS } from './pay/templates';
+import { buildLinkStagesCss, LinkTemplateStages } from './pay/templates/LinkTemplateStages';
 import { formatMmSs, usePayFlow } from './pay/usePayFlow';
 import { PayFlowOverlays, PayLoadingSplash } from './pay/PayFlowOverlays';
 
@@ -102,6 +103,7 @@ export interface PaymentFlowShellProps {
   testActions?: TestActionsConfig;
 
   theme?: BrandingObject | null;
+  checkoutScope?: 'order' | 'link';
   isPreview?: boolean;
   isPreviewDesktop?: boolean;
   previewStep?: PreviewStep;
@@ -161,7 +163,14 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
     onDone,
   } = props;
 
-  const flow = usePayFlow(props);
+  const isLinkScope = props.checkoutScope === 'link';
+  const flow = usePayFlow(props, { skipPaidOverlay: isLinkScope });
+  const hasStageCover =
+    isLinkScope &&
+    isPreview &&
+    (props.previewStep === 'intro' ||
+      props.previewStep === 'success' ||
+      props.previewStep === 'link');
   const {
     logoError,
     setLogoError,
@@ -205,9 +214,11 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
 
   return (
     <div
-      className={`hp-pay-stage ${isThemed ? 'is-themed' : ''} ${isPreview ? 'is-preview' : ''} ${
-        isPreviewDesktop ? 'is-preview-desktop' : ''
-      } ${isPreview && isSheetOpen ? 'is-preview-sheet' : ''} is-layout-${activeLayout}`}
+      className={`hp-pay-stage tpl-default ${isThemed ? 'is-themed' : ''} ${
+        isPreview ? 'is-preview' : ''
+      } ${isPreviewDesktop ? 'is-preview-desktop' : ''} ${
+        isPreview && isSheetOpen ? 'is-preview-sheet' : ''
+      } ${hasStageCover ? 'has-stage-cover' : ''} is-layout-${activeLayout}`}
       data-mode={isThemed ? effectiveTheme.mode || 'dark' : undefined}
       style={stageStyle}
     >
@@ -339,6 +350,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
         .hp-pay-qrw {
           position: relative;
           width: 224px;
+          max-width: 100%;
           height: 224px;
           margin: 14px auto;
           padding: 14px;
@@ -459,7 +471,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
         }
         .hp-pay-stage.is-themed .hp-pay-shell,
         .hp-pay-stage.is-themed .hp-pay-page {
-          background: var(--hp-bg);
+          background: transparent;
           color: var(--hp-text);
         }
         .hp-pay-stage.is-themed .hp-pay-head {
@@ -479,6 +491,9 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
           background: var(--hp-surface-2);
           color: var(--hp-text);
           border-bottom: 1px solid var(--hp-border);
+        }
+        .hp-pay-stage.is-themed .hp-pay-hero::before {
+          background: radial-gradient(var(--hp-glow, rgba(255, 45, 85, 0.24)), transparent 70%);
         }
         .hp-pay-stage.is-themed .hp-pay-hero * {
           color: inherit;
@@ -511,6 +526,10 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
           border-radius: var(--hp-radius-btn, 11px);
           color: var(--hp-text);
         }
+        .hp-pay-stage.is-themed .hp-pay-inp::placeholder {
+          color: var(--hp-muted);
+          opacity: 0.72;
+        }
         .hp-pay-stage.is-themed .hp-pay-logo {
           background: var(--hp-grad);
           color: var(--hp-on-accent);
@@ -527,17 +546,31 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
           border-radius: var(--hp-radius-btn, 11px);
           box-shadow: var(--hp-btn-shadow, 0 6px 18px var(--hp-glow, rgba(255,45,85,0.28)));
         }
+        .hp-pay-stage.is-themed .hp-pay-outline-btn {
+          background: var(--hp-surface-2);
+          color: var(--hp-accent);
+          border-color: var(--hp-accent);
+          border-radius: var(--hp-radius-btn, 11px);
+        }
+        @media (min-width: 768px) {
+          .hp-pay-stage:not(.is-preview) .hp-pay-two-col {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        .hp-pay-stage.is-preview-desktop .hp-pay-two-col {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
         .hp-pay-split-timer-card {
           display: none;
         }
         @media (min-width: 900px) {
-          .hp-pay-stage.is-layout-split .hp-pay-hero-timer-wrap {
+          .hp-pay-stage.is-layout-split:not(.is-preview) .hp-pay-hero-timer-wrap {
             display: none;
           }
-          .hp-pay-stage.is-layout-split .hp-pay-split-timer-card {
+          .hp-pay-stage.is-layout-split:not(.is-preview) .hp-pay-split-timer-card {
             display: block;
           }
-          .hp-pay-stage.is-layout-split .hp-pay-split-grid {
+          .hp-pay-stage.is-layout-split:not(.is-preview) .hp-pay-split-grid {
             max-width: 880px;
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 20px;
@@ -578,15 +611,66 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
         .hp-pay-stage.is-preview .hp-pay-body {
           padding-bottom: 48px;
         }
-        .hp-pay-stage.is-preview.is-preview-sheet {
+        .hp-pay-stage.is-preview.is-preview-sheet,
+        .hp-pay-stage.tpl-default.has-stage-cover.is-preview {
           height: 100%;
           max-height: 100%;
           overflow: hidden;
         }
-        .hp-pay-stage.is-preview.is-preview-sheet .hp-pay-shell {
+        .hp-pay-stage.is-preview.is-preview-sheet .hp-pay-shell,
+        .hp-pay-stage.tpl-default.has-stage-cover.is-preview .hp-pay-shell {
           height: 100%;
           overflow: hidden;
         }
+        .hp-pay-stage.tpl-default.has-stage-cover.is-preview .hp-pay-page,
+        .hp-pay-stage.tpl-default.has-stage-cover.is-preview .hp-pay-contact-fab {
+          display: none;
+        }
+        .hp-pay-stage.tpl-default {
+          --bg: #fff6f4;
+          --surface: #ffffff;
+          --surface2: #fdecee;
+          --text: #2a1a1c;
+          --muted: #7a6368;
+          --accent: #e11d48;
+          --accent2: #ff4d4d;
+          --ink: #ffffff;
+          --line: #f4d8dc;
+          --radius: 18px;
+          --rsm: 12px;
+          --bw: 1px;
+          --btn: linear-gradient(135deg, #ff4d4d, #c8102e);
+          --btnb: transparent;
+          --shadow: 0 14px 36px rgba(200, 16, 46, 0.14);
+          --font: 'Poppins', system-ui, -apple-system, sans-serif;
+          --fh: 'Poppins', system-ui, -apple-system, sans-serif;
+        }
+        .hp-pay-stage.tpl-default.is-themed {
+          --bg: var(--hp-bg);
+          --surface: var(--hp-surface);
+          --surface2: var(--hp-surface-2);
+          --text: var(--hp-text);
+          --muted: var(--hp-muted);
+          --accent: var(--hp-accent);
+          --accent2: var(--hp-accent-2);
+          --ink: var(--hp-on-accent);
+          --line: var(--hp-border);
+          --radius: var(--hp-radius, 18px);
+          --rsm: var(--hp-radius-btn, 12px);
+          --bw: 1px;
+          --btn: var(--hp-btn-bg, var(--hp-grad));
+          --btnb: transparent;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+          --font: var(--hp-font, 'Poppins', system-ui, sans-serif);
+          --fh: var(--hp-font, 'Poppins', system-ui, sans-serif);
+        }
+        .hp-pay-stage.tpl-default .card {
+          background: var(--surface);
+          border: var(--bw) solid var(--line);
+          border-radius: var(--radius);
+          box-shadow: var(--shadow);
+        }
+        ${isLinkScope ? buildLinkStagesCss('default') : ''}
         /* Splash overlay */
         .hp-pay-splash {
           position: absolute;
@@ -839,6 +923,9 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
 
       <div className={appShellClass}>
         <PayFlowOverlays shellProps={props} flow={flow} contained />
+        {isLinkScope && (
+          <LinkTemplateStages templateId="default" shellProps={props} flow={flow} />
+        )}
 
         {/* 2. Scrollable Active Checkout Page */}
         <div className={`hp-pay-page ${showPageBlur ? 'is-blur' : ''} ${isLoading ? 'is-hidden' : ''}`}>
@@ -925,7 +1012,17 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
               )}
 
               {!isMinimalLayout && (
-                <div className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono tracking-wide">
+                <div
+                  className="mt-2.5 mb-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 text-[11px] font-mono tracking-wide"
+                  style={
+                    isThemed
+                      ? {
+                          background: 'var(--hp-surface)',
+                          border: '1px solid var(--hp-border)',
+                        }
+                      : undefined
+                  }
+                >
                   <span>#</span>
                   <span className="truncate max-w-[280px]">{txnId}</span>
                 </div>
@@ -933,7 +1030,17 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
 
               {!isMinimalLayout && paymentsLeftText && (
                 <div className="mt-1.5">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold">
+                  <span
+                    className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-semibold"
+                    style={
+                      isThemed
+                        ? {
+                            background: 'var(--hp-surface)',
+                            borderColor: 'var(--hp-border)',
+                          }
+                        : undefined
+                    }
+                  >
                     {paymentsLeftText}
                   </span>
                 </div>
@@ -945,7 +1052,18 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
               </div>
 
               {!isMinimalLayout && hasUniqueAmount && !isTestMode && (
-                <div className="mt-2 mx-auto max-w-[340px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]">
+                <div
+                  className="mt-2 mx-auto max-w-[340px] px-3 py-1.5 rounded-lg bg-[#ff2d2d]/20 border border-[#ff2d2d]/40 text-[11px] font-medium text-[#ffd6d6]"
+                  style={
+                    isThemed
+                      ? {
+                          background: 'var(--hp-accent-soft)',
+                          borderColor: 'var(--hp-accent)',
+                          color: 'var(--hp-text)',
+                        }
+                      : undefined
+                  }
+                >
                   {uniqueAmountMessage || `Pay exact ₹${displayAmountClean} for instant auto-verification`}
                 </div>
               )}
@@ -1002,7 +1120,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
                   : isSplitLayout
                   ? 'max-w-[460px] hp-pay-split-grid'
                   : enableUtrEntry
-                  ? 'max-w-[820px] md:grid-cols-2'
+                  ? 'max-w-[820px] hp-pay-two-col'
                   : 'max-w-[460px]'
               }`}
             >
@@ -1113,7 +1231,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
                         type="button"
                         onClick={onDownloadQr}
                         disabled={isDownloadingQr}
-                        className="w-full min-h-[42px] py-2.5 px-4 border-[1.5px] border-[#ff2d2d] bg-white hover:bg-[#fff5f5] text-[#c8102e] rounded-[10px] font-semibold text-[13px] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                        className="hp-pay-outline-btn w-full min-h-[42px] py-2.5 px-4 border-[1.5px] border-[#ff2d2d] bg-white hover:bg-[#fff5f5] text-[#c8102e] rounded-[10px] font-semibold text-[13px] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                       >
                         <Download className="w-4 h-4" />
                         <span>{isDownloadingQr ? 'Downloading QR...' : 'Download QR'}</span>

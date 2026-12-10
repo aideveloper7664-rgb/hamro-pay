@@ -111,8 +111,7 @@ export function usePayFlow(
   const isSplitLayout = activeLayout === 'split';
   const isThemed = Boolean(
     theme &&
-      (isPreview ||
-        (theme.theme_id && theme.theme_id !== 'default') ||
+      ((theme.theme_id && theme.theme_id !== 'default') ||
         Boolean(theme.custom_color) ||
         (theme.shape && theme.shape !== 'round') ||
         (theme.font && theme.font !== 'modern') ||

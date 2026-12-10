@@ -367,6 +367,7 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
               utrHintText={sample.utrHintText}
               enableUtrEntry
               theme={cardTheme}
+              checkoutScope={scope}
               status="active"
               isLoading={false}
               isPreview
@@ -554,6 +555,7 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               utrHintText={sample.utrHintText}
               enableUtrEntry
               theme={previewBranding}
+              checkoutScope={scope}
               status="active"
               isLoading={false}
               isPreview

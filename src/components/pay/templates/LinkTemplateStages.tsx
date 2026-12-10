@@ -13,6 +13,7 @@ export interface LinkStageVariant {
 }
 
 const TEMPLATE_STAGE_MAP: Record<string, LinkStageVariant> = {
+  default: { intro: 'i1', success: 's1', outro: 'k1' },
   'ticket-stub-arctic-white': { intro: 'i1', success: 's1', outro: 'k1' },
   'ticket-stub-obsidian-gold': { intro: 'i2', success: 's9', outro: 'k8' },
   'split-panel-ocean-navy': { intro: 'i2', success: 's1', outro: 'k1' },
@@ -359,6 +360,9 @@ export const LinkTemplateStages: React.FC<LinkTemplateStagesProps> = ({
       return null;
     }
     if (isPreview) {
+      return null;
+    }
+    if (shellProps.isLoading) {
       return null;
     }
     if (flow.effectiveStatus === 'paid') {

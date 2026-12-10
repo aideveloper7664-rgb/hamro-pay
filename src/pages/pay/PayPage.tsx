@@ -634,11 +634,10 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   }, [sessionId, isTerminal]);
 
   const safeRedirectUrl = getSafeRedirectUrl(data?.redirect_url || data?.redirectUrl);
-  const usesCustomLinkOutro = Boolean(
-    branding.template &&
-      branding.template !== 'default' &&
-      LINK_TEMPLATE_IDS.has(branding.template)
-  );
+  const usesCustomLinkOutro =
+    !branding.template ||
+    branding.template === 'default' ||
+    LINK_TEMPLATE_IDS.has(branding.template);
   const shouldAutoRedirect =
     (isSuccess && !usesCustomLinkOutro) ||
     (Boolean(data?.is_test) && (isExpired || isCancelled || Boolean(failedState)));
@@ -947,6 +946,7 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
       brandPoweredBy={branding.powered_by || 'HamroPay'}
       footerText={branding.footer}
       theme={branding}
+      checkoutScope="link"
       hideBranding={Boolean(branding.hide_branding)}
       paymentsLeftText={paymentsLeftText}
       redirectCountdown={redirectCountdown}
