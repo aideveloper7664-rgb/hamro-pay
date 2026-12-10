@@ -1,18 +1,18 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateActionRow,
   TemplateAvatar,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateTimerBar,
   TemplateUpiCta,
   TemplateUtrSection,
 } from './TemplatePrimitives';
-import { buildCustomTemplateCss, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
+import { buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
 
 const TEMPLATE_ID = 'timeline-rose-quartz';
 const FONT_URL =
@@ -43,11 +43,11 @@ ${S} .qcc{padding:16px;display:flex;flex-direction:column;align-items:center;gap
 );
 
 const TimelineRoseQuartz: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const { merchantName, txnId, isTestMode = false, status } = props;
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -140,7 +140,7 @@ const TimelineRoseQuartz: React.FC<PaymentFlowShellProps> = (props) => {
 
         <TemplateMetaFooter shellProps={props} flow={flow} />
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 

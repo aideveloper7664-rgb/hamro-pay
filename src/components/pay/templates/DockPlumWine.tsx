@@ -1,17 +1,17 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateAvatar,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateTimerBar,
   TemplateUtrSection,
 } from './TemplatePrimitives';
 import {
   buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow,
   GiCheck,
   GiClose,
   GiOpenApp,
@@ -48,7 +48,7 @@ ${S} .dock .btn{flex:1}
 );
 
 const DockPlumWine: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const {
     merchantName,
     txnId,
@@ -65,7 +65,7 @@ const DockPlumWine: React.FC<PaymentFlowShellProps> = (props) => {
   const showUpi = Boolean(upiPayUrl);
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -161,7 +161,7 @@ const DockPlumWine: React.FC<PaymentFlowShellProps> = (props) => {
           </div>
         )}
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 

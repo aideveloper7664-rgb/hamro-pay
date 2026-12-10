@@ -1,18 +1,18 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateActionRow,
   TemplateAvatar,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateTimerRing,
   TemplateUpiCta,
   TemplateUtrSection,
 } from './TemplatePrimitives';
-import { buildCustomTemplateCss, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
+import { buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
 
 const TEMPLATE_ID = 'split-panel-ocean-navy';
 const FONT_URL =
@@ -48,11 +48,11 @@ ${S}.is-preview-desktop .spr{flex:1;padding:34px 28px;justify-content:center}
 );
 
 const SplitPanelOceanNavy: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const { merchantName, txnId, isTestMode = false, status } = props;
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -118,7 +118,7 @@ const SplitPanelOceanNavy: React.FC<PaymentFlowShellProps> = (props) => {
           <TemplateMetaFooter shellProps={props} flow={flow} />
         </main>
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 

@@ -5,6 +5,7 @@ import App from './App.tsx';
 import { PayPage } from './pages/pay/PayPage';
 import AuthCallback from './pages/AuthCallback';
 import AuthScreen from './components/AuthScreen';
+import { CheckoutPreviewPage } from './pages/pay/CheckoutPreviewPage';
 import './index.css';
 import './lib/fontawesome';
 import { AuthProvider } from './context/AuthContext';
@@ -15,6 +16,8 @@ function RootApp() {
   const skipSplash =
     typeof window !== 'undefined' &&
     (window.location.pathname.startsWith('/pay/') ||
+      window.location.pathname === '/preview' ||
+      window.location.pathname.startsWith('/preview/') ||
       window.location.pathname.startsWith('/auth/callback'));
 
   if (typeof window !== 'undefined') {
@@ -49,6 +52,7 @@ function RootApp() {
             <Route path="/login" element={<AuthScreen />} />
             <Route path="/register" element={<AuthScreen initialIsSignUp={true} />} />
             <Route path="/pay/:id" element={<PayPage />} />
+            <Route path="/preview" element={<CheckoutPreviewPage />} />
             <Route path="*" element={<App />} />
           </Routes>
         </div>

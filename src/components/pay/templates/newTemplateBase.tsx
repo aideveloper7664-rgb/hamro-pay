@@ -1,5 +1,8 @@
 import React from 'react';
-import type { PayFlowController } from '../usePayFlow';
+import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
+import { usePayFlow, type PayFlowController } from '../usePayFlow';
+import { TemplateRoot } from './TemplatePrimitives';
+import { buildLinkStagesCss, LinkTemplateStages } from './LinkTemplateStages';
 
 export const buildCustomTemplateCss = (
   templateId: string,
@@ -11,6 +14,7 @@ export const buildCustomTemplateCss = (
 ${s}{${varsCss};min-height:100vh;width:100%;font-family:var(--font),system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.35;overflow-x:hidden;position:relative}
 ${s}.is-preview{min-height:100%}
 ${s}.is-blur .tpl-inner{filter:blur(5px)}
+${s}.has-stage-cover.is-preview .tpl-inner{display:none}
 ${s} *{box-sizing:border-box}
 ${s} [hidden]{display:none!important}
 ${s} .h{font-family:var(--fh),var(--font),sans-serif}
@@ -88,10 +92,49 @@ ${s} .meta-foot button{background:none;border:0;padding:0;color:var(--accent2);f
 ${s} .gi{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 ${s} .gi.f{fill:currentColor;stroke:none}
 ${customCss}
+${buildLinkStagesCss(templateId)}
 @keyframes tshake-${templateId}{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @keyframes tlow-${templateId}{50%{opacity:.48}}
 @media(prefers-reduced-motion:reduce){${s} *{animation:none!important;transition-duration:.001ms!important}}
 `;
+};
+
+export const useLinkPayFlow = (props: PaymentFlowShellProps): PayFlowController =>
+  usePayFlow(props, { skipPaidOverlay: true });
+
+export const LinkTemplateRoot: React.FC<{
+  templateId: string;
+  fontUrl: string;
+  css: string;
+  shellProps: PaymentFlowShellProps;
+  flow: PayFlowController;
+  children: React.ReactNode;
+}> = ({ templateId, fontUrl, css, shellProps, flow, children }) => {
+  const hasStageCover =
+    Boolean(shellProps.isPreview) &&
+    (shellProps.previewStep === 'intro' ||
+      shellProps.previewStep === 'success' ||
+      shellProps.previewStep === 'link');
+
+  return (
+    <TemplateRoot
+      templateId={templateId}
+      fontUrl={fontUrl}
+      css={css}
+      shellProps={shellProps}
+      flow={flow}
+      extraClassName={hasStageCover ? 'has-stage-cover' : ''}
+      afterInner={
+        <LinkTemplateStages
+          templateId={templateId}
+          shellProps={shellProps}
+          flow={flow}
+        />
+      }
+    >
+      {children}
+    </TemplateRoot>
+  );
 };
 
 export const MockupAmount: React.FC<{

@@ -1,17 +1,17 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateActionRow,
   TemplateAvatar,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateUpiCta,
   TemplateUtrSection,
 } from './TemplatePrimitives';
-import { buildCustomTemplateCss, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
+import { buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow, GiCheck, GiClose, MockupAmount } from './newTemplateBase';
 
 const TEMPLATE_ID = 'ledger-ice-blue';
 const FONT_URL =
@@ -45,11 +45,11 @@ ${S} .lgr > .btn{width:100%}
 );
 
 const LedgerIceBlue: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const { merchantName, txnId, isTestMode = false, status } = props;
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -132,7 +132,7 @@ const LedgerIceBlue: React.FC<PaymentFlowShellProps> = (props) => {
         <TemplateUpiCta shellProps={props} />
         <TemplateMetaFooter shellProps={props} flow={flow} />
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 

@@ -300,7 +300,7 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     supportEmail,
     supportPhone,
     isLoading,
-    status,
+    status: rawStatus,
     errorInfo,
     resultInfo,
     redirectCountdown,
@@ -345,13 +345,17 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     resolvedDoneLabel,
     resolvedReason,
     handleDownloadReceipt,
+    effectiveStatus,
+    isVerifyingStep,
+    skipPaidOverlay,
   } = flow;
 
+  const status = effectiveStatus || rawStatus;
   const showTestFab = Boolean(isTestMode && shellProps.testActions && !isPreview);
 
   const hasAnyOverlay =
     isLoading ||
-    status === 'paid' ||
+    (status === 'paid' && !skipPaidOverlay) ||
     isSheetOpen ||
     Boolean(utrErrorModal) ||
     showCancelModal ||
@@ -363,40 +367,47 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
     return null;
   }
 
-  const isProcessingPane = isCancelFlowActive || activeTestProcess !== null;
-  const activeProcStep = activeTestProcess !== null ? testProcessStep : cancelStep;
+  const isProcessingPane = isCancelFlowActive || activeTestProcess !== null || isVerifyingStep;
+  const activeProcStep =
+    activeTestProcess !== null ? testProcessStep : isVerifyingStep ? 2 : cancelStep;
   const activeProcWidth =
-    activeTestProcess !== null ? testProcessProgressWidth : cancelProgressWidth;
+    activeTestProcess !== null ? testProcessProgressWidth : isVerifyingStep ? '68%' : cancelProgressWidth;
 
-  const procCopy =
-    activeTestProcess === 'success'
-      ? {
-          title: 'Securing Payment',
-          subtitle: 'Processing test transaction',
-          footer: 'Finalizing payment...',
-        }
-      : activeTestProcess === 'failed'
-      ? {
-          title: 'Verifying Payment',
-          subtitle: 'Running failure test',
-          footer: 'Finalizing payment...',
-        }
-      : activeTestProcess === 'timeout'
-      ? {
-          title: 'Processing Payment',
-          subtitle: 'Testing timeout scenario',
-          footer: 'Finalizing payment...',
-        }
-      : {
-          title: 'Cancelling Payment',
-          subtitle: 'Processing your cancellation request',
-          footer: 'Finalizing cancellation...',
-        };
+  const procCopy = isVerifyingStep
+    ? {
+        title: 'Verifying Payment',
+        subtitle: 'Checking with your bank...',
+        footer: 'Confirming transaction...',
+      }
+    : activeTestProcess === 'success'
+    ? {
+        title: 'Securing Payment',
+        subtitle: 'Processing test transaction',
+        footer: 'Finalizing payment...',
+      }
+    : activeTestProcess === 'failed'
+    ? {
+        title: 'Verifying Payment',
+        subtitle: 'Running failure test',
+        footer: 'Finalizing payment...',
+      }
+    : activeTestProcess === 'timeout'
+    ? {
+        title: 'Processing Payment',
+        subtitle: 'Testing timeout scenario',
+        footer: 'Finalizing payment...',
+      }
+    : {
+        title: 'Cancelling Payment',
+        subtitle: 'Processing your cancellation request',
+        footer: 'Finalizing cancellation...',
+      };
 
   const content = (
     <>
       {/* Confetti burst when paid */}
       {status === 'paid' &&
+        !skipPaidOverlay &&
         confettiPieces.map((c) => (
           <div
             key={c.id}
@@ -742,7 +753,7 @@ export const PayFlowOverlays: React.FC<PayFlowOverlaysProps> = ({
           )}
 
         {/* Pane C: Payment Successful */}
-        {!isProcessingPane && status === 'paid' && (
+        {!isProcessingPane && !skipPaidOverlay && status === 'paid' && (
           <div className="my-auto w-full max-w-[440px] mx-auto flex flex-col items-center text-center py-4">
             <div className="hp-pay-badge is-ok">
               <svg viewBox="0 0 24 24">

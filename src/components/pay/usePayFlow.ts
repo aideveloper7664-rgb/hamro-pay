@@ -40,7 +40,11 @@ export function splitAmountParts(amountFormatted: string): {
   };
 }
 
-export function usePayFlow(props: PaymentFlowShellProps) {
+export function usePayFlow(
+  props: PaymentFlowShellProps,
+  options?: { skipPaidOverlay?: boolean },
+) {
+  const skipPaidOverlay = Boolean(options?.skipPaidOverlay);
   const {
     merchantName,
     logoUrl,
@@ -56,6 +60,7 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     qrImageSrc,
     isLoading,
     status,
+    previewStep,
     errorInfo,
     resultInfo,
     redirectUrl,
@@ -68,6 +73,20 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     onDone,
     doneLabel,
   } = props;
+
+  const isVerifyingStep = previewStep === 'verifying';
+  const effectiveStatus: PaymentFlowShellProps['status'] =
+    previewStep === 'cancelled'
+      ? 'cancelled'
+      : previewStep === 'failed'
+      ? 'failed'
+      : previewStep === 'expired'
+      ? 'expired'
+      : previewStep === 'success' || previewStep === 'link'
+      ? 'paid'
+      : previewStep === 'intro' || previewStep === 'pay' || previewStep === 'verifying'
+      ? 'active'
+      : status;
 
   const [logoError, setLogoError] = useState(false);
   const [qrImgError, setQrImgError] = useState(false);
@@ -135,8 +154,8 @@ export function usePayFlow(props: PaymentFlowShellProps) {
       setSecondsLeft(defaultExpirySeconds);
       return;
     }
-    if (isLoading || status !== 'active') {
-      if (status === 'expired') setSecondsLeft(0);
+    if (isLoading || effectiveStatus !== 'active') {
+      if (effectiveStatus === 'expired') setSecondsLeft(0);
       return;
     }
 
@@ -192,12 +211,12 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     serverTimeOffset,
     defaultExpirySeconds,
     isLoading,
-    status,
+    effectiveStatus,
     isPreview,
   ]);
 
   const confettiPieces = useMemo<ConfettiPiece[]>(() => {
-    if (status !== 'paid') return [];
+    if (effectiveStatus !== 'paid') return [];
     return Array.from({ length: 36 }).map((_, i) => ({
       id: i,
       left: `${30 + ((i * 19) % 40)}%`,
@@ -206,7 +225,7 @@ export function usePayFlow(props: PaymentFlowShellProps) {
       rot: `${(i % 2 === 0 ? 1 : -1) * (180 + ((i * 41) % 320))}deg`,
       delay: `${(i % 7) * 0.04}s`,
     }));
-  }, [status]);
+  }, [effectiveStatus]);
 
   const handleConfirmCancelFlow = async () => {
     setShowCancelModal(false);
@@ -245,33 +264,37 @@ export function usePayFlow(props: PaymentFlowShellProps) {
 
   const handleRequestClose = () => {
     if (isPreview) return;
-    if (status === 'active') {
+    if (effectiveStatus === 'active') {
       setShowCancelModal(true);
     } else if (onDone) {
       onDone();
     }
   };
 
+  const showPaidSheet = effectiveStatus === 'paid' && !skipPaidOverlay;
+
   const isSheetOpen =
     isCancelFlowActive ||
     activeTestProcess !== null ||
-    status === 'paid' ||
-    status === 'failed' ||
-    status === 'cancelled' ||
-    status === 'expired' ||
-    status === 'error';
+    isVerifyingStep ||
+    showPaidSheet ||
+    effectiveStatus === 'failed' ||
+    effectiveStatus === 'cancelled' ||
+    effectiveStatus === 'expired' ||
+    effectiveStatus === 'error';
 
   const isFullSheet =
     !isCancelFlowActive &&
     activeTestProcess === null &&
-    (status === 'paid' ||
-      status === 'failed' ||
-      status === 'cancelled' ||
-      status === 'expired' ||
-      status === 'error');
+    !isVerifyingStep &&
+    (showPaidSheet ||
+      effectiveStatus === 'failed' ||
+      effectiveStatus === 'cancelled' ||
+      effectiveStatus === 'expired' ||
+      effectiveStatus === 'error');
 
   const isLowTime =
-    secondsLeft <= 60 && secondsLeft > 0 && status === 'active';
+    secondsLeft <= 60 && secondsLeft > 0 && effectiveStatus === 'active';
   const showPageBlur =
     isSheetOpen ||
     showCancelModal ||
@@ -309,14 +332,14 @@ export function usePayFlow(props: PaymentFlowShellProps) {
 
   const resolvedReason =
     resultInfo?.reason ||
-    (status === 'cancelled'
+    (effectiveStatus === 'cancelled'
       ? 'Cancelled by user'
-      : status === 'expired'
+      : effectiveStatus === 'expired'
       ? 'Payment session expired'
       : errorInfo?.message || 'Payment could not be completed');
 
   const isTimeoutOutcome =
-    status === 'expired' &&
+    effectiveStatus === 'expired' &&
     /timeout/i.test(`${resultInfo?.reason || ''} ${errorInfo?.title || ''}`);
 
   const handleDownloadReceipt = async () => {
@@ -364,21 +387,21 @@ export function usePayFlow(props: PaymentFlowShellProps) {
         return trimmed + '...';
       };
 
-      const isPaid = status === 'paid';
+      const isPaid = effectiveStatus === 'paid';
       const accentColor = isPaid ? '#22c55e' : '#e11d48';
       const valueColor = isPaid ? '#6ee7a0' : '#ff6b6b';
       const statusLabel = isPaid
         ? 'Confirmed'
-        : status === 'cancelled'
+        : effectiveStatus === 'cancelled'
         ? 'Cancelled'
-        : status === 'expired'
+        : effectiveStatus === 'expired'
         ? 'Expired'
         : 'Failed';
       const headingText = isPaid
         ? 'Payment Successful'
-        : status === 'cancelled'
+        : effectiveStatus === 'cancelled'
         ? 'Payment Cancelled'
-        : status === 'expired'
+        : effectiveStatus === 'expired'
         ? 'Payment Expired'
         : errorInfo?.title || 'Payment Failed';
 
@@ -692,6 +715,9 @@ export function usePayFlow(props: PaymentFlowShellProps) {
     resolvedDoneLabel,
     resolvedReason,
     handleDownloadReceipt,
+    effectiveStatus,
+    isVerifyingStep,
+    skipPaidOverlay,
   };
 }
 

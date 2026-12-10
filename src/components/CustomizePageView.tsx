@@ -277,6 +277,7 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
               isLoading={false}
               isPreview
               isPreviewDesktop={false}
+              previewStep="pay"
               onExpire={noop}
               onCancelConfirm={noopAsync}
             />
@@ -328,7 +329,6 @@ interface LivePreviewPanelProps {
   scope: CustomizeScope;
   previewDevice: 'mobile' | 'desktop';
   onChangeDevice: (d: 'mobile' | 'desktop') => void;
-  onOpenFullPreview: () => void;
   previewBranding: BrandingObject;
   sampleName: string;
   sampleLogo: string | null;
@@ -339,7 +339,6 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   scope,
   previewDevice,
   onChangeDevice,
-  onOpenFullPreview,
   previewBranding,
   sampleName,
   sampleLogo,
@@ -406,14 +405,6 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               <span className="hidden sm:inline">Desktop</span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={onOpenFullPreview}
-            title="Open full preview in new tab"
-            className="p-2 rounded-xl bg-white/5 border border-white/10 text-white hover:bg-white/10 transition"
-          >
-            <Eye className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
 
@@ -436,6 +427,7 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             isLoading={false}
             isPreview
             isPreviewDesktop={false}
+            previewStep="pay"
             onExpire={noop}
             onCancelConfirm={noopAsync}
           />
@@ -470,6 +462,7 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               isLoading={false}
               isPreview
               isPreviewDesktop
+              previewStep="pay"
               onExpire={noop}
               onCancelConfirm={noopAsync}
             />
@@ -804,6 +797,7 @@ export default function CustomizePageView({
     const q = new URLSearchParams();
     const add = (k: string, v?: string | null) => { if (v) q.set(k, v); };
     add('scope', activeScope);
+    add('device', previewDevice);
     add('template', draft.template);
     add('theme', draft.theme); add('color', draft.color); add('shape', draft.shape); add('font', draft.font);
     add('layout', draft.layout); add('pattern', draft.pattern); add('button', draft.button);
@@ -967,7 +961,6 @@ export default function CustomizePageView({
               scope={activeScope}
               previewDevice={previewDevice}
               onChangeDevice={setPreviewDevice}
-              onOpenFullPreview={openFullPreview}
               previewBranding={previewBranding}
               sampleName={sampleName}
               sampleLogo={sampleLogo}
@@ -1258,7 +1251,6 @@ export default function CustomizePageView({
               scope={activeScope}
               previewDevice={previewDevice}
               onChangeDevice={setPreviewDevice}
-              onOpenFullPreview={openFullPreview}
               previewBranding={previewBranding}
               sampleName={sampleName}
               sampleLogo={sampleLogo}

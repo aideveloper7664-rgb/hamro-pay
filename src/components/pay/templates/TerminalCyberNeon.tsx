@@ -1,15 +1,15 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateActionRow,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateUpiCta,
 } from './TemplatePrimitives';
-import { buildCustomTemplateCss, GiCheck, GiClose, GiReturn, MockupAmount } from './newTemplateBase';
+import { buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow, GiCheck, GiClose, GiReturn, MockupAmount } from './newTemplateBase';
 
 const TEMPLATE_ID = 'terminal-cyber-neon';
 const FONT_URL =
@@ -43,7 +43,7 @@ ${S} .trmbody > .btn{width:100%}
 );
 
 const TerminalCyberNeon: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const {
     merchantName,
     txnId,
@@ -62,7 +62,7 @@ const TerminalCyberNeon: React.FC<PaymentFlowShellProps> = (props) => {
   } = props;
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -182,7 +182,7 @@ const TerminalCyberNeon: React.FC<PaymentFlowShellProps> = (props) => {
 
         <TemplateMetaFooter shellProps={props} flow={flow} />
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 

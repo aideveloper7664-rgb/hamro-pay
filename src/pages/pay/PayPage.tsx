@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { DeveloperOrderPay } from './DeveloperOrderPay';
 import { PaymentFlowShell, TestActionKind } from '../../components/PaymentFlowShell';
+import { LINK_TEMPLATE_IDS } from '../../components/pay/templates';
 import { BrandingObject, DEFAULT_BRANDING } from '../../services/customize.service';
 
 const API_URL = 'https://hamropay-backends-54xp.onrender.com';
@@ -633,8 +634,13 @@ const PayPage: React.FC<PayPageProps> = ({ onBackToDashboard }) => {
   }, [sessionId, isTerminal]);
 
   const safeRedirectUrl = getSafeRedirectUrl(data?.redirect_url || data?.redirectUrl);
+  const usesCustomLinkOutro = Boolean(
+    branding.template &&
+      branding.template !== 'default' &&
+      LINK_TEMPLATE_IDS.has(branding.template)
+  );
   const shouldAutoRedirect =
-    isSuccess ||
+    (isSuccess && !usesCustomLinkOutro) ||
     (Boolean(data?.is_test) && (isExpired || isCancelled || Boolean(failedState)));
 
   useEffect(() => {

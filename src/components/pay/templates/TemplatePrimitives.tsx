@@ -13,6 +13,8 @@ interface TemplateRootProps {
   shellProps: PaymentFlowShellProps;
   flow: PayFlowController;
   children: React.ReactNode;
+  afterInner?: React.ReactNode;
+  extraClassName?: string;
 }
 
 export const TemplateRoot: React.FC<TemplateRootProps> = ({
@@ -22,6 +24,8 @@ export const TemplateRoot: React.FC<TemplateRootProps> = ({
   shellProps,
   flow,
   children,
+  afterInner,
+  extraClassName = '',
 }) => {
   ensureTemplateFonts(fontUrl);
   const { isPreview = false, isPreviewDesktop = false } = shellProps;
@@ -33,6 +37,7 @@ export const TemplateRoot: React.FC<TemplateRootProps> = ({
     isPreview && !isPreviewDesktop ? 'is-preview-mobile' : '',
     isPreviewDesktop ? 'is-preview-desktop' : '',
     showPageBlur ? 'is-blur' : '',
+    extraClassName,
   ]
     .filter(Boolean)
     .join(' ');
@@ -41,6 +46,7 @@ export const TemplateRoot: React.FC<TemplateRootProps> = ({
     <div className={classes}>
       <style>{css}</style>
       <div className="tpl-inner">{children}</div>
+      {afterInner}
       <PayFlowOverlays shellProps={shellProps} flow={flow} />
     </div>
   );
@@ -229,7 +235,7 @@ export const TemplateUtrSection: React.FC<{
           autoComplete="off"
           value={utr}
           readOnly={isPreview}
-          disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
+          disabled={!isPreview && (isVerifyingUtr || flow.effectiveStatus !== 'active')}
           onChange={isPreview ? undefined : onUtrChange}
           onKeyDown={(e) => {
             if (!isPreview && e.key === 'Enter' && onVerifyUtr) {
@@ -241,7 +247,7 @@ export const TemplateUtrSection: React.FC<{
           type="button"
           className="btn"
           onClick={isPreview ? undefined : onVerifyUtr}
-          disabled={!isPreview && (isVerifyingUtr || status !== 'active')}
+          disabled={!isPreview && (isVerifyingUtr || flow.effectiveStatus !== 'active')}
         >
           {isVerifyingUtr ? 'Verifying…' : 'Verify'}
         </button>

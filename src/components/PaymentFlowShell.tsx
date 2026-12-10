@@ -41,6 +41,16 @@ export interface PaymentFlowToast {
 
 export type TestActionKind = 'success' | 'failed' | 'timeout' | 'cancelled';
 
+export type PreviewStep =
+  | 'intro'
+  | 'pay'
+  | 'verifying'
+  | 'success'
+  | 'link'
+  | 'cancelled'
+  | 'failed'
+  | 'expired';
+
 export interface TestActionsConfig {
   loading: TestActionKind | null;
   onAction: (action: TestActionKind) => Promise<void> | void;
@@ -94,6 +104,7 @@ export interface PaymentFlowShellProps {
   theme?: BrandingObject | null;
   isPreview?: boolean;
   isPreviewDesktop?: boolean;
+  previewStep?: PreviewStep;
   hideBranding?: boolean;
   paymentsLeftText?: string | null;
   onContinueRedirect?: () => void;
@@ -126,7 +137,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
     autoDetect,
 
     isLoading,
-    status,
+    status: _rawStatus,
 
     enableUtrEntry = false,
     utr = '',
@@ -176,6 +187,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
     isLowTime,
     showPageBlur,
     displayAmountClean,
+    effectiveStatus: status,
   } = flow;
 
   const appShellClass = isEmbeddedQuery

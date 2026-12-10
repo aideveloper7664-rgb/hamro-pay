@@ -1,16 +1,16 @@
 import React from 'react';
 import type { PaymentFlowShellProps } from '../../PaymentFlowShell';
-import { usePayFlow } from '../usePayFlow';
 import {
   TemplateAvatar,
   TemplateMetaFooter,
   TemplateNotices,
   TemplateQrGraphic,
-  TemplateRoot,
   TemplateUtrSection,
 } from './TemplatePrimitives';
 import {
   buildCustomTemplateCss,
+  LinkTemplateRoot,
+  useLinkPayFlow,
   GiCheck,
   GiClose,
   GiOpenApp,
@@ -58,7 +58,7 @@ const ORB_RADIUS = 46;
 const ORB_CIRCUMFERENCE = 2 * Math.PI * ORB_RADIUS;
 
 const IslandLavenderCloud: React.FC<PaymentFlowShellProps> = (props) => {
-  const flow = usePayFlow(props);
+  const flow = useLinkPayFlow(props);
   const {
     merchantName,
     txnId,
@@ -76,7 +76,7 @@ const IslandLavenderCloud: React.FC<PaymentFlowShellProps> = (props) => {
   const actionCount = (showSave ? 1 : 0) + (showUpi ? 1 : 0);
 
   return (
-    <TemplateRoot
+    <LinkTemplateRoot
       templateId={TEMPLATE_ID}
       fontUrl={FONT_URL}
       css={CSS}
@@ -173,7 +173,7 @@ const IslandLavenderCloud: React.FC<PaymentFlowShellProps> = (props) => {
 
         <TemplateMetaFooter shellProps={props} flow={flow} />
       </div>
-    </TemplateRoot>
+    </LinkTemplateRoot>
   );
 };
 
