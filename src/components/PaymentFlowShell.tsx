@@ -198,7 +198,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
     theme?.vars || isThemed || isPreview
       ? {
           ...(effectiveTheme.vars || {}),
-          ...(isPreview ? { minHeight: '560px', height: 'auto' } : {}),
+          ...(isPreview ? { minHeight: '100%' } : {}),
         }
       : undefined
   ) as React.CSSProperties | undefined;
@@ -207,7 +207,7 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
     <div
       className={`hp-pay-stage ${isThemed ? 'is-themed' : ''} ${isPreview ? 'is-preview' : ''} ${
         isPreviewDesktop ? 'is-preview-desktop' : ''
-      } is-layout-${activeLayout}`}
+      } ${isPreview && isSheetOpen ? 'is-preview-sheet' : ''} is-layout-${activeLayout}`}
       data-mode={isThemed ? effectiveTheme.mode || 'dark' : undefined}
       style={stageStyle}
     >
@@ -555,20 +555,37 @@ const ClassicPaymentFlow: React.FC<PaymentFlowShellProps> = (props) => {
           gap: 16px;
         }
         .hp-pay-stage.is-preview {
-          min-height: 560px;
+          min-height: 100%;
+          flex: 1;
           height: auto;
+          display: flex;
+          flex-direction: column;
         }
         .hp-pay-stage.is-preview .hp-pay-shell {
+          flex: 1;
           height: auto;
-          min-height: 560px;
+          min-height: 100%;
+          display: flex;
+          flex-direction: column;
         }
         .hp-pay-stage.is-preview .hp-pay-page {
           position: relative;
           inset: auto;
+          flex: 1;
+          min-height: 100%;
           overflow-y: visible;
         }
         .hp-pay-stage.is-preview .hp-pay-body {
-          padding-bottom: 68px;
+          padding-bottom: 48px;
+        }
+        .hp-pay-stage.is-preview.is-preview-sheet {
+          height: 100%;
+          max-height: 100%;
+          overflow: hidden;
+        }
+        .hp-pay-stage.is-preview.is-preview-sheet .hp-pay-shell {
+          height: 100%;
+          overflow: hidden;
         }
         /* Splash overlay */
         .hp-pay-splash {

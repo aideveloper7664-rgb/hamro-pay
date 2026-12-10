@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, Monitor, Smartphone } from 'lucide-react';
 import { PaymentFlowShell, PreviewStep } from '../../components/PaymentFlowShell';
 import { isValidTemplateId, LINK_TEMPLATE_IDS, ORDER_TEMPLATE_IDS } from '../../components/pay/templates';
@@ -104,8 +104,49 @@ export const CheckoutPreviewPage: React.FC = () => {
   );
   const [catalog, setCatalog] = useState<CustomizeThemesCatalog | null>(null);
   const [orderRedirectCountdown, setOrderRedirectCountdown] = useState<number>(5);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const innerMeasureRef = useRef<HTMLDivElement | null>(null);
+  const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({
+    width: 390,
+    height: 660,
+  });
+  const [innerHeight, setInnerHeight] = useState<number>(660);
 
   const currentStep = steps[stepIdx] || steps[0];
+  const isLockedViewport = currentStep !== 'pay';
+  const baseWidth = device === 'desktop' ? 920 : 390;
+  const stageScale = frameSize.width > 0 ? Math.min(1, frameSize.width / baseWidth) : 1;
+
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const measure = () => {
+      const w = vp.clientWidth;
+      const h = vp.clientHeight;
+      if (w > 0 && h > 0) {
+        setFrameSize({ width: w, height: h });
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(vp);
+    return () => ro.disconnect();
+  }, [device]);
+
+  useEffect(() => {
+    const inner = innerMeasureRef.current;
+    if (!inner || isLockedViewport) return;
+    const measure = () => {
+      const h = inner.scrollHeight;
+      if (h > 0) setInnerHeight(h);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [device, isLockedViewport, scope, currentStep, templateId]);
 
   useEffect(() => {
     let active = true;
@@ -350,74 +391,98 @@ export const CheckoutPreviewPage: React.FC = () => {
       </header>
 
       {/* Main Stage */}
-      <main className="flex-1 w-full flex items-start sm:items-center justify-center px-2.5 sm:px-6 pt-4 pb-24">
+      <main className="flex-1 w-full flex items-start sm:items-center justify-center px-2.5 sm:px-6 pt-3 sm:pt-4 pb-24">
         <div
-          className={`relative w-full transition-all duration-200 ${
+          ref={viewportRef}
+          className={`relative w-full h-[min(690px,calc(100dvh-146px))] min-h-[540px] transition-all duration-200 ${
             device === 'mobile'
               ? 'max-w-[390px] rounded-[26px] border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
               : 'max-w-[920px] rounded-2xl border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'
-          } overflow-hidden bg-[#150d11]`}
-          style={{ minHeight: 600 }}
+          } ${isLockedViewport ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'} bg-[#150d11]`}
         >
-          <PaymentFlowShell
-            key={currentStep === 'success' ? `step-success-${successRunKey}` : `step-${scope}`}
-            merchantName={merchantName}
-            logoUrl={logoUrl}
-            title={
-              titleParam ||
-              (scope === 'order' ? 'API Order Checkout' : 'Design Service Payment')
-            }
-            note={
-              scope === 'order'
-                ? 'Order #8F2K91QX · Instant UPI checkout'
-                : 'Payment for Design Service'
-            }
-            txnId={sampleTxnId}
-            amountFormatted="499.00"
-            paymentsLeftText={scope === 'link' ? '12 payments left' : null}
-            upiPayUrl={`upi://pay?pa=demo@hamropay&pn=${encodeURIComponent(
-              merchantName,
-            )}&am=499.00&cu=INR&tn=${encodeURIComponent(sampleTxnId)}`}
-            defaultExpirySeconds={480}
-            utrHintText={
-              scope === 'order'
-                ? 'Enter the 12-digit UTR from your UPI app'
-                : 'Find UTR in your bank app · Demo UTR 412890337104'
-            }
-            enableUtrEntry
-            utr={
-              currentStep === 'verifying' || currentStep === 'success' || currentStep === 'link'
-                ? '412890337104'
-                : ''
-            }
-            theme={branding}
-            status="active"
-            isLoading={false}
-            isPreview
-            isPreviewDesktop={device === 'desktop'}
-            previewStep={currentStep}
-            redirectUrl={
-              scope === 'order'
-                ? 'https://example.com/order-complete'
-                : 'https://example.com/your-link'
-            }
-            redirectCountdown={
-              scope === 'order' && currentStep === 'success' ? orderRedirectCountdown : null
-            }
-            resultInfo={{
-              orderId: scope === 'order' ? 'HP-8F2K91QX' : 'ORD_94K2L8QX',
-              txnId: sampleTxnId,
-              utr: '412890337104',
-              reason: sampleReason,
+          <div
+            style={{
+              width: Math.round(baseWidth * stageScale),
+              height: isLockedViewport
+                ? frameSize.height
+                : Math.max(frameSize.height, Math.round(innerHeight * stageScale)),
+              overflow: 'hidden',
+              margin: '0 auto',
             }}
-            footerText={footerParam}
-            brandPoweredBy={branding.powered_by || 'HamroPay'}
-            hideBranding={Boolean(branding.hide_branding)}
-            onExpire={noop}
-            onCancelConfirm={noopAsync}
-            onPayAgain={noop}
-            onDone={noop}
-          />
+          >
+            <div
+              ref={innerMeasureRef}
+              className="flex flex-col"
+              style={{
+                width: baseWidth,
+                ...(isLockedViewport
+                  ? { height: Math.ceil(frameSize.height / Math.max(stageScale, 0.25)) }
+                  : { minHeight: Math.ceil(frameSize.height / Math.max(stageScale, 0.25)) }),
+                transform: stageScale < 0.999 ? `scale(${stageScale})` : undefined,
+                transformOrigin: 'top left',
+              }}
+            >
+              <PaymentFlowShell
+                key={currentStep === 'success' ? `step-success-${successRunKey}` : `step-${scope}`}
+                merchantName={merchantName}
+                logoUrl={logoUrl}
+                title={
+                  titleParam ||
+                  (scope === 'order' ? 'API Order Checkout' : 'Design Service Payment')
+                }
+                note={
+                  scope === 'order'
+                    ? 'Order #8F2K91QX · Instant UPI checkout'
+                    : 'Payment for Design Service'
+                }
+                txnId={sampleTxnId}
+                amountFormatted="499.00"
+                paymentsLeftText={scope === 'link' ? '12 payments left' : null}
+                upiPayUrl={`upi://pay?pa=demo@hamropay&pn=${encodeURIComponent(
+                  merchantName,
+                )}&am=499.00&cu=INR&tn=${encodeURIComponent(sampleTxnId)}`}
+                defaultExpirySeconds={480}
+                utrHintText={
+                  scope === 'order'
+                    ? 'Enter the 12-digit UTR from your UPI app'
+                    : 'Find UTR in your bank app · Demo UTR 412890337104'
+                }
+                enableUtrEntry
+                utr={
+                  currentStep === 'verifying' || currentStep === 'success' || currentStep === 'link'
+                    ? '412890337104'
+                    : ''
+                }
+                theme={branding}
+                status="active"
+                isLoading={false}
+                isPreview
+                isPreviewDesktop={device === 'desktop'}
+                previewStep={currentStep}
+                redirectUrl={
+                  scope === 'order'
+                    ? 'https://example.com/order-complete'
+                    : 'https://example.com/your-link'
+                }
+                redirectCountdown={
+                  scope === 'order' && currentStep === 'success' ? orderRedirectCountdown : null
+                }
+                resultInfo={{
+                  orderId: scope === 'order' ? 'HP-8F2K91QX' : 'ORD_94K2L8QX',
+                  txnId: sampleTxnId,
+                  utr: '412890337104',
+                  reason: sampleReason,
+                }}
+                footerText={footerParam}
+                brandPoweredBy={branding.powered_by || 'HamroPay'}
+                hideBranding={Boolean(branding.hide_branding)}
+                onExpire={noop}
+                onCancelConfirm={noopAsync}
+                onPayAgain={noop}
+                onDone={noop}
+              />
+            </div>
+          </div>
         </div>
       </main>
 

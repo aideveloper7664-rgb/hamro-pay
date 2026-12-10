@@ -11,8 +11,10 @@ export const buildCustomTemplateCss = (
 ): string => {
   const s = `.tpl-${templateId}`;
   return `
-${s}{${varsCss};min-height:100vh;width:100%;font-family:var(--font),system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.35;overflow-x:hidden;position:relative}
-${s}.is-preview{min-height:100%}
+${s}{${varsCss};min-height:100vh;width:100%;font-family:var(--font),system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.35;overflow-x:hidden;position:relative;display:flex;flex-direction:column}
+${s} .tpl-inner{flex:1;width:100%}
+${s}.is-preview{min-height:100%;flex:1}
+${s}.is-preview-sheet,${s}.has-stage-cover.is-preview{height:100%;max-height:100%;overflow:hidden}
 ${s}.is-blur .tpl-inner{filter:blur(5px)}
 ${s}.has-stage-cover.is-preview .tpl-inner{display:none}
 ${s} *{box-sizing:border-box}

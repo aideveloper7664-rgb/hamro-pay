@@ -25,27 +25,28 @@ const CSS = buildCustomTemplateCss(
   TEMPLATE_ID,
   VARS,
   `
-${S} .tk{width:100%;max-width:430px;margin:0 auto;padding:18px 14px 30px;display:flex;flex-direction:column;gap:14px}
-${S} .tkcard{background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
-${S} .tkhead{position:relative;background:#0a0a0f;color:#fff;padding:18px 18px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-${S} .tkhead::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:8px;background:radial-gradient(circle at 8px 8px,var(--surface) 6px,transparent 6.5px) 0 0/16px 8px repeat-x}
-${S} .tkhead .pill{background:#1b1b24;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-${S} .tkhead .pill i{width:7px;height:7px;border-radius:50%;background:var(--accent2);display:block;animation:pl-${TEMPLATE_ID} 1.4s infinite}
-${S} .tkhead .hr{display:flex;align-items:center;gap:8px;min-width:0}
-${S} .tktxn{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#b8b8c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:155px}
-${S} .tkhead .close{background:#1b1b24;border-color:#2c2c38;color:#fff}
-${S} .tkbody{padding:24px 20px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;--qrs:206px}
-${S} .tkbody .amt{font-size:48px}
-${S} .paying{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+${S} .tk{width:100%;max-width:430px;margin:0 auto;padding:22px 16px 36px;display:flex;flex-direction:column;gap:14px}
+${S} .tkcard{background:var(--surface);border:var(--bw) solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+${S} .tkhead{position:relative;background:var(--accent);color:var(--ink);padding:26px 16px 16px;display:flex;align-items:center;gap:10px}
+${S} .tkhead::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:radial-gradient(circle at 8px 0,var(--bg) 6px,transparent 6.5px) 0 0/16px 8px repeat-x}
+${S} .tkhead .pill{background:color-mix(in srgb,var(--ink) 16%,transparent);color:var(--ink);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+${S} .tkhead .pill i{width:8px;height:8px;border-radius:50%;background:var(--ink);display:block;animation:pl-${TEMPLATE_ID} 1.2s infinite}
+${S} .tktxn{margin-left:auto;font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+${S} .tktxn code{font-family:'JetBrains Mono',monospace;font-weight:700;opacity:.88}
+${S} .tkhead .close{background:color-mix(in srgb,var(--ink) 14%,transparent);border-color:transparent;color:var(--ink);width:32px;height:32px}
+${S} .tkbody{padding:26px 20px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;--qrs:200px}
+${S} .tkbody .amt{font-size:46px}
+${S} .paying{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);flex-wrap:wrap}
 ${S} .paying b{color:var(--text)}
-${S} .paying .avatar{width:28px;height:28px;font-size:12px;border-radius:8px}
-${S} .scanhint{background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2);padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:700;border:1px solid color-mix(in srgb,var(--accent2) 32%,transparent)}
-${S} .apps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-${S} .apps span{background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
-${S} .apps span::before{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e}
-${S} .tkstrip{background:var(--surface2);border-top:2px dashed var(--line);padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-${S} .tkstrip .status{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
-${S} .tkstrip .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:pl-${TEMPLATE_ID} 1.4s infinite}
+${S} .paying .avatar{width:28px;height:28px;font-size:13px;border-radius:50%}
+${S} .paying .gi{width:1em;height:1em;color:var(--accent2);display:inline-block;vertical-align:-2px;margin-left:4px}
+${S} .scanhint{font-size:12.5px;font-weight:600;color:var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:8px 18px;border-radius:99px;white-space:nowrap}
+${S} .apps{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+${S} .apps span{background:var(--surface2);border:var(--bw) solid var(--line);border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+${S} .apps span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent2)}
+${S} .tkstrip{background:var(--surface2);border-top:2px dotted var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+${S} .tkstrip .status{display:flex;align-items:center;gap:9px;font:500 13px 'JetBrains Mono',monospace;white-space:nowrap}
+${S} .tkstrip .dot{width:9px;height:9px;border-radius:50%;background:var(--accent2);animation:pl-${TEMPLATE_ID} 1.2s infinite;flex:none}
 ${S} .tkstrip .dg b{font-size:18px;padding:5px 9px;min-width:42px}
 ${S} .tk > .btn{width:100%}
 @keyframes pl-${TEMPLATE_ID}{50%{opacity:.25}}
@@ -71,17 +72,17 @@ const TicketStubObsidianGold: React.FC<PaymentFlowShellProps> = (props) => {
               <i />
               Live Status
             </div>
-            <div className="hr">
-              <div className="tktxn">{txnId}</div>
-              <button
-                type="button"
-                className="close"
-                onClick={flow.handleRequestClose}
-                aria-label="Close"
-              >
-                <GiClose />
-              </button>
+            <div className="tktxn">
+              <code>{txnId}</code>
             </div>
+            <button
+              type="button"
+              className="close"
+              onClick={flow.handleRequestClose}
+              aria-label="Close"
+            >
+              <GiClose />
+            </button>
           </div>
 
           <div className="tkbody">
@@ -90,24 +91,20 @@ const TicketStubObsidianGold: React.FC<PaymentFlowShellProps> = (props) => {
             <div className="paying">
               <TemplateAvatar shellProps={props} flow={flow} />
               <span>
-                Paying <b>{merchantName}</b>
-              </span>
-              {!isTestMode && status !== 'error' && (
-                <span className="vbadge">
-                  <GiCheck />
-                  Verified
-                </span>
-              )}
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <GiBolt />
-                Safe
+                Paying <b>{merchantName}</b> • 100% Safe &amp; Secure <GiBolt />
               </span>
             </div>
+            {!isTestMode && status !== 'error' && (
+              <span className="vbadge">
+                <GiCheck />
+                VERIFIED MERCHANT
+              </span>
+            )}
 
             {flow.resolvedHeading && <div className="tlabel">{flow.resolvedHeading}</div>}
 
             <div className="qrframe qf1">
-              <TemplateQrGraphic shellProps={props} flow={flow} fgColor="#0b0b13" size={206} />
+              <TemplateQrGraphic shellProps={props} flow={flow} fgColor="#0b0b13" size={200} />
             </div>
 
             <TemplateActionRow shellProps={props} />

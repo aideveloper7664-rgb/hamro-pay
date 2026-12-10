@@ -36,6 +36,7 @@ export const TemplateRoot: React.FC<TemplateRootProps> = ({
     isPreview ? 'is-preview' : '',
     isPreview && !isPreviewDesktop ? 'is-preview-mobile' : '',
     isPreviewDesktop ? 'is-preview-desktop' : '',
+    isPreview && flow.isSheetOpen ? 'is-preview-sheet' : '',
     showPageBlur ? 'is-blur' : '',
     extraClassName,
   ]

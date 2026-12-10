@@ -60,7 +60,7 @@ ${s} .hp-zi,${s} .hp-zs,${s} .hp-zl{
   background:var(--bg);color:var(--text);line-height:1.4;
 }
 ${s}.is-preview .hp-zi,${s}.is-preview .hp-zs,${s}.is-preview .hp-zl{
-  position:absolute;inset:0;min-height:100%;width:100%;
+  position:absolute;inset:0;height:100%;min-height:100%;width:100%;
 }
 ${s} .hp-zi{
   z-index:50;display:grid;place-items:center;overflow:hidden;
@@ -100,6 +100,9 @@ ${s} .hp-zi .zpay:hover{filter:brightness(1.07)}
 ${s} .hp-zi .zpay:active{transform:translateX(-50%) scale(.97)}
 ${s} .hp-zi.in2 .zpay{background:var(--on-a);color:var(--a);box-shadow:0 16px 30px -10px rgba(0,0,0,.4)}
 @media(max-height:640px){${s} .hp-zi .zpay{bottom:58px}${s} .hp-zi .icap{bottom:20px}}
+${s}.is-preview .hp-zi .zpay{bottom:58px}
+${s}.is-preview .hp-zi .icap{bottom:18px}
+${s}.is-preview .hp-zi .i1,${s}.is-preview .hp-zi .i2,${s}.is-preview .hp-zi .i3,${s}.is-preview .hp-zi .i5{padding-bottom:112px}
 
 ${s} .hp-zi .i1{text-align:center;padding:0 20px 80px}
 ${s} .hp-zi .i1 .lg .logo{--ls:84px;animation:hpZpop-${templateId} .7s cubic-bezier(.34,1.56,.64,1) both;box-shadow:0 22px 40px -14px var(--a)}

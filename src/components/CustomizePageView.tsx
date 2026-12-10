@@ -159,6 +159,92 @@ const Swatch: React.FC<{ t: ThemeItem; size?: number }> = ({ t, size = 36 }) => 
   <span className="inline-block rounded-lg shrink-0" style={{ width: size, height: size, background: `linear-gradient(135deg, ${t.preview.accent}, ${t.preview.accent2})`, boxShadow: '0 0 0 1px rgba(255,255,255,.12)' }} />
 );
 
+const FilterDropdown: React.FC<{
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+}> = ({ label, value, options, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const isFiltered = value !== 'All';
+
+  return (
+    <div ref={rootRef} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+          isFiltered
+            ? 'bg-[#ff2d55]/18 text-white border-[#ff2d55]/60'
+            : 'bg-white/[0.04] text-[#e8dce0] border-white/12 hover:border-white/25 hover:bg-white/[0.07]'
+        }`}
+      >
+        <span className="text-[#b89fa5] font-bold uppercase tracking-wider text-[10.5px]">
+          {label}:
+        </span>
+        <span className="text-white truncate max-w-[140px]">{value}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-[#b89fa5] transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={`${label} options`}
+          className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] max-h-64 overflow-y-auto rounded-xl border border-white/15 bg-[#190c11] shadow-[0_18px_45px_rgba(0,0,0,0.75)] p-1.5 space-y-0.5"
+        >
+          {options.map((opt) => {
+            const active = opt === value;
+            return (
+              <button
+                key={opt}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt);
+                  setOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-left transition cursor-pointer ${
+                  active
+                    ? 'bg-[#ff2d55]/25 text-white'
+                    : 'text-[#d4c2c7] hover:bg-white/[0.07] hover:text-white'
+                }`}
+              >
+                <span className="truncate">{opt}</span>
+                {active && <Check className="w-3.5 h-3.5 text-[#ff5c7c] shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ---------- scaled live preview card for template grid ----------
 interface TemplatePreviewCardProps {
   scope: CustomizeScope;
@@ -184,7 +270,10 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
-  const [scale, setScale] = useState(0.5);
+  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
+    width: 195,
+    height: 240,
+  });
 
   useEffect(() => {
     const el = cardRef.current;
@@ -211,7 +300,8 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      if (w > 0) setScale(w / 390);
+      const h = el.clientHeight;
+      if (w > 0 && h > 0) setStageSize({ width: w, height: h });
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -219,6 +309,9 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  const scale = stageSize.width > 0 ? stageSize.width / 390 : 0.5;
+  const scaledMinHeight = Math.ceil(stageSize.height / Math.max(scale, 0.25));
 
   const cardTheme = useMemo<BrandingObject>(
     () => ({
@@ -253,9 +346,10 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
       >
         {inView ? (
           <div
+            className="flex flex-col"
             style={{
               width: 390,
-              minHeight: 560,
+              minHeight: scaledMinHeight,
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
@@ -286,20 +380,8 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
           <div className="w-full h-full animate-pulse bg-gradient-to-b from-white/[0.05] to-white/[0.01]" />
         )}
 
-        {/* Badges */}
-        <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10">
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-emerald-500/90 text-white shadow">
-            FREE
-          </span>
-          {template.is_new && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-amber-400 text-black shadow">
-              NEW
-            </span>
-          )}
-        </div>
-
         {selected && (
-          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#ff2d55] text-white flex items-center justify-center shadow-lg z-10">
+          <span className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-[#ff2d55] text-white flex items-center justify-center shadow-lg z-10 ring-2 ring-[#150d11]/70">
             <Check className="w-3.5 h-3.5 stroke-[3]" />
           </span>
         )}
@@ -310,11 +392,18 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
           <span className="text-[12.5px] sm:text-[13px] font-bold text-white truncate">
             {template.no !== '—' ? `${template.no} · ` : ''}{template.name}
           </span>
-          {isSaved && (
-            <span className="shrink-0 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-emerald-300">
-              LIVE
-            </span>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {template.is_new && (
+              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-400 text-black">
+                NEW
+              </span>
+            )}
+            {isSaved && (
+              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-emerald-300">
+                LIVE
+              </span>
+            )}
+          </div>
         </div>
         <div className="text-[11px] text-[#b89fa5] truncate mt-0.5">
           {template.layout} · {template.style}
@@ -344,15 +433,21 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
   sampleLogo,
   activeTemplateLabel,
 }) => {
-  const desktopWrapRef = useRef<HTMLDivElement | null>(null);
-  const [desktopScale, setDesktopScale] = useState(0.45);
+  const frameWrapRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [frameWidth, setFrameWidth] = useState(376);
+  const [contentHeight, setContentHeight] = useState(640);
+
+  const baseWidth = previewDevice === 'desktop' ? 860 : 380;
+  const scale = frameWidth > 0 ? Math.min(1, frameWidth / baseWidth) : 0.45;
+  const minScaledHeight = Math.ceil(520 / Math.max(scale, 0.25));
 
   useEffect(() => {
-    const el = desktopWrapRef.current;
-    if (!el || previewDevice !== 'desktop') return;
+    const el = frameWrapRef.current;
+    if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      if (w > 0) setDesktopScale(Math.min(1, w / 860));
+      if (w > 0) setFrameWidth(w);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -360,6 +455,20 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, [previewDevice]);
+
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const measure = () => {
+      const h = inner.scrollHeight;
+      if (h > 0) setContentHeight(h);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [previewDevice, scope, previewBranding.template, previewBranding.layout, previewBranding.theme_id]);
 
   const sample = useMemo(
     () => getPreviewSample(scope, sampleName, previewBranding.title),
@@ -408,40 +517,27 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         </div>
       </div>
 
-      {previewDevice === 'mobile' ? (
-        <div className="mx-auto max-w-[380px] h-[520px] rounded-[22px] border border-white/15 overflow-y-auto overflow-x-hidden bg-[#150d11] shadow-2xl">
-          <PaymentFlowShell
-            merchantName={sampleName}
-            logoUrl={sampleLogo}
-            title={sample.title}
-            note={sample.note}
-            txnId={sample.txnId}
-            amountFormatted="499.00"
-            paymentsLeftText={sample.paymentsLeftText}
-            upiPayUrl={sample.upiPayUrl}
-            defaultExpirySeconds={sample.defaultExpirySeconds}
-            utrHintText={sample.utrHintText}
-            enableUtrEntry
-            theme={previewBranding}
-            status="active"
-            isLoading={false}
-            isPreview
-            isPreviewDesktop={false}
-            previewStep="pay"
-            onExpire={noop}
-            onCancelConfirm={noopAsync}
-          />
-        </div>
-      ) : (
+      <div
+        ref={frameWrapRef}
+        className={`w-full h-[520px] border border-white/15 overflow-y-auto overflow-x-hidden bg-[#150d11] shadow-2xl ${
+          previewDevice === 'mobile' ? 'mx-auto max-w-[380px] rounded-[22px]' : 'rounded-2xl'
+        }`}
+      >
         <div
-          ref={desktopWrapRef}
-          className="w-full h-[520px] rounded-2xl border border-white/15 overflow-y-auto overflow-x-hidden bg-[#150d11] shadow-2xl"
+          style={{
+            width: Math.round(baseWidth * scale),
+            height: Math.max(520, Math.round(contentHeight * scale)),
+            overflow: 'hidden',
+            margin: '0 auto',
+          }}
         >
           <div
+            ref={innerRef}
+            className="flex flex-col"
             style={{
-              width: 860,
-              minHeight: 560,
-              transform: `scale(${desktopScale})`,
+              width: baseWidth,
+              minHeight: minScaledHeight,
+              transform: scale < 0.999 ? `scale(${scale})` : undefined,
               transformOrigin: 'top left',
             }}
           >
@@ -461,14 +557,14 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
               status="active"
               isLoading={false}
               isPreview
-              isPreviewDesktop
+              isPreviewDesktop={previewDevice === 'desktop'}
               previewStep="pay"
               onExpire={noop}
               onCancelConfirm={noopAsync}
             />
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
@@ -969,7 +1065,7 @@ export default function CustomizePageView({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_408px] xl:grid-cols-[minmax(0,1fr)_430px] gap-5 items-start">
           {/* Left column: Active tab workspace */}
           <div className="min-w-0">
             {section === 'templates' ? (
@@ -1004,46 +1100,30 @@ export default function CustomizePageView({
                     </span>
                   </div>
 
-                  {/* Layout filters */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#b89fa5] mr-1">
-                      Layout:
-                    </span>
-                    {layoutFilterOptions.map((l) => (
+                  {/* Compact Layout & Style dropdowns */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FilterDropdown
+                      label="Layout"
+                      value={tplLayout}
+                      options={layoutFilterOptions}
+                      onChange={(v) => updateFilters({ tplLayout: v })}
+                    />
+                    <FilterDropdown
+                      label="Style"
+                      value={tplStyle}
+                      options={styleFilterOptions}
+                      onChange={(v) => updateFilters({ tplStyle: v })}
+                    />
+                    {(tplLayout !== 'All' || tplStyle !== 'All' || tplSearch) && (
                       <button
-                        key={l}
                         type="button"
-                        onClick={() => updateFilters({ tplLayout: l })}
-                        className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition ${
-                          tplLayout === l
-                            ? 'bg-white/15 text-white border border-white/30'
-                            : 'bg-white/[0.03] text-[#b89fa5] border border-white/10 hover:text-white'
-                        }`}
+                        onClick={() => updateFilters({ tplLayout: 'All', tplStyle: 'All', tplSearch: '' })}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-[#b89fa5] hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 transition cursor-pointer"
                       >
-                        {l}
+                        <X className="w-3.5 h-3.5" />
+                        <span>Reset</span>
                       </button>
-                    ))}
-                  </div>
-
-                  {/* Style filters */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#b89fa5] mr-1">
-                      Style:
-                    </span>
-                    {styleFilterOptions.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => updateFilters({ tplStyle: s })}
-                        className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition ${
-                          tplStyle === s
-                            ? 'bg-[#ff2d55]/25 text-white border border-[#ff2d55]/60'
-                            : 'bg-white/[0.03] text-[#b89fa5] border border-white/10 hover:text-white'
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    ))}
+                    )}
                   </div>
                 </div>
 

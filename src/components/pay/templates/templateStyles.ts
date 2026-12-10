@@ -204,8 +204,10 @@ export function buildScopedTemplateCss(
   const scope = `tpl-${templateId}`;
   const style = STYLE_CSS[styleKey];
   const baseBlock = `
-    .tpl-root{${style.vars};min-height:100vh;width:100%;font-family:var(--font),system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.35;overflow-x:hidden;position:relative}
-    &.is-preview{min-height:100%}
+    .tpl-root{${style.vars};min-height:100vh;width:100%;font-family:var(--font),system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.35;overflow-x:hidden;position:relative;display:flex;flex-direction:column}
+    .tpl-root .tpl-inner{flex:1;width:100%}
+    &.is-preview{min-height:100%;flex:1}
+    &.is-preview-sheet{height:100%;max-height:100%;overflow:hidden}
     &.is-blur .tpl-inner{filter:blur(5px)}
     *{box-sizing:border-box}
     [hidden]{display:none!important}
