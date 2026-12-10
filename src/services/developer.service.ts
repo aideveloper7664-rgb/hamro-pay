@@ -101,3 +101,42 @@ export const getDeveloperRouting = async (): Promise<DeveloperRoutingResponse> =
 
 export const updateDeveloperRouting = async (cashierId: string) =>
   apiCall('/api/developer/routing', 'PUT', { cashier_id: cashierId });
+
+export interface WebhookTestResult {
+  url: string;
+  ok: boolean;
+  status: number | null;
+  ms: number;
+  error: string | null;
+}
+
+// Sends a signed sample "payment.test" event to one saved webhook URL (or all) and returns what the server answered.
+export const testWebhook = async (url?: string): Promise<WebhookTestResult[]> => {
+  const res: any = await apiCallFull('/api/developer/webhooks/test', 'POST', url ? { url } : {});
+  const list = Array.isArray(res?.data) ? res.data : [];
+  return list as WebhookTestResult[];
+};
+
+export interface WebhookDelivery {
+  id: string;
+  url: string;
+  event: string | null;
+  order_id: string | null;
+  ok: boolean;
+  status_code: number | null;
+  duration_ms: number | null;
+  error: string | null;
+  attempt: number;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export const getWebhookDeliveries = async (limit = 30): Promise<WebhookDelivery[]> => {
+  const res: any = await apiCallFull(`/api/developer/webhooks/deliveries?limit=${limit}`);
+  return Array.isArray(res?.data) ? res.data : [];
+};
+
+export const resendWebhookDelivery = async (id: string): Promise<WebhookTestResult> => {
+  const res: any = await apiCallFull(`/api/developer/webhooks/deliveries/${encodeURIComponent(id)}/resend`, 'POST', {});
+  return res?.data as WebhookTestResult;
+};

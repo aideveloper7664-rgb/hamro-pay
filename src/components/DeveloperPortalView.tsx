@@ -1,10 +1,11 @@
-import { PanelLeft, RefreshCw, Copy, Check, Eye, EyeOff, AlertTriangle, ExternalLink, Loader2, KeyRound, Globe, Radio, Plus, Trash2, ArrowUpRight, Lock, Zap, Key } from 'lucide-react';
-import { getTokenInfo, generateKey, regenerateKey, setMode, getApiOrders, getWebhooks, addWebhook, deleteWebhook, createApiOrder } from '../services/developer.service';
+import { PanelLeft, RefreshCw, Copy, Check, Eye, EyeOff, AlertTriangle, ExternalLink, Loader2, KeyRound, Globe, Radio, Plus, Trash2, ArrowUpRight, Lock, Zap, Key, Send } from 'lucide-react';
+import { getTokenInfo, generateKey, regenerateKey, setMode, getApiOrders, getWebhooks, addWebhook, deleteWebhook, createApiOrder, testWebhook } from '../services/developer.service';
 import { CashierAccount, getCashierProviderMeta } from '../services/cashier.service';
 import { CurrentPlanState, PlanDefinition } from '../types';
 import { getRequiredPlanName, hasDeveloperPortalAccess, hasApiDocsAccess, isApiDisabledError, notifyApiOrPlanError, ShowToastFn } from '../services/plans.service';
 import UpgradeRequiredView from './UpgradeRequiredView';
-import PaymentRoutingCard from './PaymentRoutingCard';
+import ApiSettingsCard from './ApiSettingsCard';
+import WebhookDeliveryLog from './WebhookDeliveryLog';
 import { useState, useEffect, useRef } from 'react';
 
 interface DeveloperPortalViewProps {
@@ -96,6 +97,8 @@ export default function DeveloperPortalView({
   const [isSavingWebhook, setIsSavingWebhook] = useState(false);
   const [deletingUrl, setDeletingUrl] = useState<string | null>(null);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [testingUrl, setTestingUrl] = useState<string | null>(null);
+  const [webhookLogKey, setWebhookLogKey] = useState(0);
 
   // Developer orders state
   const [orders, setOrders] = useState<DeveloperOrder[]>([]);
@@ -506,6 +509,32 @@ export default function DeveloperPortalView({
     }
   };
 
+  // Test: sends a signed sample "payment.test" event to a SAVED webhook URL and reports the answer.
+  const handleTestWebhook = async (url?: string) => {
+    if (testingUrl) return;
+    if (!url && whInput.trim() && !webhooksList.some((w) => w.url === whInput.trim())) {
+      showToast('Save this URL with "Set Webhook" first, then test it.', 'info');
+      return;
+    }
+    if (webhooksList.length === 0) {
+      showToast('Add a webhook URL first.', 'info');
+      return;
+    }
+    const target = url || (webhooksList.length === 1 ? webhooksList[0].url : undefined);
+    setTestingUrl(target || '*');
+    try {
+      const list = await testWebhook(target);
+      const bad = list.find((r) => !r.ok);
+      if (bad) showToast(bad.error || 'Webhook test failed', 'error');
+      else showToast(`Test delivered · HTTP ${list[0]?.status ?? 200} · ${list[0]?.ms ?? 0} ms`, 'success');
+      setWebhookLogKey((k) => k + 1);
+    } catch (err: any) {
+      notifyApiOrPlanError(err, 'Webhook test failed.', showToast, goToPlans);
+    } finally {
+      setTestingUrl(null);
+    }
+  };
+
   const handleDeleteWebhook = async (targetUrl?: string) => {
     if (targetUrl) {
       setDeletingUrl(targetUrl);
@@ -708,13 +737,7 @@ export default function DeveloperPortalView({
           </div>
         )}
 
-        {/* Payment Routing Selector */}
-        <PaymentRoutingCard
-          onViewChange={(view) => onViewChange?.(view)}
-          showToast={showToast}
-          onCashierChanged={onCashierChanged}
-          refreshTrigger={refreshTrigger}
-        />
+
 
         {/* Plan Lock Banner for FREE or non-API tiers */}
         {!apiOrdersEnabled && (
@@ -791,6 +814,19 @@ export default function DeveloperPortalView({
             </div>
           </div>
         </div>
+
+        {/* API Settings: mode switch + payment routing (below the dashboard stats) */}
+        <ApiSettingsCard
+          gatewayMode={gatewayMode}
+          apiOrdersEnabled={apiOrdersEnabled}
+          isSwitchingMode={isSwitchingMode}
+          onSelectMode={handleModeSelect}
+          reqApiPlan={reqApiPlan}
+          onViewChange={(view) => onViewChange?.(view)}
+          showToast={showToast}
+          onCashierChanged={onCashierChanged}
+          refreshTrigger={refreshTrigger}
+        />
 
         {/* API KEY PANEL */}
         <div className="panel">
@@ -941,44 +977,6 @@ export default function DeveloperPortalView({
             <strong>Test:</strong> no real money; customer sees a simulator and can select Success, Failed, or Cancelled directly.
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <button 
-              type="button"
-              className={`mode-option text-left w-full transition cursor-pointer disabled:opacity-50 ${gatewayMode === 'live' ? 'active ring-2 ring-emerald-500/40 bg-emerald-500/10' : 'opacity-70 hover:opacity-100'}`} 
-              onClick={() => handleModeSelect('live')}
-              disabled={isSwitchingMode || !apiOrdersEnabled}
-            >
-              <div className="mode-icon text-emerald-400">
-                <Globe className="w-5 h-5" />
-              </div>
-              <div className="mode-body">
-                <div className="mode-title font-bold text-white flex items-center gap-2">
-                  <span>Live Mode</span>
-                  {gatewayMode === 'live' && <span className="text-[10px] bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded">Active</span>}
-                </div>
-                <div className="mode-sub text-xs text-slate-400">Real UPI collections into your {activeAccountLabel}</div>
-              </div>
-            </button>
-
-            <button 
-              type="button"
-              className={`mode-option text-left w-full transition cursor-pointer disabled:opacity-50 ${gatewayMode === 'test' ? 'active ring-2 ring-amber-500/40 bg-amber-500/10' : 'opacity-70 hover:opacity-100'}`} 
-              onClick={() => handleModeSelect('test')}
-              disabled={isSwitchingMode || !apiOrdersEnabled}
-            >
-              <div className="mode-icon text-amber-400">
-                <Radio className="w-5 h-5" />
-              </div>
-              <div className="mode-body">
-                <div className="mode-title font-bold text-white flex items-center gap-2">
-                  <span>Test Mode</span>
-                  {gatewayMode === 'test' && <span className="text-[10px] bg-amber-500/30 text-amber-200 px-1.5 py-0.5 rounded">Active</span>}
-                </div>
-                <div className="mode-sub text-xs text-slate-400">Simulated checkout with 3 test simulator buttons</div>
-              </div>
-            </button>
-          </div>
-
           {/* TRY IT CARD */}
           <div className="p-4 rounded-xl bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] space-y-3">
             <div className="flex items-center justify-between">
@@ -1105,6 +1103,16 @@ export default function DeveloperPortalView({
                   {webhooksList.map((wh, i) => (
                     <div key={`${wh.url}-${i}`} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-black/50 border border-emerald-500/30 text-xs font-mono">
                       <span className="text-emerald-400 font-semibold truncate mr-2">✓ {wh.url}</span>
+                      <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleTestWebhook(wh.url)}
+                        disabled={testingUrl !== null}
+                        className="text-sky-300 hover:text-white transition font-sans font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                      >
+                        {testingUrl === wh.url ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        <span>Test</span>
+                      </button>
                       <button 
                         type="button"
                         onClick={() => handleDeleteWebhook(wh.url)}
@@ -1114,6 +1122,7 @@ export default function DeveloperPortalView({
                         {deletingUrl === wh.url ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                         <span>Delete</span>
                       </button>
+                      </div>
                     </div>
                   ))}
                   {webhooksList.length > 1 && (
@@ -1153,7 +1162,16 @@ export default function DeveloperPortalView({
                       disabled={isSavingWebhook}
                     >
                       {isSavingWebhook ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                      <span>Add Webhook</span>
+                      <span>Set Webhook</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 bg-white/10 border border-white/15 text-white hover:bg-white/15 disabled:opacity-50"
+                      onClick={() => handleTestWebhook()}
+                      disabled={testingUrl !== null}
+                    >
+                      {testingUrl === '*' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      <span>Test</span>
                     </button>
                   </div>
                   {webhookError && (
@@ -1180,9 +1198,11 @@ export default function DeveloperPortalView({
           <div className="payload-box">
             <div className="payload-label">PAYLOAD FORMAT</div>
             <div className="payload-code">
-              {`{ "event": "order.success", "order_id": "HP...", "status": "success", "amount": 100, "utr": "...", "sent_at": 1726000000 }`}
+              {`{ "event": "payment.success", "order_id": "HP...", "link_id": null, "utr": "...", "amount": 100, "net_amount": 100, "commission": 2 }`}
             </div>
           </div>
+
+          <WebhookDeliveryLog showToast={showToast} reloadKey={webhookLogKey} />
         </div>
 
         {/* DEVELOPER ORDERS TABLE */}
