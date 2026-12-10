@@ -39,7 +39,9 @@ export interface TemplateItem {
   free: boolean;
 }
 
-export const TEMPLATE_FALLBACK: TemplateItem[] = [
+export type CustomizeScope = 'order' | 'link';
+
+export const TEMPLATE_FALLBACK_ORDER: TemplateItem[] = [
   { id: 'default', no: '—', name: 'Hamro Classic', layout: 'Classic', style: 'Custom Theme', is_new: false, free: true },
   { id: 'ticket-live-status', no: '97', name: 'Ticket · Live Status', layout: 'Ticket', style: 'Live Status', is_new: true, free: true },
   { id: 'vault-obsidian-gold', no: '00', name: 'Vault · Obsidian Gold', layout: 'Vault', style: 'Obsidian Gold', is_new: true, free: true },
@@ -62,6 +64,10 @@ export const TEMPLATE_FALLBACK: TemplateItem[] = [
   { id: 'orbit-ring-editorial-ink', no: '89', name: 'Orbit Ring · Editorial Ink', layout: 'Orbit Ring', style: 'Editorial Ink', is_new: false, free: true },
   { id: 'wallet-card-cyber-neon', no: '90', name: 'Wallet Card · Cyber Neon', layout: 'Wallet Card', style: 'Cyber Neon', is_new: false, free: true },
   { id: 'hero-overlap-sunset-pop', no: '96', name: 'Hero Overlap · Sunset Pop', layout: 'Hero Overlap', style: 'Sunset Pop', is_new: false, free: true },
+];
+
+export const TEMPLATE_FALLBACK_LINK: TemplateItem[] = [
+  { id: 'default', no: '—', name: 'Hamro Classic', layout: 'Classic', style: 'Custom Theme', is_new: false, free: true },
   { id: 'ticket-stub-arctic-white', no: '101', name: 'Ticket Stub · Arctic White', layout: 'Ticket Stub', style: 'Arctic White', is_new: true, free: true },
   { id: 'ticket-stub-obsidian-gold', no: '102', name: 'Ticket Stub · Obsidian Gold', layout: 'Ticket Stub', style: 'Obsidian Gold', is_new: true, free: true },
   { id: 'split-panel-ocean-navy', no: '103', name: 'Split Panel · Ocean Navy', layout: 'Split Panel', style: 'Ocean Navy', is_new: true, free: true },
@@ -83,6 +89,11 @@ export const TEMPLATE_FALLBACK: TemplateItem[] = [
   { id: 'ledger-slate-mono', no: '119', name: 'Ledger · Slate Mono', layout: 'Ledger', style: 'Slate Mono', is_new: true, free: true },
   { id: 'ledger-ice-blue', no: '120', name: 'Ledger · Ice Blue', layout: 'Ledger', style: 'Ice Blue', is_new: true, free: true },
 ];
+
+export const getFallbackTemplatesForScope = (scope: CustomizeScope = 'order'): TemplateItem[] =>
+  scope === 'link' ? TEMPLATE_FALLBACK_LINK : TEMPLATE_FALLBACK_ORDER;
+
+export const TEMPLATE_FALLBACK: TemplateItem[] = TEMPLATE_FALLBACK_ORDER;
 
 export interface CustomizeThemesCatalog {
   themes: ThemeItem[];
@@ -241,16 +252,24 @@ export const DEFAULT_BRANDING: BrandingObject = {
   }
 };
 
-let cachedCatalog: CustomizeThemesCatalog | null = null;
-let catalogPromise: Promise<CustomizeThemesCatalog> | null = null;
+const cachedCatalog: Partial<Record<CustomizeScope, CustomizeThemesCatalog>> = {};
+const catalogPromise: Partial<Record<CustomizeScope, Promise<CustomizeThemesCatalog>>> = {};
 
-export const getCustomizeThemes = async (): Promise<CustomizeThemesCatalog> => {
-  if (cachedCatalog) return cachedCatalog;
-  if (catalogPromise) return catalogPromise;
+export const getCustomizeThemes = async (
+  scope: CustomizeScope = 'order'
+): Promise<CustomizeThemesCatalog> => {
+  const existingCache = cachedCatalog[scope];
+  if (existingCache) return existingCache;
+  const existingPromise = catalogPromise[scope];
+  if (existingPromise) return existingPromise;
 
-  catalogPromise = (async () => {
+  const fallbackTemplates = getFallbackTemplatesForScope(scope);
+
+  const promise = (async () => {
     try {
-      const res = await fetch(`${API_URL}/api/customize/themes`, { cache: 'no-store' });
+      const res = await fetch(`${API_URL}/api/customize/themes?scope=${encodeURIComponent(scope)}`, {
+        cache: 'no-store',
+      });
       if (!res.ok) {
         throw new Error(`Failed to load themes (HTTP ${res.status})`);
       }
@@ -258,30 +277,35 @@ export const getCustomizeThemes = async (): Promise<CustomizeThemesCatalog> => {
       const raw = json?.data || json;
       const catalogData: CustomizeThemesCatalog = {
         ...raw,
-        templates: Array.isArray(raw?.templates) && raw.templates.length > 0
-          ? raw.templates
-          : TEMPLATE_FALLBACK,
+        templates:
+          Array.isArray(raw?.templates) && raw.templates.length > 0
+            ? raw.templates
+            : fallbackTemplates,
         defaults: {
           template: 'default',
           ...(raw?.defaults || {}),
         },
       };
-      cachedCatalog = catalogData;
+      cachedCatalog[scope] = catalogData;
       return catalogData;
     } finally {
-      catalogPromise = null;
+      delete catalogPromise[scope];
     }
   })();
 
-  return catalogPromise;
+  catalogPromise[scope] = promise;
+  return promise;
 };
 
-export const getCustomizeConfig = async (): Promise<{
+export const getCustomizeConfig = async (
+  scope: CustomizeScope = 'order'
+): Promise<{
+  scope: CustomizeScope;
   settings: CustomizeSettings;
   branding: BrandingObject;
   access?: CustomizeAccessInfo;
 }> => {
-  const data = await apiCall('/api/customize');
+  const data = await apiCall(`/api/customize?scope=${encodeURIComponent(scope)}`);
   const settings = normalizeSettings(data.settings);
   const branding: BrandingObject = {
     ...(data.branding || DEFAULT_BRANDING),
@@ -296,23 +320,26 @@ export const getCustomizeConfig = async (): Promise<{
         plan: data.access.plan,
       }
     : undefined;
-  return { settings, branding, access };
+  return { scope, settings, branding, access };
 };
 
 export const updateCustomizeConfig = async (
-  draft: Partial<CustomizeSettings>
+  draft: Partial<CustomizeSettings>,
+  scope: CustomizeScope = 'order'
 ): Promise<{
+  scope: CustomizeScope;
   settings: CustomizeSettings;
   branding: BrandingObject;
   access?: CustomizeAccessInfo;
 }> => {
-  const data = await apiCall('/api/customize', 'PUT', draft);
+  const data = await apiCall(`/api/customize?scope=${encodeURIComponent(scope)}`, 'PUT', draft);
   const settings = normalizeSettings(data.settings);
   const branding: BrandingObject = {
     ...(data.branding || DEFAULT_BRANDING),
     template: data.branding?.template || settings.template || 'default',
   };
   return {
+    scope,
     settings,
     branding,
     access: data.access
@@ -327,24 +354,26 @@ export const updateCustomizeConfig = async (
   };
 };
 
-let activePreviewAbort: AbortController | null = null;
+const activePreviewAbort: Partial<Record<CustomizeScope, AbortController>> = {};
 
 export const previewCustomizeConfig = async (
-  draft: CustomizeSettings
+  draft: CustomizeSettings,
+  scope: CustomizeScope = 'order'
 ): Promise<BrandingObject> => {
-  if (activePreviewAbort) {
-    activePreviewAbort.abort();
+  const prevAbort = activePreviewAbort[scope];
+  if (prevAbort) {
+    prevAbort.abort();
   }
   const controller = new AbortController();
-  activePreviewAbort = controller;
+  activePreviewAbort[scope] = controller;
 
   try {
-    const res = await fetch(`${API_URL}/api/customize/preview`, {
+    const res = await fetch(`${API_URL}/api/customize/preview?scope=${encodeURIComponent(scope)}`, {
       method: 'POST',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json', ...getApiAuthHeaders() },
       body: JSON.stringify(draft),
-      signal: controller.signal
+      signal: controller.signal,
     });
 
     if (!res.ok) {
@@ -358,20 +387,23 @@ export const previewCustomizeConfig = async (
       template: b?.template || draft.template || 'default',
     };
   } finally {
-    if (activePreviewAbort === controller) {
-      activePreviewAbort = null;
+    if (activePreviewAbort[scope] === controller) {
+      delete activePreviewAbort[scope];
     }
   }
 };
 
-export const resetCustomizeConfig = async (): Promise<{ settings: CustomizeSettings; branding: BrandingObject }> => {
-  const data = await apiCall('/api/customize/reset', 'POST');
+export const resetCustomizeConfig = async (
+  scope: CustomizeScope = 'order'
+): Promise<{ scope: CustomizeScope; settings: CustomizeSettings; branding: BrandingObject }> => {
+  const data = await apiCall(`/api/customize/reset?scope=${encodeURIComponent(scope)}`, 'POST');
   const settings = normalizeSettings(data.settings);
   return {
+    scope,
     settings,
     branding: {
       ...(data.branding || DEFAULT_BRANDING),
       template: data.branding?.template || settings.template || 'default',
-    }
+    },
   };
 };

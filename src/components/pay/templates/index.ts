@@ -48,7 +48,59 @@ export const TEMPLATE_COMPONENTS: Record<
   'ledger-ice-blue': React.lazy(() => import('./LedgerIceBlue')),
 };
 
-export function isValidTemplateId(id: string | null | undefined): boolean {
+export const ORDER_TEMPLATE_IDS = new Set([
+  'vault-obsidian-gold',
+  'classic-card-midnight-violet',
+  'bottom-sheet-neo-brutal',
+  'bento-grid-editorial-ink',
+  'hero-overlap-editorial-ink',
+  'classic-card-neo-brutal',
+  'tabbed-steps-editorial-ink',
+  'hero-overlap-cyber-neon',
+  'classic-card-aurora-glass',
+  'tabbed-steps-cyber-neon',
+  'wallet-card-neo-brutal',
+  'bottom-sheet-editorial-ink',
+  'classic-card-editorial-ink',
+  'bento-grid-neo-brutal',
+  'hero-overlap-neo-brutal',
+  'wallet-card-editorial-ink',
+  'tabbed-steps-neo-brutal',
+  'orbit-ring-editorial-ink',
+  'wallet-card-cyber-neon',
+  'hero-overlap-sunset-pop',
+  'ticket-live-status',
+]);
+
+export const LINK_TEMPLATE_IDS = new Set([
+  'ticket-stub-arctic-white',
+  'ticket-stub-obsidian-gold',
+  'split-panel-ocean-navy',
+  'split-panel-mint-fresh',
+  'terminal-cyber-neon',
+  'terminal-forest-moss',
+  'receipt-editorial-ink',
+  'receipt-desert-sand',
+  'island-aurora-glass',
+  'island-lavender-cloud',
+  'timeline-midnight-violet',
+  'timeline-rose-quartz',
+  'poster-neo-brutal',
+  'poster-lime-punch',
+  'dock-sunset-pop',
+  'dock-plum-wine',
+  'card-stack-candy-pop',
+  'card-stack-coffee-cream',
+  'ledger-slate-mono',
+  'ledger-ice-blue',
+]);
+
+export function isValidTemplateId(
+  id: string | null | undefined,
+  scope?: 'order' | 'link'
+): boolean {
   if (!id || id === 'default') return true;
+  if (scope === 'order') return ORDER_TEMPLATE_IDS.has(id);
+  if (scope === 'link') return LINK_TEMPLATE_IDS.has(id);
   return Boolean(TEMPLATE_COMPONENTS[id]);
 }

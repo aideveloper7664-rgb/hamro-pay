@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Palette, RotateCcw, Save, Undo2, Search, Check, AlertCircle,
-  RefreshCw, ChevronDown, Lock, Eye, X, Image as ImageIcon, LayoutTemplate,
+  RefreshCw, ChevronDown, Lock, Eye, X, Image as ImageIcon,
   Sparkles, Store, ShieldCheck, CheckCircle2, Smartphone, Monitor,
-  ChevronUp, Info
+  ChevronUp, Info, LayoutTemplate, Link2, Code2
 } from 'lucide-react';
 import {
+  CustomizeScope,
   CustomizeThemesCatalog,
   CustomizeSettings,
   BrandingObject,
   DEFAULT_BRANDING,
   DEFAULT_SETTINGS,
-  TEMPLATE_FALLBACK,
+  getFallbackTemplatesForScope,
   TemplateItem,
   ThemeItem,
   getCustomizeThemes,
@@ -37,6 +38,23 @@ interface CustomizePageViewProps {
 type Group = 'All' | 'Dark' | 'Gradient' | 'Light';
 type TabKey = 'templates' | 'theme';
 
+interface ScopeState {
+  catalog: CustomizeThemesCatalog | null;
+  saved: CustomizeSettings;
+  draft: CustomizeSettings;
+  branding: BrandingObject;
+  loading: boolean;
+  loaded: boolean;
+  loadError: string | null;
+  saving: boolean;
+  errors: Record<string, string>;
+  tplSearch: string;
+  tplLayout: string;
+  tplStyle: string;
+}
+
+const SCOPE_STORAGE_KEY = 'hp_customize_scope';
+
 const SETTING_KEYS: (keyof CustomizeSettings)[] = [
   'template', 'theme', 'color', 'shape', 'font', 'layout', 'pattern', 'button',
   'brand_name', 'logo_url', 'footer', 'title', 'success_msg', 'support'
@@ -53,13 +71,63 @@ const LAYOUT_FALLBACK = [
 const PATTERN_FALLBACK = ['none', 'dots', 'grid', 'diagonal', 'glow'].map(id => ({ id, name: id === 'diagonal' ? 'Stripes' : id[0].toUpperCase() + id.slice(1) }));
 const BUTTON_FALLBACK = ['gradient', 'solid', 'outline', 'glow'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1) }));
 const SHAPE_RADIUS: Record<string, string> = { sharp: '6px', round: '12px', pill: '999px' };
-const SAMPLE_UPI_URL = 'upi://pay?pa=sample@upi&pn=Sample%20Shop&am=499.00';
 
 const noopAsync = async () => {};
 const noop = () => {};
 
 const norm = (v: unknown) => (v === undefined || v === null || v === '' ? null : v);
 const isHex = (v: string) => /^#([0-9a-fA-F]{6})$/.test(v);
+
+const getInitialScope = (): CustomizeScope => {
+  if (typeof window === 'undefined') return 'order';
+  try {
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param === 'order' || param === 'link') return param;
+    const stored = window.localStorage.getItem(SCOPE_STORAGE_KEY);
+    if (stored === 'order' || stored === 'link') return stored;
+  } catch { /* ignore storage errors */ }
+  return 'order';
+};
+
+const createInitialScopeState = (): ScopeState => ({
+  catalog: null,
+  saved: DEFAULT_SETTINGS,
+  draft: DEFAULT_SETTINGS,
+  branding: DEFAULT_BRANDING,
+  loading: true,
+  loaded: false,
+  loadError: null,
+  saving: false,
+  errors: {},
+  tplSearch: '',
+  tplLayout: 'All',
+  tplStyle: 'All',
+});
+
+const getPreviewSample = (scope: CustomizeScope, sampleName: string, customTitle?: string | null) => {
+  if (scope === 'link') {
+    return {
+      badgeLabel: 'Payment Link Preview',
+      txnId: 'lnk_8f2k91qx',
+      title: customTitle?.trim() || 'Design Service Payment',
+      note: 'Payment for Design Service',
+      paymentsLeftText: '12 payments left',
+      defaultExpirySeconds: 480,
+      utrHintText: 'Find UTR in your bank app transaction history',
+      upiPayUrl: `upi://pay?pa=sample@upi&pn=${encodeURIComponent(sampleName)}&am=499.00&tn=${encodeURIComponent('Payment for Design Service')}`,
+    };
+  }
+  return {
+    badgeLabel: 'Order Checkout Preview',
+    txnId: 'HP-8F2K91QX',
+    title: customTitle?.trim() || 'API Order Checkout',
+    note: undefined,
+    paymentsLeftText: null,
+    defaultExpirySeconds: 600,
+    utrHintText: 'Find the UTR in your UPI app. It is accepted only after the payment is received.',
+    upiPayUrl: `upi://pay?pa=sample@upi&pn=${encodeURIComponent(sampleName)}&am=499.00&tn=${encodeURIComponent('Order HP-8F2K91QX')}`,
+  };
+};
 
 // ---------- small UI helpers ----------
 const Card: React.FC<{ icon: React.ReactNode; title: string; badge?: React.ReactNode; sub?: string; children: React.ReactNode }> = ({ icon, title, badge, sub, children }) => (
@@ -93,6 +161,7 @@ const Swatch: React.FC<{ t: ThemeItem; size?: number }> = ({ t, size = 36 }) => 
 
 // ---------- scaled live preview card for template grid ----------
 interface TemplatePreviewCardProps {
+  scope: CustomizeScope;
   template: TemplateItem;
   selected: boolean;
   isSaved: boolean;
@@ -103,6 +172,7 @@ interface TemplatePreviewCardProps {
 }
 
 const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
+  scope,
   template,
   selected,
   isSaved,
@@ -161,6 +231,11 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
     [baseBranding, template]
   );
 
+  const sample = useMemo(
+    () => getPreviewSample(scope, sampleName, baseBranding.title),
+    [scope, sampleName, baseBranding.title]
+  );
+
   return (
     <button
       ref={cardRef}
@@ -188,10 +263,14 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
             <PaymentFlowShell
               merchantName={sampleName}
               logoUrl={sampleLogo}
-              txnId="HP-8F2K91QX"
+              title={sample.title}
+              note={sample.note}
+              txnId={sample.txnId}
               amountFormatted="499.00"
-              upiPayUrl={SAMPLE_UPI_URL}
-              defaultExpirySeconds={480}
+              paymentsLeftText={sample.paymentsLeftText}
+              upiPayUrl={sample.upiPayUrl}
+              defaultExpirySeconds={sample.defaultExpirySeconds}
+              utrHintText={sample.utrHintText}
               enableUtrEntry
               theme={cardTheme}
               status="active"
@@ -246,6 +325,7 @@ const TemplatePreviewCard: React.FC<TemplatePreviewCardProps> = React.memo(({
 
 // ---------- responsive live preview panel ----------
 interface LivePreviewPanelProps {
+  scope: CustomizeScope;
   previewDevice: 'mobile' | 'desktop';
   onChangeDevice: (d: 'mobile' | 'desktop') => void;
   onOpenFullPreview: () => void;
@@ -256,6 +336,7 @@ interface LivePreviewPanelProps {
 }
 
 const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
+  scope,
   previewDevice,
   onChangeDevice,
   onOpenFullPreview,
@@ -281,6 +362,11 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
     return () => ro.disconnect();
   }, [previewDevice]);
 
+  const sample = useMemo(
+    () => getPreviewSample(scope, sampleName, previewBranding.title),
+    [scope, sampleName, previewBranding.title]
+  );
+
   return (
     <div
       className="rounded-2xl p-3.5 sm:p-4 border"
@@ -290,7 +376,7 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
         <div className="min-w-0">
           <div className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5 text-[#ff2d55]" />
-            <span>Live Preview</span>
+            <span>{sample.badgeLabel}</span>
           </div>
           <div className="text-[11px] text-[#b89fa5] truncate mt-0.5">{activeTemplateLabel}</div>
         </div>
@@ -336,10 +422,14 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
           <PaymentFlowShell
             merchantName={sampleName}
             logoUrl={sampleLogo}
-            txnId="HP-8F2K91QX"
+            title={sample.title}
+            note={sample.note}
+            txnId={sample.txnId}
             amountFormatted="499.00"
-            upiPayUrl={SAMPLE_UPI_URL}
-            defaultExpirySeconds={480}
+            paymentsLeftText={sample.paymentsLeftText}
+            upiPayUrl={sample.upiPayUrl}
+            defaultExpirySeconds={sample.defaultExpirySeconds}
+            utrHintText={sample.utrHintText}
             enableUtrEntry
             theme={previewBranding}
             status="active"
@@ -366,10 +456,14 @@ const LivePreviewPanel: React.FC<LivePreviewPanelProps> = ({
             <PaymentFlowShell
               merchantName={sampleName}
               logoUrl={sampleLogo}
-              txnId="HP-8F2K91QX"
+              title={sample.title}
+              note={sample.note}
+              txnId={sample.txnId}
               amountFormatted="499.00"
-              upiPayUrl={SAMPLE_UPI_URL}
-              defaultExpirySeconds={480}
+              paymentsLeftText={sample.paymentsLeftText}
+              upiPayUrl={sample.upiPayUrl}
+              defaultExpirySeconds={sample.defaultExpirySeconds}
+              utrHintText={sample.utrHintText}
               enableUtrEntry
               theme={previewBranding}
               status="active"
@@ -397,81 +491,174 @@ export default function CustomizePageView({
   const reqBrand = getRequiredPlanName(plansCatalog, p => Boolean(p.branding), 'ADVANCE');
   const goToPlans = () => onViewChange?.('pricing');
 
+  const [activeScope, setActiveScope] = useState<CustomizeScope>(getInitialScope);
+  const [scopeStates, setScopeStates] = useState<Record<CustomizeScope, ScopeState>>(() => ({
+    order: createInitialScopeState(),
+    link: createInitialScopeState(),
+  }));
+
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'desktop'>('mobile');
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
 
-  const [catalog, setCatalog] = useState<CustomizeThemesCatalog | null>(null);
-  const [saved, setSaved] = useState<CustomizeSettings>(DEFAULT_SETTINGS);
-  const [draft, setDraft] = useState<CustomizeSettings>(DEFAULT_SETTINGS);
-  const [branding, setBranding] = useState<BrandingObject>(DEFAULT_BRANDING);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  // Templates tab filters
-  const [tplSearch, setTplSearch] = useState('');
-  const [tplLayout, setTplLayout] = useState('All');
-  const [tplStyle, setTplStyle] = useState('All');
-
-  // Theme tab picker modal
+  // Theme tab picker modal & reset confirmation
   const [pickerOpen, setPickerOpen] = useState(false);
   const [group, setGroup] = useState<Group>('All');
   const [search, setSearch] = useState('');
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewTimers = useRef<Partial<Record<CustomizeScope, ReturnType<typeof setTimeout>>>>({});
 
-  const changedKeys = useMemo(
-    () => SETTING_KEYS.filter(k => norm(draft[k]) !== norm(saved[k])),
-    [draft, saved]
+  const orderChangedKeys = useMemo(
+    () => SETTING_KEYS.filter(k => norm(scopeStates.order.draft[k]) !== norm(scopeStates.order.saved[k])),
+    [scopeStates.order.draft, scopeStates.order.saved]
   );
+  const linkChangedKeys = useMemo(
+    () => SETTING_KEYS.filter(k => norm(scopeStates.link.draft[k]) !== norm(scopeStates.link.saved[k])),
+    [scopeStates.link.draft, scopeStates.link.saved]
+  );
+
+  const activeState = scopeStates[activeScope];
+  const changedKeys = activeScope === 'order' ? orderChangedKeys : linkChangedKeys;
   const hasChanges = changedKeys.length > 0;
+  const anyUnsaved = orderChangedKeys.length > 0 || linkChangedKeys.length > 0;
 
   useEffect(() => {
-    const h = (e: BeforeUnloadEvent) => { if (hasChanges) { e.preventDefault(); e.returnValue = ''; } };
+    const h = (e: BeforeUnloadEvent) => { if (anyUnsaved) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [hasChanges]);
+  }, [anyUnsaved]);
 
-  const schedulePreview = useCallback((next: CustomizeSettings) => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
+  const schedulePreview = useCallback((next: CustomizeSettings, targetScope: CustomizeScope) => {
+    const existing = previewTimers.current[targetScope];
+    if (existing) clearTimeout(existing);
+    previewTimers.current[targetScope] = setTimeout(async () => {
       try {
-        const b = await previewCustomizeConfig(next);
-        if (b && b.vars) setBranding(b);
+        const b = await previewCustomizeConfig(next, targetScope);
+        if (b && b.vars) {
+          setScopeStates(prev => ({
+            ...prev,
+            [targetScope]: { ...prev[targetScope], branding: b },
+          }));
+        }
       } catch { /* keep last preview */ }
     }, 150);
   }, []);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true); setLoadError(null);
-    try {
-      const [cat, cfg] = await Promise.all([getCustomizeThemes(), getCustomizeConfig()]);
-      setCatalog(cat); setSaved(cfg.settings); setDraft(cfg.settings);
-      if (cfg.branding) setBranding(cfg.branding);
-    } catch (e: any) {
-      setLoadError(e?.message || 'Failed to load customization data');
-    } finally { setLoading(false); }
+  useEffect(() => {
+    return () => {
+      (Object.values(previewTimers.current) as (ReturnType<typeof setTimeout> | undefined)[]).forEach(t => {
+        if (t) clearTimeout(t);
+      });
+    };
   }, []);
-  useEffect(() => { load(); }, [load]);
 
-  const update = (patch: Partial<CustomizeSettings>) => {
-    setDraft(prev => { const next = { ...prev, ...patch }; schedulePreview(next); return next; });
-    const ks = Object.keys(patch);
-    if (ks.some(k => errors[k])) setErrors(prev => { const n = { ...prev }; ks.forEach(k => delete n[k]); return n; });
+  const loadScope = useCallback(async (targetScope: CustomizeScope) => {
+    setScopeStates(prev => ({
+      ...prev,
+      [targetScope]: { ...prev[targetScope], loading: true, loadError: null },
+    }));
+    try {
+      const [cat, cfg] = await Promise.all([
+        getCustomizeThemes(targetScope),
+        getCustomizeConfig(targetScope),
+      ]);
+      setScopeStates(prev => ({
+        ...prev,
+        [targetScope]: {
+          ...prev[targetScope],
+          catalog: cat,
+          saved: cfg.settings,
+          draft: cfg.settings,
+          branding: cfg.branding || prev[targetScope].branding,
+          loading: false,
+          loaded: true,
+          loadError: null,
+        },
+      }));
+    } catch (e: any) {
+      setScopeStates(prev => ({
+        ...prev,
+        [targetScope]: {
+          ...prev[targetScope],
+          loading: false,
+          loadError: e?.message || 'Failed to load customization data',
+        },
+      }));
+    }
+  }, []);
+
+  // Load active scope on mount or switch if not loaded yet; silently prefetch the other scope
+  useEffect(() => {
+    if (!scopeStates[activeScope].loaded) {
+      loadScope(activeScope);
+    }
+  }, [activeScope, scopeStates[activeScope].loaded, loadScope]);
+
+  useEffect(() => {
+    const other: CustomizeScope = activeScope === 'order' ? 'link' : 'order';
+    if (scopeStates[activeScope].loaded && !scopeStates[other].loaded && !scopeStates[other].loading) {
+      loadScope(other);
+    }
+  }, [activeScope, scopeStates, loadScope]);
+
+  const handleScopeSwitch = (nextScope: CustomizeScope) => {
+    if (nextScope === activeScope) return;
+    if (changedKeys.length > 0) {
+      showToast(
+        `Unsaved changes kept in ${activeScope === 'order' ? 'Order Checkout' : 'Payment Link'}`,
+        'info'
+      );
+    }
+    setPickerOpen(false);
+    setResetOpen(false);
+    setActiveScope(nextScope);
+    try {
+      window.localStorage.setItem(SCOPE_STORAGE_KEY, nextScope);
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', nextScope);
+      window.history.replaceState(null, '', url.toString());
+    } catch { /* ignore */ }
   };
 
+  const update = (patch: Partial<CustomizeSettings>) => {
+    const targetScope = activeScope;
+    setScopeStates(prev => {
+      const curr = prev[targetScope];
+      const nextDraft = { ...curr.draft, ...patch };
+      schedulePreview(nextDraft, targetScope);
+      const nextErrors = { ...curr.errors };
+      Object.keys(patch).forEach(k => { delete nextErrors[k]; });
+      return {
+        ...prev,
+        [targetScope]: {
+          ...curr,
+          draft: nextDraft,
+          errors: nextErrors,
+        },
+      };
+    });
+  };
+
+  const updateFilters = (patch: Partial<Pick<ScopeState, 'tplSearch' | 'tplLayout' | 'tplStyle'>>) => {
+    const targetScope = activeScope;
+    setScopeStates(prev => ({
+      ...prev,
+      [targetScope]: { ...prev[targetScope], ...patch },
+    }));
+  };
+
+  const { catalog, saved, draft, branding, loading, loadError, saving, errors, tplSearch, tplLayout, tplStyle } = activeState;
+
   const templates = useMemo(() => {
-    const list = catalog?.templates?.length ? catalog.templates : TEMPLATE_FALLBACK;
+    const fallback = getFallbackTemplatesForScope(activeScope);
+    const list = catalog?.templates?.length ? catalog.templates : fallback;
     return [...list].sort((a, b) => {
       if (a.id === 'default') return -1;
       if (b.id === 'default') return 1;
       return a.no.localeCompare(b.no, undefined, { numeric: true });
     });
-  }, [catalog]);
+  }, [catalog, activeScope]);
 
   const layoutFilterOptions = useMemo(() => {
     const uniq = Array.from(new Set(templates.map(t => t.layout)));
@@ -515,47 +702,108 @@ export default function CustomizePageView({
     const e: Record<string, string> = {};
     if (draft.logo_url && !/^https:\/\/\S+$/i.test(draft.logo_url.trim())) e.logo_url = 'Logo link must start with https://';
     if (draft.color && !isHex(draft.color.trim())) e.color = 'Use a hex colour like #ff2d55';
-    if (Object.keys(e).length) { setErrors(e); showToast('Please fix the highlighted fields', 'error'); return; }
+    if (Object.keys(e).length) {
+      setScopeStates(prev => ({ ...prev, [activeScope]: { ...prev[activeScope], errors: e } }));
+      showToast('Please fix the highlighted fields', 'error');
+      return;
+    }
     if (lockedChange) {
       showToast(`Saving these changes needs a higher plan (${!canLook ? reqLook : reqBrand}).`, 'error', { label: 'Upgrade', onClick: goToPlans });
       return;
     }
-    setSaving(true); setErrors({});
+
+    const targetScope = activeScope;
+    setScopeStates(prev => ({
+      ...prev,
+      [targetScope]: { ...prev[targetScope], saving: true, errors: {} },
+    }));
+
     try {
       const payload: Record<string, unknown> = {};
-      changedKeys.forEach(k => { const v = norm(draft[k]); payload[k] = typeof v === 'string' ? v.trim() || null : v; });
-      const res = await updateCustomizeConfig(payload as Partial<CustomizeSettings>);
-      setSaved(res.settings); setDraft(res.settings);
-      if (res.branding) setBranding(res.branding);
-      showToast('Saved. Customers will see the new look from their next payment.', 'success');
+      changedKeys.forEach(k => {
+        const v = norm(draft[k]);
+        payload[k] = typeof v === 'string' ? v.trim() || null : v;
+      });
+      const res = await updateCustomizeConfig(payload as Partial<CustomizeSettings>, targetScope);
+      setScopeStates(prev => ({
+        ...prev,
+        [targetScope]: {
+          ...prev[targetScope],
+          saved: res.settings,
+          draft: res.settings,
+          branding: res.branding || prev[targetScope].branding,
+          saving: false,
+        },
+      }));
+      showToast(
+        targetScope === 'order'
+          ? 'Order Checkout saved. Customers will see the new look on API orders.'
+          : 'Payment Link saved. Customers will see the new look on payment links.',
+        'success'
+      );
     } catch (err: any) {
+      setScopeStates(prev => ({ ...prev, [targetScope]: { ...prev[targetScope], saving: false } }));
       const arr = err?.data?.errors || err?.errors;
       if (Array.isArray(arr) && arr.length) {
         const m: Record<string, string> = {};
         arr.forEach((x: any) => { if (x.field && x.msg) m[x.field] = x.msg; });
-        setErrors(m); showToast('Please fix the highlighted fields', 'error');
+        setScopeStates(prev => ({ ...prev, [targetScope]: { ...prev[targetScope], errors: m } }));
+        showToast('Please fix the highlighted fields', 'error');
       } else if (err?.data?.code === 'MIGRATION_NEEDED' || /MIGRATION_NEEDED/.test(String(err?.message))) {
         showToast('Server needs migration first (ask admin).', 'error');
-      } else notifyApiOrPlanError(err, 'Failed to save customization', showToast, goToPlans);
-    } finally { setSaving(false); }
+      } else {
+        notifyApiOrPlanError(err, 'Failed to save customization', showToast, goToPlans);
+      }
+    }
   };
 
-  const discard = () => { setDraft(saved); setErrors({}); schedulePreview(saved); showToast('Changes discarded', 'info'); };
+  const discard = () => {
+    const targetScope = activeScope;
+    setScopeStates(prev => ({
+      ...prev,
+      [targetScope]: {
+        ...prev[targetScope],
+        draft: prev[targetScope].saved,
+        errors: {},
+      },
+    }));
+    schedulePreview(saved, targetScope);
+    showToast('Changes discarded', 'info');
+  };
 
   const doReset = async () => {
+    const targetScope = activeScope;
     setResetting(true);
     try {
-      const res = await resetCustomizeConfig();
-      setSaved(res.settings); setDraft(res.settings); setBranding(res.branding); setErrors({}); setResetOpen(false);
-      showToast('Reset to the default look', 'success');
+      const res = await resetCustomizeConfig(targetScope);
+      setScopeStates(prev => ({
+        ...prev,
+        [targetScope]: {
+          ...prev[targetScope],
+          saved: res.settings,
+          draft: res.settings,
+          branding: res.branding,
+          errors: {},
+        },
+      }));
+      setResetOpen(false);
+      showToast(
+        targetScope === 'order'
+          ? 'Order Checkout reset to default look'
+          : 'Payment Link reset to default look',
+        'success'
+      );
     } catch (err: any) {
       notifyApiOrPlanError(err, 'Failed to reset', showToast, goToPlans);
-    } finally { setResetting(false); }
+    } finally {
+      setResetting(false);
+    }
   };
 
   const openFullPreview = () => {
     const q = new URLSearchParams();
     const add = (k: string, v?: string | null) => { if (v) q.set(k, v); };
+    add('scope', activeScope);
     add('template', draft.template);
     add('theme', draft.theme); add('color', draft.color); add('shape', draft.shape); add('font', draft.font);
     add('layout', draft.layout); add('pattern', draft.pattern); add('button', draft.button);
@@ -583,27 +831,88 @@ export default function CustomizePageView({
     support: draft.support || null,
   }), [branding, draft, activeTemplateObj]);
 
+  const scopeSelectorBar = (
+    <div
+      className="rounded-2xl p-2 sm:p-2.5 border mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+      style={{ background: 'rgba(255,255,255,.03)', borderColor: 'rgba(255,255,255,.08)' }}
+    >
+      <div className="grid grid-cols-2 gap-1.5 sm:inline-flex p-1 rounded-xl bg-black/30 border border-white/10 w-full sm:w-auto">
+        <button
+          type="button"
+          onClick={() => handleScopeSwitch('order')}
+          className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+            activeScope === 'order'
+              ? 'bg-gradient-to-r from-[#ff2d55] to-[#e11d48] text-white shadow-lg'
+              : 'text-[#b89fa5] hover:text-white'
+          }`}
+        >
+          <Code2 className="w-4 h-4 shrink-0" />
+          <span>Order Checkout</span>
+          {orderChangedKeys.length > 0 && (
+            <span
+              className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"
+              title={`${orderChangedKeys.length} unsaved changes`}
+            />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleScopeSwitch('link')}
+          className={`inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+            activeScope === 'link'
+              ? 'bg-gradient-to-r from-[#ff2d55] to-[#e11d48] text-white shadow-lg'
+              : 'text-[#b89fa5] hover:text-white'
+          }`}
+        >
+          <Link2 className="w-4 h-4 shrink-0" />
+          <span>Payment Link</span>
+          {linkChangedKeys.length > 0 && (
+            <span
+              className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"
+              title={`${linkChangedKeys.length} unsaved changes`}
+            />
+          )}
+        </button>
+      </div>
+
+      <p className="text-xs text-[#b89fa5] px-1.5 sm:px-2 truncate">
+        {activeScope === 'order'
+          ? 'API / developer orders checkout page'
+          : 'Payment links checkout page'}
+      </p>
+    </div>
+  );
+
   // ---------- states ----------
-  if (loading) {
+  if (loading && !activeState.loaded) {
     return (
       <div className="page-content">
-        <div className="max-w-6xl mx-auto space-y-5 animate-pulse">
-          <div className="h-12 bg-white/5 rounded-2xl w-72" />
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-5">
-            <div className="h-96 bg-white/5 rounded-2xl" />
-            <div className="h-96 bg-white/5 rounded-2xl" />
+        <div className="max-w-7xl mx-auto space-y-4">
+          {scopeSelectorBar}
+          <div className="space-y-5 animate-pulse">
+            <div className="h-12 bg-white/5 rounded-2xl w-72" />
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-5">
+              <div className="h-96 bg-white/5 rounded-2xl" />
+              <div className="h-96 bg-white/5 rounded-2xl" />
+            </div>
           </div>
         </div>
       </div>
     );
   }
-  if (loadError) {
+  if (loadError && !activeState.loaded) {
     return (
-      <div className="page-content py-12 flex flex-col items-center text-center">
-        <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4"><AlertCircle className="w-8 h-8" /></div>
-        <h2 className="text-xl font-bold text-white mb-2">Unable to load Customize Page</h2>
-        <p className="text-sm text-[#b89fa5] max-w-md mb-6">{loadError}</p>
-        <button onClick={load} className="btn-primary inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" /> Try again</button>
+      <div className="page-content">
+        <div className="max-w-7xl mx-auto">
+          {scopeSelectorBar}
+          <div className="py-12 flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4"><AlertCircle className="w-8 h-8" /></div>
+            <h2 className="text-xl font-bold text-white mb-2">Unable to load Customize Page</h2>
+            <p className="text-sm text-[#b89fa5] max-w-md mb-6">{loadError}</p>
+            <button onClick={() => loadScope(activeScope)} className="btn-primary inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" /> Try again</button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -629,6 +938,8 @@ export default function CustomizePageView({
   return (
     <div className="page-content">
       <div className="max-w-7xl mx-auto pb-4">
+        {scopeSelectorBar}
+
         {/* Mobile Live Preview toggle */}
         <div className="flex justify-end mb-3 lg:hidden">
           <button
@@ -637,15 +948,23 @@ export default function CustomizePageView({
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 text-white"
           >
             <Eye className="w-3.5 h-3.5 text-[#ff2d55]" />
-            <span>{mobilePreviewOpen ? 'Hide Preview' : 'Live Preview'}</span>
+            <span>
+              {mobilePreviewOpen
+                ? 'Hide Preview'
+                : activeScope === 'order'
+                ? 'Order Preview'
+                : 'Link Preview'}
+            </span>
             {mobilePreviewOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
-        {/* Collapsible Live Preview on Mobile/Tablet */}
+        {/* Collapsible Live Preview on Mobile/Tablet (only active scope) */}
         {mobilePreviewOpen && (
           <div className="lg:hidden mb-5">
             <LivePreviewPanel
+              key={`mobile-${activeScope}`}
+              scope={activeScope}
               previewDevice={previewDevice}
               onChangeDevice={setPreviewDevice}
               onOpenFullPreview={openFullPreview}
@@ -672,14 +991,14 @@ export default function CustomizePageView({
                       <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
                       <input
                         value={tplSearch}
-                        onChange={(e) => setTplSearch(e.target.value)}
+                        onChange={(e) => updateFilters({ tplSearch: e.target.value })}
                         placeholder="Search templates by name, layout, or style…"
                         className="w-full rounded-xl pl-10 pr-8 py-2.5 text-sm text-white bg-white/5 border border-white/10 outline-none focus:border-white/30 placeholder:text-white/35"
                       />
                       {tplSearch && (
                         <button
                           type="button"
-                          onClick={() => setTplSearch('')}
+                          onClick={() => updateFilters({ tplSearch: '' })}
                           aria-label="Clear search"
                           className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-white/50 hover:text-white"
                         >
@@ -701,7 +1020,7 @@ export default function CustomizePageView({
                       <button
                         key={l}
                         type="button"
-                        onClick={() => setTplLayout(l)}
+                        onClick={() => updateFilters({ tplLayout: l })}
                         className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition ${
                           tplLayout === l
                             ? 'bg-white/15 text-white border border-white/30'
@@ -722,7 +1041,7 @@ export default function CustomizePageView({
                       <button
                         key={s}
                         type="button"
-                        onClick={() => setTplStyle(s)}
+                        onClick={() => updateFilters({ tplStyle: s })}
                         className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition ${
                           tplStyle === s
                             ? 'bg-[#ff2d55]/25 text-white border border-[#ff2d55]/60'
@@ -735,12 +1054,13 @@ export default function CustomizePageView({
                   </div>
                 </div>
 
-                {/* Templates Responsive Grid (2 columns even on phones!) */}
+                {/* Templates Responsive Grid (only active scope templates) */}
                 {filteredTemplates.length > 0 ? (
                   <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                     {filteredTemplates.map((t) => (
                       <TemplatePreviewCard
-                        key={t.id}
+                        key={`${activeScope}-${t.id}`}
+                        scope={activeScope}
                         template={t}
                         selected={(draft.template || 'default') === t.id}
                         isSaved={(saved.template || 'default') === t.id}
@@ -761,11 +1081,7 @@ export default function CustomizePageView({
                     </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        setTplSearch('');
-                        setTplLayout('All');
-                        setTplStyle('All');
-                      }}
+                      onClick={() => updateFilters({ tplSearch: '', tplLayout: 'All', tplStyle: 'All' })}
                       className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/15"
                     >
                       Clear filters
@@ -786,7 +1102,7 @@ export default function CustomizePageView({
                     <div className="flex items-start gap-2.5 text-[13px] text-sky-100">
                       <Info className="w-4 h-4 text-sky-300 mt-0.5 shrink-0" />
                       <span>
-                        Template <b>{activeTemplateLabel}</b> is active. Theme colors, shape, font, pattern and button apply only to <b>Hamro Classic</b>. Brand name, logo, footer, title, success message and support still apply to every template.
+                        Template <b>{activeTemplateLabel}</b> is active for <b>{activeScope === 'order' ? 'Order Checkout' : 'Payment Link'}</b>. Theme colors, shape, font, pattern and button apply only to <b>Hamro Classic</b>. Brand name, logo, footer, title, success message and support still apply to every template.
                       </span>
                     </div>
                     <button
@@ -908,7 +1224,13 @@ export default function CustomizePageView({
                   <div className="grid sm:grid-cols-2 gap-x-4 gap-y-5 mt-5 [&>div>*:first-child]:mt-0">
                     <div>
                       <Label right={counter(draft.title, lim?.title)}>Checkout title</Label>
-                      <input className={input} value={draft.title || ''} maxLength={lim?.title} placeholder="Product Purchase" onChange={e => update({ title: e.target.value || null })} />
+                      <input
+                        className={input}
+                        value={draft.title || ''}
+                        maxLength={lim?.title}
+                        placeholder={activeScope === 'link' ? 'Design Service Payment' : 'API Order Checkout'}
+                        onChange={e => update({ title: e.target.value || null })}
+                      />
                       {err('title')}
                     </div>
                     <div>
@@ -929,9 +1251,11 @@ export default function CustomizePageView({
             )}
           </div>
 
-          {/* Right column (desktop): Sticky Live Preview */}
+          {/* Right column (desktop): Sticky Live Preview (only active scope) */}
           <div className="hidden lg:block lg:sticky lg:top-4">
             <LivePreviewPanel
+              key={`desktop-${activeScope}`}
+              scope={activeScope}
               previewDevice={previewDevice}
               onChangeDevice={setPreviewDevice}
               onOpenFullPreview={openFullPreview}
@@ -949,8 +1273,8 @@ export default function CustomizePageView({
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <span className="text-xs sm:text-sm text-[#b89fa5] flex items-center gap-2 min-w-0">
             {hasChanges
-              ? <><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" /><span className="truncate">{changedKeys.length} unsaved</span></>
-              : <><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /><span className="truncate">Saved</span></>}
+              ? <><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" /><span className="truncate">{changedKeys.length} unsaved ({activeScope === 'order' ? 'Order' : 'Link'})</span></>
+              : <><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /><span className="truncate">Saved ({activeScope === 'order' ? 'Order' : 'Link'})</span></>}
           </span>
           <div className="flex gap-2 shrink-0">
             <button type="button" onClick={() => setResetOpen(true)} aria-label="Reset to default" className="inline-flex items-center justify-center gap-2 w-10 sm:w-auto sm:px-3.5 h-10 rounded-xl text-sm font-bold text-[#b89fa5] bg-white/5 border border-white/10"><RotateCcw className="w-4 h-4" /><span className="hidden sm:inline">Reset</span></button>
@@ -1013,8 +1337,12 @@ export default function CustomizePageView({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={e => { if (e.target === e.currentTarget) setResetOpen(false); }} role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl p-6 border text-center" style={{ background: '#120a0d', borderColor: 'rgba(255,255,255,.1)' }}>
             <div className="w-12 h-12 rounded-2xl mx-auto mb-3 flex items-center justify-center bg-rose-500/10 text-rose-400"><ShieldCheck className="w-6 h-6" /></div>
-            <h3 className="font-bold text-white mb-1">Reset to default look?</h3>
-            <p className="text-sm text-[#b89fa5] mb-5">Template, theme, colour, layout and all branding will be cleared. This is saved immediately.</p>
+            <h3 className="font-bold text-white mb-1">
+              Reset {activeScope === 'order' ? 'Order Checkout' : 'Payment Link'} to default look?
+            </h3>
+            <p className="text-sm text-[#b89fa5] mb-5">
+              Template, theme, colour, layout and branding for {activeScope === 'order' ? 'Order Checkout' : 'Payment Link'} will be cleared and saved immediately.
+            </p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setResetOpen(false)} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-white/5 border border-white/10">Cancel</button>
               <button type="button" disabled={resetting} onClick={doReset} className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 disabled:opacity-50">{resetting ? 'Resetting…' : 'Reset'}</button>

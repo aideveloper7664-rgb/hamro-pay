@@ -261,7 +261,15 @@ export default function PaymentLinksView({
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => onViewChange?.('customize')}
+              onClick={() => {
+                try {
+                  window.localStorage.setItem('hp_customize_scope', 'link');
+                  const url = new URL(window.location.href);
+                  url.searchParams.set('tab', 'link');
+                  window.history.replaceState(null, '', url.toString());
+                } catch { /* ignore */ }
+                onViewChange?.('customize');
+              }}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#110508] hover:bg-[#1a080d] border border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)] text-[#f5eef0] hover:text-white text-[13px] font-semibold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
               title="Customize Checkout Theme & Page"
             >
