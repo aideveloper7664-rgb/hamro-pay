@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Loader2, PanelLeft, Send, Sparkles, SquarePen, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, Loader2, PanelLeft, Send, Sparkles, SquarePen, Trash2 } from 'lucide-react';
 import { API_URL } from '../services/api';
 
 export type SupportAgent = { id: string; name: string; tagline: string };
@@ -32,14 +32,16 @@ const ago = (t: number) => {
 interface Props {
   agents: SupportAgent[];
   email: string;
-  onBack: () => void;
+  onBack?: () => void;
+  fullPage?: boolean;
+  initialAgent?: string;
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export default function AgenticChat({ agents, email, onBack, showToast }: Props) {
+export default function AgenticChat({ agents, email, onBack, showToast, fullPage, initialAgent }: Props) {
   const [convs, setConvs] = useState<Conv[]>(() => loadConvs(email));
   const [activeId, setActiveId] = useState<string>('');
-  const [agent, setAgent] = useState<string>(agents[0]?.id || 'x');
+  const [agent, setAgent] = useState<string>(agents.find((a) => a.id === initialAgent)?.id || agents[0]?.id || 'x');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [sidebar, setSidebar] = useState<boolean>(() => (typeof window === 'undefined' ? true : window.innerWidth >= 768));
@@ -114,7 +116,10 @@ export default function AgenticChat({ agents, email, onBack, showToast }: Props)
   const cur = agents.find((a) => a.id === agent) || agents[0];
 
   return (
-    <div className="relative mx-auto flex w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#14141c]" style={{ height: 'min(80vh, 740px)' }}>
+    <div
+      className={`relative flex w-full overflow-hidden bg-[#14141c] ${fullPage ? '' : 'mx-auto max-w-5xl rounded-2xl border border-white/10'}`}
+      style={{ height: fullPage ? '100dvh' : 'min(80vh, 740px)' }}
+    >
       {/* Sidebar (collapsible) */}
       {sidebar && <div className="absolute inset-0 z-20 bg-black/50 md:hidden" onClick={() => setSidebar(false)} />}
       <aside
@@ -147,7 +152,7 @@ export default function AgenticChat({ agents, email, onBack, showToast }: Props)
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-1 border-b border-white/10 px-2 py-2.5">
-          <button onClick={onBack} className="rounded-lg p-2 text-white/70 hover:bg-white/10" title="Back to Support"><ArrowLeft size={18} /></button>
+          {onBack && <button onClick={onBack} className="rounded-lg p-2 text-white/70 hover:bg-white/10" title="Back to Support"><ArrowLeft size={18} /></button>}
           {!sidebar && <button onClick={() => setSidebar(true)} className="rounded-lg p-2 text-white/70 hover:bg-white/10" title="Open sidebar"><PanelLeft size={18} /></button>}
           {!sidebar && <button onClick={newChat} className="rounded-lg p-2 text-white/70 hover:bg-white/10" title="New chat"><SquarePen size={18} /></button>}
 
@@ -182,6 +187,13 @@ export default function AgenticChat({ agents, email, onBack, showToast }: Props)
               </>
             )}
           </div>
+          {!fullPage && (
+            <button
+              onClick={() => window.open(`/support-chat?agent=${encodeURIComponent(agent)}`, '_blank', 'noopener')}
+              className="ml-auto rounded-lg p-2 text-white/60 hover:bg-white/10"
+              title="Open in new tab"
+            ><ExternalLink size={17} /></button>
+          )}
         </div>
 
         {/* Messages */}
