@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ApiService } from '../lib/api';
 import { API_URL } from '../services/api';
+import AgenticChat from './AgenticChat';
 
 type SupportLink = { id: string; label: string; desc: string; icon: string; url: string };
 type SupportAgent = { id: string; name: string; tagline: string };
@@ -45,6 +46,7 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [links, setLinks] = useState<SupportLink[]>(FALLBACK_LINKS);
   const [agents, setAgents] = useState<SupportAgent[]>([]);
+  const [chatOpen, setChatOpen] = useState(false);
 
   // Links + AI agents admin panel se aate hain
   useEffect(() => {
@@ -93,6 +95,14 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
     }
   };
 
+  if (chatOpen && agents.length > 0) {
+    return (
+      <div className="support-container">
+        <AgenticChat agents={agents} email={profileEmail} onBack={() => setChatOpen(false)} showToast={showToast} />
+      </div>
+    );
+  }
+
   return (
     <div className="support-container">
       {/* Hero Section */}
@@ -132,28 +142,23 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
       </div>
 
       {agents.length > 0 ? (
-        agents.map((ag) => (
-          <div
-            key={ag.id}
-            className="agentic-card"
-            style={{ marginBottom: 10 }}
-            onClick={() => window.open(`${API_URL}/support-chat?agent=${encodeURIComponent(ag.id)}`, '_blank', 'noopener')}
-          >
-            <div className="agentic-icon">
-              <Sparkles />
+        <div className="agentic-card" onClick={() => setChatOpen(true)}>
+          <div className="agentic-icon">
+            <Sparkles />
+          </div>
+          <div className="agentic-body">
+            <div className="agentic-title-row">
+              <span className="agentic-title">Agentic Support</span>
+              <span className="agentic-tag">New</span>
             </div>
-            <div className="agentic-body">
-              <div className="agentic-title-row">
-                <span className="agentic-title">{ag.name}</span>
-                <span className="agentic-tag">AI</span>
-              </div>
-              <div className="agentic-desc">{ag.tagline || 'Chat with our AI assistant — instant answers.'}</div>
-            </div>
-            <div className="agentic-arrow">
-              <ArrowRight />
+            <div className="agentic-desc">
+              Chat with <strong>{agents.map((a) => a.name).join(' / ')}</strong> — switch model, keep your chat history.
             </div>
           </div>
-        ))
+          <div className="agentic-arrow">
+            <ArrowRight />
+          </div>
+        </div>
       ) : (
         <div className="agentic-card" onClick={() => setIsModalOpen(true)}>
           <div className="agentic-icon">
