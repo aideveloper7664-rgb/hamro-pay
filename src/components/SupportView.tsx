@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Headphones,
   Sparkles,
@@ -11,6 +11,26 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { ApiService } from '../lib/api';
+import { API_URL } from '../services/api';
+
+type SupportLink = { id: string; label: string; desc: string; icon: string; url: string };
+type SupportAgent = { id: string; name: string; tagline: string };
+
+const FALLBACK_LINKS: SupportLink[] = [
+  { id: 'telegram', label: 'Telegram', desc: 'Join our channel for updates & live chat', icon: 'telegram', url: 'https://t.me/hamropay_support' },
+  { id: 'instagram', label: 'Instagram', desc: 'DM us — we reply fast', icon: 'instagram', url: 'https://instagram.com/hamropay' },
+  { id: 'youtube', label: 'YouTube', desc: 'Tutorials & product videos', icon: 'youtube', url: 'https://youtube.com/hamropay' },
+  { id: 'whatsapp', label: 'WhatsApp', desc: 'Message us directly on WhatsApp', icon: 'whatsapp', url: 'https://wa.me/9779800000000' }
+];
+const ICON_COLOR: Record<string, string> = { telegram: '#2AABEE', instagram: '#ee2a7b', youtube: '#ff0000', whatsapp: '#25D366', facebook: '#1877F2', email: '#ff1e4b', phone: '#2bf29a', link: '#ff1e4b' };
+const ICON_CLASS = (i: string) => (['telegram', 'instagram', 'youtube', 'whatsapp'].includes(i) ? i : 'telegram');
+const ICON_NODE = (i: string) => {
+  const st = { width: 22, height: 22 };
+  if (i === 'telegram') return <Send style={st} />;
+  if (i === 'whatsapp' || i === 'phone') return <Headphones style={st} />;
+  if (i === 'youtube') return <Sparkles style={st} />;
+  return <MessageSquare style={st} />;
+};
 
 interface SupportViewProps {
   showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -23,6 +43,22 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [links, setLinks] = useState<SupportLink[]>(FALLBACK_LINKS);
+  const [agents, setAgents] = useState<SupportAgent[]>([]);
+
+  // Links + AI agents admin panel se aate hain
+  useEffect(() => {
+    let dead = false;
+    fetch(`${API_URL}/api/support/config`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (dead || !j?.success) return;
+        if (Array.isArray(j.links)) setLinks(j.links);
+        if (Array.isArray(j.agents)) setAgents(j.agents);
+      })
+      .catch(() => { /* fallback links stay */ });
+    return () => { dead = true; };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +87,7 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
 
   const handleSocialClick = (name: string, url: string) => {
     if (url && url !== '#') {
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener');
     } else {
       showToast(`Opening ${name} support channel…`, 'info');
     }
@@ -76,10 +112,12 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
         </p>
 
         <div className="hero-pills">
-          <span className="hero-pill">
-            <span className="dot" />
-            AI Assistant online
-          </span>
+          {agents.length > 0 && (
+            <span className="hero-pill">
+              <span className="dot" />
+              AI Assistant online
+            </span>
+          )}
           <span className="hero-pill secondary">
             <span className="dot" />
             Avg. reply &lt; 5 min
@@ -93,26 +131,45 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
         <span className="section-head-line" />
       </div>
 
-      <div
-        className="agentic-card"
-        onClick={() => setIsModalOpen(true)}
-      >
-        <div className="agentic-icon">
-          <Sparkles />
-        </div>
-        <div className="agentic-body">
-          <div className="agentic-title-row">
-            <span className="agentic-title">Agentic Support</span>
-            <span className="agentic-tag">New</span>
+      {agents.length > 0 ? (
+        agents.map((ag) => (
+          <div
+            key={ag.id}
+            className="agentic-card"
+            style={{ marginBottom: 10 }}
+            onClick={() => window.open(`${API_URL}/support-chat?agent=${encodeURIComponent(ag.id)}`, '_blank', 'noopener')}
+          >
+            <div className="agentic-icon">
+              <Sparkles />
+            </div>
+            <div className="agentic-body">
+              <div className="agentic-title-row">
+                <span className="agentic-title">{ag.name}</span>
+                <span className="agentic-tag">AI</span>
+              </div>
+              <div className="agentic-desc">{ag.tagline || 'Chat with our AI assistant — instant answers.'}</div>
+            </div>
+            <div className="agentic-arrow">
+              <ArrowRight />
+            </div>
           </div>
-          <div className="agentic-desc">
-            Chat with <strong>Hamro AI</strong> — instant answers for payments, refunds, KYC &amp; more.
+        ))
+      ) : (
+        <div className="agentic-card" onClick={() => setIsModalOpen(true)}>
+          <div className="agentic-icon">
+            <Sparkles />
+          </div>
+          <div className="agentic-body">
+            <div className="agentic-title-row">
+              <span className="agentic-title">Support Ticket</span>
+            </div>
+            <div className="agentic-desc">Describe your issue and our team will get back to you.</div>
+          </div>
+          <div className="agentic-arrow">
+            <ArrowRight />
           </div>
         </div>
-        <div className="agentic-arrow">
-          <ArrowRight />
-        </div>
-      </div>
+      )}
 
       {/* Social Support Channels */}
       <div className="section-head" style={{ marginTop: '24px' }}>
@@ -121,77 +178,23 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
       </div>
 
       <div className="support-grid">
-        {/* Telegram */}
-        <div
-          className="social-card"
-          onClick={() => handleSocialClick('Telegram', 'https://t.me/hamropay_support')}
-          style={{ '--accent': '#2AABEE' } as React.CSSProperties}
-        >
-          <div className="social-icon telegram">
-            <Send style={{ width: 22, height: 22 }} />
+        {links.map((l) => (
+          <div
+            key={l.id}
+            className="social-card"
+            onClick={() => handleSocialClick(l.label, l.url)}
+            style={{ '--accent': ICON_COLOR[l.icon] || '#ff1e4b' } as React.CSSProperties}
+          >
+            <div className={`social-icon ${ICON_CLASS(l.icon)}`}>{ICON_NODE(l.icon)}</div>
+            <div className="social-body">
+              <span className="social-title">{l.label}</span>
+              <span className="social-desc">{l.desc}</span>
+            </div>
+            <div className="social-arrow">
+              <ArrowRight />
+            </div>
           </div>
-          <div className="social-body">
-            <span className="social-title">Telegram</span>
-            <span className="social-desc">Join our channel for updates &amp; live chat</span>
-          </div>
-          <div className="social-arrow">
-            <ArrowRight />
-          </div>
-        </div>
-
-        {/* Instagram */}
-        <div
-          className="social-card"
-          onClick={() => handleSocialClick('Instagram', 'https://instagram.com/hamropay')}
-          style={{ '--accent': '#ee2a7b' } as React.CSSProperties}
-        >
-          <div className="social-icon instagram">
-            <MessageSquare style={{ width: 22, height: 22 }} />
-          </div>
-          <div className="social-body">
-            <span className="social-title">Instagram</span>
-            <span className="social-desc">DM us — we reply fast</span>
-          </div>
-          <div className="social-arrow">
-            <ArrowRight />
-          </div>
-        </div>
-
-        {/* YouTube */}
-        <div
-          className="social-card"
-          onClick={() => handleSocialClick('YouTube', 'https://youtube.com/hamropay')}
-          style={{ '--accent': '#ff0000' } as React.CSSProperties}
-        >
-          <div className="social-icon youtube">
-            <Sparkles style={{ width: 22, height: 22 }} />
-          </div>
-          <div className="social-body">
-            <span className="social-title">YouTube</span>
-            <span className="social-desc">Tutorials &amp; product videos</span>
-          </div>
-          <div className="social-arrow">
-            <ArrowRight />
-          </div>
-        </div>
-
-        {/* WhatsApp */}
-        <div
-          className="social-card"
-          onClick={() => handleSocialClick('WhatsApp', 'https://wa.me/9779800000000')}
-          style={{ '--accent': '#25D366' } as React.CSSProperties}
-        >
-          <div className="social-icon whatsapp">
-            <Headphones style={{ width: 22, height: 22 }} />
-          </div>
-          <div className="social-body">
-            <span className="social-title">WhatsApp</span>
-            <span className="social-desc">Message us directly on WhatsApp</span>
-          </div>
-          <div className="social-arrow">
-            <ArrowRight />
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Bottom Help Bar */}
