@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { ApiService } from '../lib/api';
 import { API_URL } from '../services/api';
-import AgenticChat from './AgenticChat';
 
 type SupportLink = { id: string; label: string; desc: string; icon: string; url: string };
 type SupportAgent = { id: string; name: string; tagline: string };
@@ -46,7 +45,6 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [links, setLinks] = useState<SupportLink[]>(FALLBACK_LINKS);
   const [agents, setAgents] = useState<SupportAgent[]>([]);
-  const [chatOpen, setChatOpen] = useState(false);
 
   // Links + AI agents admin panel se aate hain
   useEffect(() => {
@@ -95,13 +93,11 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
     }
   };
 
-  if (chatOpen && agents.length > 0) {
-    return (
-      <div className="support-container">
-        <AgenticChat agents={agents} email={profileEmail} onBack={() => setChatOpen(false)} showToast={showToast} />
-      </div>
-    );
-  }
+  // Agentic Support -> chat naye tab me (frontend ka /support-chat page)
+  const openAiChat = () => {
+    const w = window.open('/support-chat', '_blank', 'noopener');
+    if (!w) window.location.href = '/support-chat';   // popup block ho to isi tab me
+  };
 
   return (
     <div className="support-container">
@@ -142,7 +138,7 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
       </div>
 
       {agents.length > 0 ? (
-        <div className="agentic-card" onClick={() => setChatOpen(true)}>
+        <div className="agentic-card" onClick={openAiChat}>
           <div className="agentic-icon">
             <Sparkles />
           </div>
@@ -152,7 +148,7 @@ export default function SupportView({ showToast, profileName, profileEmail }: Su
               <span className="agentic-tag">New</span>
             </div>
             <div className="agentic-desc">
-              Chat with <strong>{agents.map((a) => a.name).join(' / ')}</strong> — switch model, keep your chat history.
+              Chat with <strong>{agents.map((a) => a.name).join(' / ')}</strong> — opens in a new tab.
             </div>
           </div>
           <div className="agentic-arrow">
