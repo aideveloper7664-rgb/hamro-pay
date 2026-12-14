@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { DatabaseBackup, Download, Trash2, RefreshCw, ShieldCheck, AlertTriangle, CheckCircle2, Loader2, Clock, FileText, Mail, HardDrive } from 'lucide-react';
 import {
-  BackupStatus, BackupSnapshot, getBackupStatus, createBackupSnapshot, downloadBackupZip, clearBackupSnapshot, sendBackupClearCode
+  BackupStatus, BackupSnapshot, getBackupStatus, createBackupSnapshot, downloadBackupZip, clearBackupSnapshot, sendBackupClearCode, setStorageEnabled
 } from '../services/backup.service';
 import { ShowToastFn } from '../services/plans.service';
 
@@ -28,6 +28,7 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [togBusy, setTogBusy] = useState(false);
 
   useEffect(() => {
     if (!codeSent) return;
@@ -108,6 +109,23 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
     }
   };
 
+  const keepLast = status?.keep_last ?? 50;
+  const storageOn = status?.storage_enabled !== false;
+  const toggleStorage = async () => {
+    if (!status || togBusy) return;
+    if (storageOn && !window.confirm(`Storage OFF karne par sirf last ${keepLast} transactions/orders rahenge. Purane records automatic delete ho jayenge (totals bache rahenge). Pehle backup download kar lo. Continue?`)) return;
+    setTogBusy(true);
+    try {
+      await setStorageEnabled(!storageOn);
+      showToast(storageOn ? `Storage OFF: only the last ${keepLast} records are kept.` : 'Storage ON: full history is kept.', 'success');
+      await load();
+    } catch (e: any) {
+      showToast(e?.message || 'Could not change storage', 'error');
+    } finally {
+      setTogBusy(false);
+    }
+  };
+
   const retention = status?.retention_days ?? null;
   const pct = status && retention ? Math.min(100, Math.round((status.age_days / retention) * 100)) : 0;
   const total = status?.total_rows ?? 0;
@@ -140,6 +158,31 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
 
       {status && (
         <div className="space-y-4">
+          {/* Storage feature switch */}
+          <div className={card}>
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-extrabold flex items-center gap-2"><HardDrive className="w-4 h-4 text-[#ff4d6d]" /> Storage feature</div>
+                <p className="text-[12.5px] text-[#a39498] mt-1">
+                  {storageOn
+                    ? `ON: your full history is kept for ${retention == null ? 'as long as you want' : `${retention} days`}. Back it up from this page.`
+                    : `OFF (default): only your last ${keepLast} transactions are kept and shown everywhere. Older ones are deleted automatically, totals stay safe. Unpaid orders are removed after 24 hours.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={storageOn}
+                disabled={togBusy}
+                onClick={toggleStorage}
+                className={`relative w-12 h-7 rounded-full shrink-0 cursor-pointer transition-colors ${storageOn ? 'bg-[#2bf29a]' : 'bg-white/15'} ${togBusy ? 'opacity-60' : ''}`}
+              >
+                <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white transition-all ${storageOn ? 'left-[22px]' : 'left-0.5'}`} />
+              </button>
+            </div>
+          </div>
+
+          {storageOn && (<>
           {/* Plan + retention */}
           <div className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -314,6 +357,7 @@ export default function BackupView({ showToast, onViewChange }: BackupViewProps)
               </div>
             </div>
           )}
+          </>)}
         </div>
       )}
     </div>

@@ -18,7 +18,7 @@ export default function BackupBanner({ onOpen }: BackupBannerProps) {
     return () => { alive = false; clearInterval(t); };
   }, []);
 
-  if (!a || a.phase === 'ok' || !a.phase) return null;
+  if (!a || a.storage_enabled === false || a.phase === 'ok' || !a.phase) return null;
   const blocked = a.phase === 'blocked';
   const days = a.days_left != null ? Math.max(Math.ceil(a.days_left), 0) : null;
   const text = blocked

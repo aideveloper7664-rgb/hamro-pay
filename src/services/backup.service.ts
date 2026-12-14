@@ -14,6 +14,7 @@ export interface BackupSnapshot {
 export type BackupPhase = 'ok' | 'warn' | 'due' | 'blocked';
 
 export interface BackupAlert {
+  storage_enabled?: boolean;
   phase: BackupPhase;
   days_left?: number | null;
   retention_days?: number | null;
@@ -23,6 +24,8 @@ export interface BackupAlert {
 }
 
 export interface BackupStatus {
+  storage_enabled?: boolean;
+  keep_last?: number;
   plan: string;
   retention_days: number | null;
   rows: Record<string, { label: string; count: number; oldest: string | null }>;
@@ -41,6 +44,7 @@ export interface BackupStatus {
 
 export const getBackupStatus = (): Promise<BackupStatus> => apiCall('/api/backup/status');
 export const createBackupSnapshot = (): Promise<BackupSnapshot> => apiCall('/api/backup/snapshots', 'POST', {});
+export const setStorageEnabled = (enabled: boolean): Promise<{ storage_enabled: boolean; keep_last: number }> => apiCall('/api/backup/storage', 'POST', { enabled });
 export const getBackupAlert = (): Promise<BackupAlert> => apiCall('/api/backup/alert');
 // Step 1 of delete: email a 6-digit code to the registered email
 export const sendBackupClearCode = (id: string): Promise<{ email: string; expires_in: number; resend_after: number }> =>
