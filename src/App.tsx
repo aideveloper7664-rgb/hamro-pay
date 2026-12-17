@@ -82,7 +82,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
-        window.location.replace('/docs');
+        window.location.replace('/docs.html');
         return 'dashboard';
       }
       if (isPreviewPathname(p)) {
@@ -123,7 +123,7 @@ export default function App() {
     const handlePopState = () => {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
-        window.location.replace('/docs');
+        window.location.replace('/docs.html');
       } else if (isPreviewPathname(p)) {
         window.location.replace(`/preview.html${window.location.search}`);
       }
@@ -1126,7 +1126,7 @@ export default function App() {
           );
         }
         if (typeof window !== 'undefined') {
-          window.open('/docs', '_blank', 'noopener,noreferrer');
+          window.open('/docs.html', '_blank', 'noopener,noreferrer');
         }
         return null;
       }
@@ -1260,7 +1260,7 @@ export default function App() {
 
   // Check if current route is API Docs (/api/docs, /api/dosc, /docs) -> load static standalone docs
   if (typeof window !== 'undefined' && isDocsPathname(window.location.pathname)) {
-    window.location.replace('/docs');
+    window.location.replace('/docs.html');
     return null;
   }
 

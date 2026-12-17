@@ -8,7 +8,7 @@ interface ApiIntegrationViewProps {
 
 export default function ApiIntegrationView(_props: ApiIntegrationViewProps) {
   useEffect(() => {
-    window.location.replace('/docs');
+    window.location.replace('/docs.html');
   }, []);
 
   return null;
