@@ -140,3 +140,23 @@ export const resendWebhookDelivery = async (id: string): Promise<WebhookTestResu
   const res: any = await apiCallFull(`/api/developer/webhooks/deliveries/${encodeURIComponent(id)}/resend`, 'POST', {});
   return res?.data as WebhookTestResult;
 };
+
+// ---- Webhook triggers / switch webhooks / IP whitelist ----
+export interface DevSettings {
+  webhook_success: boolean;
+  webhook_failed: boolean;
+  allowed_ips: string[];
+  gateway_ips: string[];
+  your_ip: string;
+}
+export interface SavedWebhook { id: string | null; label: string | null; url: string }
+
+export const getDevSettings = async (): Promise<DevSettings> => apiCall('/api/developer/settings');
+export const saveDevSettings = async (patch: Partial<Pick<DevSettings, 'webhook_success' | 'webhook_failed' | 'allowed_ips'>>): Promise<DevSettings> =>
+  apiCall('/api/developer/settings', 'PUT', patch);
+export const getSavedWebhooks = async (): Promise<SavedWebhook[]> => {
+  const res = await apiCallFull('/api/developer/webhooks');
+  return (Array.isArray(res?.data) ? res.data : []).filter((w: any) => w?.url);
+};
+export const addLabeledWebhook = async (url: string, label?: string) =>
+  apiCall('/api/developer/webhooks', 'POST', { url, ...(label ? { label } : {}) });

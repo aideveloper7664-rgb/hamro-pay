@@ -6,6 +6,7 @@ import { getRequiredPlanName, hasDeveloperPortalAccess, hasApiDocsAccess, isApiD
 import UpgradeRequiredView from './UpgradeRequiredView';
 import ApiSettingsCard from './ApiSettingsCard';
 import WebhookDeliveryLog from './WebhookDeliveryLog';
+import ApiWebhookExtras from './ApiWebhookExtras';
 import { useState, useEffect, useRef } from 'react';
 
 interface DeveloperPortalViewProps {
@@ -1202,6 +1203,7 @@ export default function DeveloperPortalView({
             </div>
           </div>
 
+          <ApiWebhookExtras showToast={showToast} webhookLimit={effectiveWebhookLimit as number | null} reloadKey={webhookLogKey} />
           <WebhookDeliveryLog showToast={showToast} reloadKey={webhookLogKey} />
         </div>
 
