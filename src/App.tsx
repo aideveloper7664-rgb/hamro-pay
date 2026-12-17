@@ -34,7 +34,6 @@ const LandingPage = lazy(() => import('./components/LandingPage'));
 const PaymentLinksView = lazy(() => import('./components/PaymentLinksView'));
 const WalletView = lazy(() => import('./components/WalletView'));
 const TransactionsView = lazy(() => import('./components/TransactionsView'));
-const PaytmConnectView = lazy(() => import('./components/PaytmConnectView'));
 const NotificationsView = lazy(() => import('./components/NotificationsView'));
 const PricingView = lazy(() => import('./components/PricingView'));
 const ProfileView = lazy(() => import('./components/ProfileView'));
@@ -42,9 +41,8 @@ const ReferralView = lazy(() => import('./components/ReferralView'));
 const PromoView = lazy(() => import('./components/PromoView'));
 const SupportView = lazy(() => import('./components/SupportView'));
 const DeveloperPortalView = lazy(() => import('./components/DeveloperPortalView'));
-const FamPayConnectView = lazy(() => import('./components/FamPayConnectView'));
-const AmazonConnectView = lazy(() => import('./components/AmazonConnectView'));
 const CustomizePageView = lazy(() => import('./components/CustomizePageView'));
+const CashierConnectView = lazy(() => import('./components/CashierConnectView'));
 const BackupView = lazy(() => import('./components/BackupView'));
 const BackupBanner = lazy(() => import('./components/BackupBanner'));
 const StorePortalView = lazy(() => import('./components/StorePortalView'));
@@ -55,6 +53,9 @@ const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then(
 
 const isDocsPathname = (p: string) =>
   p === '/docs' || p.startsWith('/docs/') || p.startsWith('/api/docs') || p.startsWith('/api/dosc');
+
+const isPreviewPathname = (p: string) =>
+  p === '/preview' || p.startsWith('/preview/');
 
 const ViewLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
@@ -82,6 +83,10 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs');
+        return 'dashboard';
+      }
+      if (isPreviewPathname(p)) {
+        window.location.replace(`/preview.html${window.location.search}`);
         return 'dashboard';
       }
       try {
@@ -119,6 +124,8 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs');
+      } else if (isPreviewPathname(p)) {
+        window.location.replace(`/preview.html${window.location.search}`);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1125,34 +1132,13 @@ export default function App() {
       }
 
       case 'paytm':
-        return (
-          <PaytmConnectView
-            onViewChange={setCurrentView}
-            showToast={showToast}
-            onCashierChanged={handleCashierChanged}
-            planState={currentPlanState}
-            plansCatalog={plansCatalog}
-          />
-        );
-
       case 'amazon':
-        return (
-          <AmazonConnectView
-            showToast={showToast}
-            onViewChange={setCurrentView}
-            onCashierChanged={handleCashierChanged}
-            planState={currentPlanState}
-            plansCatalog={plansCatalog}
-          />
-        );
-
       case 'fampay':
         return (
-          <FamPayConnectView
+          <CashierConnectView
+            initialApp={currentView === 'paytm' ? 'paytm_mid' : currentView === 'amazon' ? 'amazon' : 'fampay'}
             showToast={showToast}
-            onOpenSidebar={handleOpenSidebar}
             onViewChange={setCurrentView}
-            unreadNotifications={unreadNotificationsCount}
             onCashierChanged={handleCashierChanged}
             planState={currentPlanState}
             plansCatalog={plansCatalog}
@@ -1275,6 +1261,12 @@ export default function App() {
   // Check if current route is API Docs (/api/docs, /api/dosc, /docs) -> load static standalone docs
   if (typeof window !== 'undefined' && isDocsPathname(window.location.pathname)) {
     window.location.replace('/docs');
+    return null;
+  }
+
+  // Check if current route is Customize Preview (/preview) -> load static standalone preview.html
+  if (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)) {
+    window.location.replace(`/preview.html${window.location.search}`);
     return null;
   }
 
