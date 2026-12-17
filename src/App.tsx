@@ -47,6 +47,7 @@ const BackupView = lazy(() => import('./components/BackupView'));
 const BackupBanner = lazy(() => import('./components/BackupBanner'));
 const StorePortalView = lazy(() => import('./components/StorePortalView'));
 const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'));
+const PreviewPage = lazy(() => import('./pages/PreviewPage'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const PayPage = lazy(() => import('./pages/pay/PayPage').then((m) => ({ default: m.PayPage })));
 const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then((m) => ({ default: m.PublicStorePage })));
@@ -55,7 +56,7 @@ const isDocsPathname = (p: string) =>
   p === '/docs' || p.startsWith('/docs/') || p.startsWith('/api/docs') || p.startsWith('/api/dosc');
 
 const isPreviewPathname = (p: string) =>
-  p === '/preview' || p.startsWith('/preview/');
+  p === '/preview' || p === '/preview.html' || p.startsWith('/preview/');
 
 const ViewLoader = () => (
   <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
@@ -83,10 +84,6 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs.html');
-        return 'dashboard';
-      }
-      if (isPreviewPathname(p)) {
-        window.location.replace(`/preview.html${window.location.search}`);
         return 'dashboard';
       }
       try {
@@ -124,8 +121,6 @@ export default function App() {
       const p = window.location.pathname;
       if (isDocsPathname(p)) {
         window.location.replace('/docs.html');
-      } else if (isPreviewPathname(p)) {
-        window.location.replace(`/preview.html${window.location.search}`);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1264,10 +1259,9 @@ export default function App() {
     return null;
   }
 
-  // Check if current route is Customize Preview (/preview) -> load static standalone preview.html
+  // Customize Preview (/preview): rendered by the app itself (no separate static file needed)
   if (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)) {
-    window.location.replace(`/preview.html${window.location.search}`);
-    return null;
+    return <Suspense fallback={null}><PreviewPage /></Suspense>;
   }
 
   // If session is restoring without cached login state, show loading screen

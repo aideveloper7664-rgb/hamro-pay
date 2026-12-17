@@ -561,7 +561,7 @@ export default function CustomizePageView({
     add('layout', draft.layout); add('pattern', draft.pattern); add('button', draft.button);
     add('brand', draft.brand_name || merchantName); add('logo', draft.logo_url); add('footer', draft.footer);
     add('title', draft.title); add('success', draft.success_msg); add('support', draft.support);
-    window.open(`/preview.html?${q.toString()}`, '_blank', 'noopener');
+    window.open(`/preview?${q.toString()}`, '_blank', 'noopener');
   };
 
   // Immediate merged branding object so Live Preview reflects draft template & branding at 0ms latency
