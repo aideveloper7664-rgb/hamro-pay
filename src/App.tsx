@@ -1136,7 +1136,7 @@ export default function App() {
       case 'fampay':
         return (
           <CashierConnectView
-            initialApp={currentView === 'paytm' ? 'paytm_mid' : currentView === 'amazon' ? 'amazon' : 'fampay'}
+            initialApp={currentView === 'paytm' ? 'paytm_mid' : currentView === 'amazon' ? 'amazon' : ''}
             showToast={showToast}
             onViewChange={setCurrentView}
             onCashierChanged={handleCashierChanged}

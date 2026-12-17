@@ -27,7 +27,7 @@ interface Props {
   onCashierChanged?: () => void;
   planState?: CurrentPlanState | null;
   plansCatalog?: PlanDefinition[];
-  initialApp?: CashierApp;
+  initialApp?: CashierApp | '';
 }
 
 const APPS: { id: CashierApp; label: string; sub: string; example: string; gmail: boolean; Icon: React.ComponentType<{ className?: string }> }[] = [
@@ -45,7 +45,7 @@ const field = 'w-full h-11 rounded-[10px] bg-[#0b0306] border border-white/10 px
 export default function CashierConnectView({ showToast, onViewChange, onCashierChanged, planState, plansCatalog, initialApp = 'fampay' }: Props) {
   const [accounts, setAccounts] = useState<CashierAccount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [app, setApp] = useState<CashierApp>(initialApp);
+  const [app, setApp] = useState<CashierApp | ''>(initialApp);
   const [menuOpen, setMenuOpen] = useState(false);
   const [upi, setUpi] = useState('');
   const [phone, setPhone] = useState('');
@@ -71,14 +71,14 @@ export default function CashierConnectView({ showToast, onViewChange, onCashierC
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
-  const meta = APPS.find((a) => a.id === app)!;
+  const meta = APPS.find((a) => a.id === app) || null;
   const limitOf = (t: CashierApp): number | null => {
     const acc = planState?.plan?.accounts as unknown as Record<string, number | null> | undefined;
     return acc ? (acc[t] ?? null) : 1;
   };
   const countOf = (t: CashierApp) => accounts.filter((a) => typeKey(a) === t).length;
-  const maxApp = limitOf(app);
-  const atLimit = maxApp !== null && countOf(app) >= maxApp;
+  const maxApp = app ? limitOf(app) : null;
+  const atLimit = !!app && maxApp !== null && countOf(app) >= maxApp;
   const totalLimit = useMemo(() => {
     const ls = APPS.map((a) => limitOf(a.id));
     return ls.some((l) => l === null) ? null : ls.reduce<number>((s, l) => s + (l || 0), 0);
@@ -94,6 +94,7 @@ export default function CashierConnectView({ showToast, onViewChange, onCashierC
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!app) { showToast('Please select a cashier app first', 'error'); return; }
     const upiClean = upi.trim();
     const phoneClean = phone.trim().replace(/\D/g, '');
     if (atLimit) {
@@ -159,11 +160,16 @@ export default function CashierConnectView({ showToast, onViewChange, onCashierC
           <h1 className="text-xl font-black tracking-tight mb-4">Add Cashier Account</h1>
           <form onSubmit={submit} className="space-y-4">
             <div>
+                <Label>Cashier Mobile Number</Label>
+              <div className="relative"><Smartphone className="w-4 h-4 absolute left-3 top-3.5 text-[#7f666c]" /><input className={field} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="Enter 10-digit mobile number" inputMode="numeric" /></div>
+            </div>
+
+            <div>
               <Label>Select Cashier App</Label>
               <div className="relative">
                 <button type="button" onClick={() => setMenuOpen((o) => !o)} className="w-full h-11 rounded-[10px] bg-[#0b0306] border border-white/10 px-3 flex items-center gap-2.5 text-sm text-left cursor-pointer hover:border-white/25">
-                  <span className="w-6 h-6 rounded-md bg-white/5 flex items-center justify-center shrink-0"><meta.Icon className="w-4 h-4" /></span>
-                  <span className="font-semibold">{meta.label}</span><span className="text-[#a39498] text-xs truncate">{meta.sub}</span>
+                  <span className="w-6 h-6 rounded-md bg-white/5 flex items-center justify-center shrink-0">{meta ? <meta.Icon className="w-4 h-4" /> : <Plus className="w-4 h-4 text-[#7f666c]" />}</span>
+                  {meta ? <><span className="font-semibold">{meta.label}</span><span className="text-[#a39498] text-xs truncate">{meta.sub}</span></> : <span className="text-[#7f666c]">Select Cashier App</span>}
                   <ChevronDown className={`w-4 h-4 ml-auto text-[#a39498] transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {menuOpen && (
@@ -178,17 +184,15 @@ export default function CashierConnectView({ showToast, onViewChange, onCashierC
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-[#a39498] mt-1.5">{meta.label}: {countOf(app)} of {maxApp === null ? 'unlimited' : maxApp} on your {planState?.plan?.name || 'FREE'} plan.</p>
+              {meta && <p className="text-[11px] text-[#a39498] mt-1.5">{meta.label}: {countOf(app)} of {maxApp === null ? 'unlimited' : maxApp} on your {planState?.plan?.name || 'FREE'} plan.</p>}
             </div>
 
+
+            {meta && (<>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <Label>UPI ID</Label>
                 <div className="relative"><AtSign className="w-4 h-4 absolute left-3 top-3.5 text-[#7f666c]" /><input className={field} value={upi} onChange={(e) => setUpi(e.target.value)} placeholder={meta.example} autoComplete="off" /></div>
-              </div>
-              <div>
-                <Label>Cashier Mobile Number</Label>
-                <div className="relative"><Smartphone className="w-4 h-4 absolute left-3 top-3.5 text-[#7f666c]" /><input className={field} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="Enter 10-digit mobile number" inputMode="numeric" /></div>
               </div>
               {meta.gmail ? (
                 <>
@@ -228,12 +232,21 @@ export default function CashierConnectView({ showToast, onViewChange, onCashierC
                 : <>Paytm is verified with the official Paytm status API. Your Merchant Key is stored encrypted and never shown again.</>}</span>
             </div>
 
+
+            <div className="flex items-start gap-2 text-[11.5px] text-[#a39498] leading-relaxed">
+              <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <span>{meta.gmail
+                ? <>Payments are detected from the “payment received” emails of this Gmail. Create the App Password at <a className="text-[#ff7a93] underline" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">myaccount.google.com/apppasswords</a>. It is stored encrypted and checked once by logging in.</>
+                : <>Paytm is verified with the official Paytm status API. Your Merchant Key is stored encrypted and never shown again.</>}</span>
+            </div>
+
             <div className="flex justify-center">
               <button type="submit" disabled={busy} className="inline-flex items-center gap-2 px-6 h-11 rounded-[10px] text-sm font-bold text-white bg-gradient-to-r from-[#ff1e4b] to-[#c4002f] shadow-[0_8px_24px_rgba(255,30,75,0.35)] cursor-pointer disabled:opacity-60 active:scale-[0.98] transition">
                 {busy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 {busy ? 'Verifying…' : 'Add Cashier'}
               </button>
             </div>
+            </>)}
           </form>
         </section>
 

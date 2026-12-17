@@ -282,90 +282,21 @@ function SidebarInner({
               </div>
             </div>
 
-            {/* Cashier Connect Group */}
-            <div className={`hp-nav-group flex flex-col ${expandedGroups.cashier ? 'expanded' : ''}`}>
-              <div
-                className={`hp-nav-item ${expandedGroups.cashier ? 'expanded' : ''}`}
-                onClick={() => toggleGroup('cashier')}
+            {/* Cashier Connect (single page) */}
+            <div
+              className={`hp-nav-item ${currentView === 'fampay' || currentView === 'paytm' || currentView === 'amazon' ? 'active' : ''}`}
+              onClick={() => handleNavClick('fampay')}
+            >
+              <span
+                className="hp-nav-icon"
+                style={{
+                  background: 'linear-gradient(135deg, #ff7a00, #e04f00)',
+                  boxShadow: '0 4px 14px rgba(255,122,0,0.35)',
+                }}
               >
-                <span
-                  className="hp-nav-icon"
-                  style={{
-                    background: 'linear-gradient(135deg, #ff7a00, #e04f00)',
-                    boxShadow: '0 4px 14px rgba(255,122,0,0.35)',
-                  }}
-                >
-                  <Wallet className="w-4 h-4" />
-                </span>
-                <span className="flex-1 min-w-0 truncate">Cashier Connect</span>
-                <svg
-                  className={`w-3.5 h-3.5 hp-chevron transition-transform duration-200 ${expandedGroups.cashier ? 'rotate-180' : ''}`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </div>
-              <div className="hp-sub-wrap">
-                <div className="hp-sub-inner">
-                  <div className="hp-sub-list">
-                    {/* FamPay */}
-                    <div
-                      className={`hp-sub-item ${currentView === 'fampay' ? 'active' : ''}`}
-                      onClick={() => handleNavClick('fampay')}
-                    >
-                      <span
-                        className="hp-sub-icon"
-                        style={{
-                          background: 'linear-gradient(135deg, #17171c, #0c0c10)',
-                          border: '1px solid rgba(255,138,0,0.45)',
-                        }}
-                      >
-                        <FamPayIcon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="flex-1 min-w-0 truncate">FamPay</span>
-                    </div>
-
-                    {/* Paytm */}
-                    <div
-                      className={`hp-sub-item ${currentView === 'paytm' ? 'active' : ''}`}
-                      onClick={() => handleNavClick('paytm')}
-                    >
-                      <span
-                        className="hp-sub-icon"
-                        style={{
-                          background: '#ffffff',
-                          border: '1px solid rgba(0,186,242,0.5)',
-                        }}
-                      >
-                        <PaytmIcon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="flex-1 min-w-0 truncate">Paytm</span>
-                    </div>
-
-                    {/* Amazon Pay */}
-                    <div
-                      className={`hp-sub-item ${currentView === 'amazon' ? 'active' : ''}`}
-                      onClick={() => handleNavClick('amazon')}
-                    >
-                      <span
-                        className="hp-sub-icon"
-                        style={{
-                          background: '#232f3e',
-                          border: '1px solid rgba(255,153,0,0.45)',
-                        }}
-                      >
-                        <AmazonPayIcon className="w-3.5 h-3.5" />
-                      </span>
-                      <span className="flex-1 min-w-0 truncate">Amazon Pay</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                <Wallet className="w-4 h-4" />
+              </span>
+              <span className="flex-1 min-w-0 truncate">Cashier Connect</span>
             </div>
 
             {/* Developer Portal Group */}
