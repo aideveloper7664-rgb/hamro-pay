@@ -5,10 +5,12 @@ import { isValidTemplateId, LINK_TEMPLATE_IDS, ORDER_TEMPLATE_IDS } from '../../
 import {
   BrandingObject,
   CustomizeScope,
+  CustomizeSettings,
   CustomizeThemesCatalog,
   DEFAULT_BRANDING,
   getCustomizeThemes,
   getFallbackTemplatesForScope,
+  previewCustomizeConfig,
 } from '../../services/customize.service';
 
 const ORDER_STEPS: PreviewStep[] = [
@@ -103,6 +105,7 @@ export const CheckoutPreviewPage: React.FC = () => {
     params.get('device') === 'desktop' ? 'desktop' : 'mobile',
   );
   const [catalog, setCatalog] = useState<CustomizeThemesCatalog | null>(null);
+  const [serverBranding, setServerBranding] = useState<BrandingObject | null>(null);
   const [orderRedirectCountdown, setOrderRedirectCountdown] = useState<number>(5);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const innerMeasureRef = useRef<HTMLDivElement | null>(null);
@@ -209,15 +212,63 @@ export const CheckoutPreviewPage: React.FC = () => {
   const successParam = params.get('success')?.trim() || null;
   const supportParam = params.get('support')?.trim() || null;
 
+  const themeId = params.get('theme')?.trim() || 'default';
+  const rawColor = params.get('color')?.trim() || '';
+  const validCustomHex = rawColor && /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : null;
+  const shapeId = params.get('shape')?.trim() || 'round';
+  const fontId = params.get('font')?.trim() || 'modern';
+  const layoutId = params.get('layout')?.trim() || 'classic';
+  const patternId = params.get('pattern')?.trim() || 'none';
+  const buttonId = params.get('button')?.trim() || 'gradient';
+
+  const draftFromParams = useMemo<CustomizeSettings>(
+    () => ({
+      template: templateId,
+      theme: themeId,
+      color: validCustomHex,
+      brand_name: params.get('brand')?.trim() || null,
+      logo_url: logoUrl,
+      footer: footerParam,
+      shape: shapeId,
+      font: fontId,
+      layout: layoutId,
+      pattern: patternId,
+      button: buttonId,
+      title: titleParam,
+      success_msg: successParam,
+      support: supportParam,
+    }),
+    [
+      templateId,
+      themeId,
+      validCustomHex,
+      params,
+      logoUrl,
+      footerParam,
+      shapeId,
+      fontId,
+      layoutId,
+      patternId,
+      buttonId,
+      titleParam,
+      successParam,
+      supportParam,
+    ],
+  );
+
+  useEffect(() => {
+    let active = true;
+    previewCustomizeConfig(draftFromParams, scope)
+      .then((b) => {
+        if (active && b) setServerBranding(b);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [draftFromParams, scope]);
+
   const branding = useMemo<BrandingObject>(() => {
-    const themeId = params.get('theme')?.trim() || 'default';
-    const customHex = params.get('color')?.trim();
-    const validCustomHex = customHex && /^#[0-9a-f]{6}$/i.test(customHex) ? customHex : null;
-    const shapeId = params.get('shape')?.trim() || 'round';
-    const fontId = params.get('font')?.trim() || 'modern';
-    const layoutId = params.get('layout')?.trim() || 'classic';
-    const patternId = params.get('pattern')?.trim() || 'none';
-    const buttonId = params.get('button')?.trim() || 'gradient';
 
     const matchedTheme = catalog?.themes?.find((t) => t.id === themeId);
     const matchedFont = catalog?.fonts?.find((f) => f.id === fontId);
@@ -273,15 +324,43 @@ export const CheckoutPreviewPage: React.FC = () => {
             '--hp-btn-shadow': `0 6px 18px ${glow}`,
           };
 
+    const localVars = {
+      ...DEFAULT_BRANDING.vars,
+      '--hp-bg': preview?.bg || DEFAULT_BRANDING.vars['--hp-bg'],
+      '--hp-bg-base': preview?.base || DEFAULT_BRANDING.vars['--hp-bg-base'],
+      '--hp-surface': surface,
+      '--hp-surface-2': isLight ? '#f1f5f9' : '#1e0f15',
+      '--hp-border': isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)',
+      '--hp-text': text,
+      '--hp-muted': isLight ? '#64748b' : '#c9a3ae',
+      '--hp-accent': accent,
+      '--hp-accent-2': accent2,
+      '--hp-on-accent': onAccent,
+      '--hp-grad': grad,
+      '--hp-glow': glow,
+      '--hp-accent-soft': accentSoft,
+      '--hp-radius': shape.radius,
+      '--hp-radius-sm': shape.sm,
+      '--hp-radius-btn': shape.btn,
+      '--hp-font': fontStack,
+      ...buttonVars,
+    };
+
+    const matchesRequestedTheme =
+      Boolean(serverBranding) &&
+      (themeId === 'default' || !serverBranding?.theme_id || serverBranding.theme_id === themeId);
+    const activeServer = matchesRequestedTheme ? serverBranding : null;
+
     return {
       ...DEFAULT_BRANDING,
+      ...(activeServer || {}),
       template: templateId,
-      template_name: matchedTpl?.name || templateId,
-      template_layout: matchedTpl?.layout || 'Classic',
-      template_style: matchedTpl?.style || 'Custom Theme',
+      template_name: activeServer?.template_name || matchedTpl?.name || templateId,
+      template_layout: activeServer?.template_layout || matchedTpl?.layout || 'Classic',
+      template_style: activeServer?.template_style || matchedTpl?.style || 'Custom Theme',
       theme_id: themeId,
-      theme_name: matchedTheme?.name || 'Crimson Night',
-      mode,
+      theme_name: activeServer?.theme_name || matchedTheme?.name || 'Crimson Night',
+      mode: activeServer?.mode || mode,
       custom_color: validCustomHex,
       brand_name: merchantName,
       logo_url: logoUrl,
@@ -294,29 +373,32 @@ export const CheckoutPreviewPage: React.FC = () => {
       title: titleParam,
       success_msg: successParam,
       support: supportParam,
+      powered_by: activeServer?.powered_by || DEFAULT_BRANDING.powered_by,
+      hide_branding: Boolean(activeServer?.hide_branding),
       vars: {
-        ...DEFAULT_BRANDING.vars,
-        '--hp-bg': preview?.bg || DEFAULT_BRANDING.vars['--hp-bg'],
-        '--hp-bg-base': preview?.base || DEFAULT_BRANDING.vars['--hp-bg-base'],
-        '--hp-surface': surface,
-        '--hp-surface-2': isLight ? '#f1f5f9' : '#1e0f15',
-        '--hp-border': isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)',
-        '--hp-text': text,
-        '--hp-muted': isLight ? '#64748b' : '#c9a3ae',
-        '--hp-accent': accent,
-        '--hp-accent-2': accent2,
-        '--hp-on-accent': onAccent,
-        '--hp-grad': grad,
-        '--hp-glow': glow,
-        '--hp-accent-soft': accentSoft,
-        '--hp-radius': shape.radius,
-        '--hp-radius-sm': shape.sm,
-        '--hp-radius-btn': shape.btn,
-        '--hp-font': fontStack,
-        ...buttonVars,
+        ...localVars,
+        ...(activeServer?.vars || {}),
       },
     };
-  }, [params, catalog, scope, templateId, merchantName, logoUrl, footerParam, titleParam, successParam, supportParam]);
+  }, [
+    catalog,
+    serverBranding,
+    scope,
+    templateId,
+    themeId,
+    validCustomHex,
+    shapeId,
+    fontId,
+    layoutId,
+    patternId,
+    buttonId,
+    merchantName,
+    logoUrl,
+    footerParam,
+    titleParam,
+    successParam,
+    supportParam,
+  ]);
 
   const activeTemplateName = branding.template_name || (templateId === 'default' ? 'Hamro Classic' : templateId);
 

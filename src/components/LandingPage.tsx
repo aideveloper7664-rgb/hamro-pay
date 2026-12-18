@@ -35,6 +35,9 @@ import {
 import { PaytmIcon, AmazonPayIcon } from './BrandIcons';
 import Hero3DScene from './Hero3DScene';
 import { getPlans } from '../services/plans.service';
+import CurvedPathScroll from './landing/CurvedPathScroll';
+import DiagonalTemplateMarquee from './landing/DiagonalTemplateMarquee';
+import FluidBellDock from './landing/FluidBellDock';
 
 interface LandingPageProps {
   onOpenAuth: (mode?: 'login' | 'signup') => void;
@@ -548,7 +551,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
           color: var(--hp-muted);
           background: var(--hp-bg);
-          overflow-x: hidden;
+          overflow-x: clip;
           -webkit-font-smoothing: antialiased;
           min-height: 100vh;
           position: relative;
@@ -1469,7 +1472,7 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           background: #050001;
           border-top: 1px solid rgba(255, 45, 85, 0.2);
           color: #b89fa5;
-          padding: 64px 0 32px;
+          padding: 64px 0 98px;
         }
         .hp-fg {
           display: grid;
@@ -1540,6 +1543,12 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           .hp-tr i { transform: scaleY(var(--p, 0)); transform-origin: top; }
           .hp-step { text-align: left; padding-left: 64px; }
           .hp-step .n { position: absolute; left: 0; top: 0; margin: 0; }
+          .hp-top-btn {
+            bottom: 76px;
+            right: 14px;
+            width: 42px;
+            height: 42px;
+          }
         }
       `}</style>
 
@@ -1866,6 +1875,18 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           </div>
         </div>
       </section>
+
+      {/* CURVED TEXT-ON-PATH SCROLL INTERLUDE */}
+      <CurvedPathScroll />
+
+      {/* DIAGONAL CHECKOUT TEMPLATES MARQUEE */}
+      <DiagonalTemplateMarquee
+        onSelectTemplate={(tab) => {
+          setStudioTab(tab);
+          setStudioSimPaid(false);
+          setStudioUnlocked(false);
+        }}
+      />
 
       {/* INTERACTIVE WORKSPACE & CHECKOUT STUDIO */}
       <section className="hp-s" id="dashboard">
@@ -2633,6 +2654,9 @@ export default function LandingPage({ onOpenAuth }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      {/* FLOATING FLUID BELL-CURVE PAGE DOCK (LANDING ONLY) */}
+      <FluidBellDock onOpenAuth={onOpenAuth} />
     </div>
   );
 }

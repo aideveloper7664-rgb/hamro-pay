@@ -1,4 +1,4 @@
-import { StrictMode, useState, useCallback } from 'react';
+import { StrictMode, useState, useCallback, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App.tsx';
@@ -11,6 +11,8 @@ import './lib/fontawesome';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
 import SplashScreen from './components/SplashScreen';
+
+const CheckoutPreviewPage = lazy(() => import('./pages/pay/CheckoutPreviewPage'));
 
 function RootApp() {
   const skipSplash =
@@ -52,6 +54,30 @@ function RootApp() {
             <Route path="/login" element={<AuthScreen />} />
             <Route path="/register" element={<AuthScreen initialIsSignUp={true} />} />
             <Route path="/support-chat" element={<SupportChatPage />} />
+            <Route
+              path="/preview"
+              element={
+                <Suspense fallback={<div className="min-h-screen bg-[#090507]" />}>
+                  <CheckoutPreviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/preview.html"
+              element={
+                <Suspense fallback={<div className="min-h-screen bg-[#090507]" />}>
+                  <CheckoutPreviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/preview/*"
+              element={
+                <Suspense fallback={<div className="min-h-screen bg-[#090507]" />}>
+                  <CheckoutPreviewPage />
+                </Suspense>
+              }
+            />
             <Route path="/pay/:id" element={<PayPage />} />
             <Route path="*" element={<App />} />
           </Routes>

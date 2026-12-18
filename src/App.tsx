@@ -47,7 +47,7 @@ const BackupView = lazy(() => import('./components/BackupView'));
 const BackupBanner = lazy(() => import('./components/BackupBanner'));
 const StorePortalView = lazy(() => import('./components/StorePortalView'));
 const StoreCustomizeView = lazy(() => import('./components/StoreCustomizeView'));
-const PreviewPage = lazy(() => import('./pages/PreviewPage'));
+const CheckoutPreviewPage = lazy(() => import('./pages/pay/CheckoutPreviewPage'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const PayPage = lazy(() => import('./pages/pay/PayPage').then((m) => ({ default: m.PayPage })));
 const PublicStorePage = lazy(() => import('./pages/store/PublicStorePage').then((m) => ({ default: m.PublicStorePage })));
@@ -85,6 +85,15 @@ export default function App() {
       if (isDocsPathname(p)) {
         window.location.replace('/docs.html');
         return 'dashboard';
+      }
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'order' || tabParam === 'link') {
+        try {
+          localStorage.setItem('hp_customize_scope', tabParam);
+        } catch {
+          // Ignore storage errors
+        }
+        return 'customize-templates';
       }
       try {
         const saved = localStorage.getItem('hamro_current_view');
@@ -1259,9 +1268,13 @@ export default function App() {
     return null;
   }
 
-  // Customize Preview (/preview): rendered by the app itself (no separate static file needed)
+  // Customize Preview (/preview & /preview.html): rendered by CheckoutPreviewPage
   if (typeof window !== 'undefined' && isPreviewPathname(window.location.pathname)) {
-    return <Suspense fallback={null}><PreviewPage /></Suspense>;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#090507]" />}>
+        <CheckoutPreviewPage />
+      </Suspense>
+    );
   }
 
   // If session is restoring without cached login state, show loading screen
