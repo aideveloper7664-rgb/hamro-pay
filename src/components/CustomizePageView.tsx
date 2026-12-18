@@ -553,17 +553,6 @@ export default function CustomizePageView({
     } finally { setResetting(false); }
   };
 
-  const openFullPreview = () => {
-    const q = new URLSearchParams();
-    const add = (k: string, v?: string | null) => { if (v) q.set(k, v); };
-    add('template', draft.template);
-    add('theme', draft.theme); add('color', draft.color); add('shape', draft.shape); add('font', draft.font);
-    add('layout', draft.layout); add('pattern', draft.pattern); add('button', draft.button);
-    add('brand', draft.brand_name || merchantName); add('logo', draft.logo_url); add('footer', draft.footer);
-    add('title', draft.title); add('success', draft.success_msg); add('support', draft.support);
-    window.open(`/preview?${q.toString()}`, '_blank', 'noopener');
-  };
-
   // Immediate merged branding object so Live Preview reflects draft template & branding at 0ms latency
   const sampleName = draft.brand_name?.trim() || merchantName || 'Sample Shop';
   const sampleLogo = draft.logo_url?.trim() && draft.logo_url.trim().startsWith('https://') ? draft.logo_url.trim() : null;
@@ -582,6 +571,20 @@ export default function CustomizePageView({
     success_msg: draft.success_msg || null,
     support: draft.support || null,
   }), [branding, draft, activeTemplateObj]);
+
+  const openFullPreview = () => {
+    const q = new URLSearchParams();
+    const add = (k: string, v?: string | null) => { if (v) q.set(k, v); };
+    add('template', draft.template);
+    add('theme', draft.theme); add('color', draft.color); add('shape', draft.shape); add('font', draft.font);
+    add('layout', draft.layout); add('pattern', draft.pattern); add('button', draft.button);
+    add('brand', draft.brand_name || merchantName); add('logo', draft.logo_url); add('footer', draft.footer);
+    add('title', draft.title); add('success', draft.success_msg); add('support', draft.support);
+    try {
+      localStorage.setItem('hp_preview_branding', JSON.stringify({ branding: previewBranding, name: sampleName, logo: sampleLogo }));
+    } catch { /* falls back to the URL-only preview */ }
+    window.open(`/preview?${q.toString()}`, '_blank');
+  };
 
   // ---------- states ----------
   if (loading) {

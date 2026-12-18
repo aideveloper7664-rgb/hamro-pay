@@ -16,6 +16,7 @@ function RootApp() {
   const skipSplash =
     typeof window !== 'undefined' &&
     (window.location.pathname.startsWith('/pay/') ||
+      window.location.pathname.startsWith('/preview') ||
       window.location.pathname.startsWith('/auth/callback') ||
       window.location.pathname.startsWith('/support-chat'));
 
