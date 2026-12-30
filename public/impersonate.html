@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Login as merchant</title><meta name="robots" content="noindex"></head>
+<body style="font-family:sans-serif;text-align:center;padding-top:80px">Logging in…
+<script>
+try{
+  var d=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
+  if(!d.token||!d.merchant)throw 0;
+  localStorage.setItem('hamropay_token',d.token);
+  localStorage.setItem('hamropay_merchant',JSON.stringify(d.merchant));
+  if(d.merchant.api_key)localStorage.setItem('hamropay_api_key',d.merchant.api_key);
+  sessionStorage.setItem('hp_impersonating','1');
+  history.replaceState(null,'','/impersonate.html');
+  location.replace('/');
+}catch(e){document.body.textContent='Invalid link'}
+</script></body></html>
