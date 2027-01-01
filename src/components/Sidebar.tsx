@@ -11,7 +11,11 @@ type NavChild = { id: string; label: string; views: string[] };
 type NavItem = { id?: string; key?: string; label: string; icon: React.ComponentType<{ className?: string }>; children?: NavChild[] };
 const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'links', label: 'Payment Links', icon: Link2 },
+  { key: 'paylink', label: 'Pay by Link', icon: Link2, children: [
+    { id: 'links', label: 'Instant / Static PayLink', views: ['links'] },
+    { id: 'form-paylink', label: 'Form PayLink', views: ['form-paylink'] },
+    { id: 'live-logs', label: 'Live Logs', views: ['live-logs'] },
+  ] },
   { key: 'store', label: 'Store Portal', icon: ShoppingBag, children: [
     { id: 'store', label: 'My Store', views: ['store'] },
     { id: 'store-customize', label: 'Store Customization', views: ['store-customize'] },
@@ -20,8 +24,14 @@ const NAV: NavItem[] = [
     { id: 'fampay', label: 'All Cashiers / FamPay', views: ['fampay'] },
     { id: 'paytm', label: 'Paytm', views: ['paytm'] },
     { id: 'amazon', label: 'Amazon Pay', views: ['amazon'] },
+    { id: 'rep-collections', label: 'Collections Report', views: ['rep-collections'] },
   ] },
-  { id: 'transactions', label: 'Transaction History', icon: History },
+  { key: 'txn', label: 'Transaction History', icon: History, children: [
+    { id: 'transactions', label: 'Payment History', views: ['transactions'] },
+    { id: 'rep-cashier', label: 'Cashier History', views: ['rep-cashier'] },
+    { id: 'rep-summary', label: 'Summary History', views: ['rep-summary'] },
+    { id: 'rep-test', label: 'Test History', views: ['rep-test'] },
+  ] },
   { key: 'dev', label: 'Developers', icon: Code2, children: [
     { id: 'developer', label: 'Hamro API', views: ['developer'] },
     { id: 'api-integration', label: 'API Integration', views: ['api-integration'] },
@@ -80,6 +90,8 @@ function SidebarInner({
     cashier: currentView === 'fampay' || currentView === 'paytm' || currentView === 'amazon',
     dev: currentView === 'developer' || currentView === 'api-docs' || currentView === 'api-integration',
     wallet: currentView === 'wallet' || currentView === 'promo',
+    paylink: ['links','form-paylink','live-logs'].includes(currentView),
+    txn: ['transactions','rep-cashier','rep-summary','rep-test'].includes(currentView),
     customize: currentView === 'customize' || currentView === 'customize-templates' || currentView === 'customize-themes',
   });
 
