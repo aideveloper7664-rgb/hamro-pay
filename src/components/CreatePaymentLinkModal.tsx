@@ -168,32 +168,39 @@ export default function CreatePaymentLinkModal({
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/75 backdrop-blur-md animate-in fade-in duration-200"
+    <div
+      className="ga-modal fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[#070102]/75 backdrop-blur-md"
       onClick={onClose}
     >
-      {/* Modal Box */}
-      <div 
-        className="relative w-full max-w-[560px] max-h-[calc(100vh-48px)] flex flex-col rounded-[16px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_32px_80px_rgba(0,0,0,0.78)] text-[#fff2f4] overflow-hidden"
+      {/* Glass Modal Box (full-screen sheet on mobile) */}
+      <div
+        className="relative w-full h-[100dvh] sm:h-auto sm:max-w-[560px] sm:max-h-[calc(100dvh-48px)] flex flex-col sm:rounded-[24px] border border-[rgba(255,242,244,0.14)] shadow-[0_32px_90px_rgba(0,0,0,0.75)] text-[#fff2f4] overflow-hidden"
+        style={{
+          background: 'linear-gradient(165deg, rgba(28, 12, 18, 0.94), rgba(12, 4, 7, 0.97))',
+          backdropFilter: 'blur(22px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(22px) saturate(140%)',
+          fontFamily: 'var(--ga-font)',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        
         {/* Header */}
-        <div className="relative flex items-center gap-3.5 px-6 py-5 bg-[#17060b] border-b border-[rgba(255,23,68,0.2)]">
-          <div className="w-10 h-10 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] grid place-items-center text-white shrink-0 shadow-[0_6px_16px_rgba(255,23,68,0.3)]">
+        <div className="relative flex items-center gap-3.5 px-5 sm:px-6 py-4 sm:py-5 border-b border-[rgba(255,242,244,0.10)] shrink-0">
+          <div className="w-10 h-10 rounded-[14px] bg-gradient-to-br from-[#ff4d6d] to-[#ff1e4b] grid place-items-center text-white shrink-0 shadow-[0_8px_22px_rgba(255,30,75,0.36)]">
             <LinkIcon className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="font-display text-base font-bold tracking-tight text-white leading-tight">
+            <h2 className="text-[16.5px] font-extrabold tracking-tight text-[#fff2f4] leading-tight">
               {isEditing ? 'Edit Payment Link' : 'Create Payment Link'}
             </h2>
-            <p className="text-[11.5px] text-[#b89fa5] font-medium mt-0.5">
+            <p className="text-[12px] text-[#b89fa5] font-medium mt-0.5">
               Create a secure payment request in seconds
             </p>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-[10px] bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#ffdcfe]/80 hover:text-white hover:bg-[#ff1744]/20 hover:border-[rgba(255,23,68,0.4)] transition-all cursor-pointer"
+            className="w-9 h-9 rounded-[12px] bg-[rgba(255,242,244,0.06)] border border-[rgba(255,242,244,0.12)] flex items-center justify-center text-[#b89fa5] hover:text-white hover:border-[rgba(255,77,109,0.45)] transition cursor-pointer shrink-0"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -233,7 +240,7 @@ export default function CreatePaymentLinkModal({
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full pl-11 pr-4 py-2.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-white text-sm font-semibold tabular-nums focus:border-[#ff1744] focus:outline-none focus:ring-2 focus:ring-[#ff1744]/20 transition-all placeholder:text-[rgba(184,159,165,0.5)]"
+                className="ga-input w-full h-11 pl-10 pr-4 text-[14.5px] font-bold tabular-nums"
                 required
               />
             </div>
@@ -241,17 +248,17 @@ export default function CreatePaymentLinkModal({
 
           {/* Quick Amount Chips */}
           <div>
-            <div className="text-[11px] font-semibold text-[#b89fa5] uppercase tracking-wider mb-2">Quick Amount</div>
+            <div className="text-[11.5px] font-bold text-[#b89fa5] mb-2">Quick Amount</div>
             <div className="grid grid-cols-4 gap-2">
               {[99, 199, 499, 999].map((val) => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => handleQuickAmount(val)}
-                  className={`py-2.5 rounded-[10px] border text-xs font-semibold tabular-nums transition-all cursor-pointer ${
+                  className={`min-h-[40px] rounded-[12px] border text-[12.5px] font-bold tabular-nums transition cursor-pointer ${
                     amount === String(val)
-                      ? 'bg-[#ff1744]/20 border-[#ff1744]/60 text-white shadow-[0_4px_14px_rgba(255,23,68,0.2)]'
-                      : 'bg-[#0a0204] border-[rgba(255,23,68,0.18)] text-[#ffd6dc] hover:border-[rgba(255,23,68,0.45)] hover:text-white'
+                      ? 'bg-[rgba(255,30,75,0.22)] border-[rgba(255,77,109,0.58)] text-white shadow-[0_6px_18px_rgba(255,30,75,0.22)]'
+                      : 'bg-[rgba(255,242,244,0.05)] border-[rgba(255,242,244,0.12)] text-[#e8d6da] hover:border-[rgba(255,77,109,0.42)] hover:text-white'
                   }`}
                 >
                   ₹{val}
@@ -262,30 +269,30 @@ export default function CreatePaymentLinkModal({
 
           {/* Title Field */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-[#fce4e8] tracking-wide">
-              Title <span className="text-[#ff1744]">*</span>
+            <label className="block text-[12.5px] font-bold text-[#fce4e8]">
+              Title <span className="text-[#ff4d6d]">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Website Design, Product Order"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-white text-sm font-medium focus:border-[#ff1744] focus:outline-none focus:ring-2 focus:ring-[#ff1744]/20 transition-all placeholder:text-[rgba(184,159,165,0.5)]"
+              className="ga-input w-full h-11 px-4 text-[13.5px] font-semibold"
               required
             />
           </div>
 
           {/* Description Field */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-[#fce4e8] tracking-wide">
-              Description <span className="text-[#83686e] font-normal text-[11px]">(Optional)</span>
+            <label className="block text-[12.5px] font-bold text-[#fce4e8]">
+              Description <span className="text-[#8f747b] font-medium text-[11.5px]">(Optional)</span>
             </label>
             <textarea
               rows={2}
               placeholder="Additional details..."
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-white text-sm font-medium focus:border-[#ff1744] focus:outline-none focus:ring-2 focus:ring-[#ff1744]/20 transition-all placeholder:text-[rgba(184,159,165,0.5)] resize-none"
+              className="ga-input w-full px-4 py-2.5 text-[13.5px] font-medium resize-none"
             />
           </div>
 
@@ -435,23 +442,23 @@ export default function CreatePaymentLinkModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-[#0a0204] border-t border-[rgba(255,23,68,0.16)] space-y-3">
-          <div className="flex items-center justify-between px-3 py-2.5 rounded-[10px] bg-[#110508] border border-[rgba(255,23,68,0.18)] text-xs">
+        <div className="px-5 sm:px-6 py-4 bg-[rgba(7,1,2,0.52)] border-t border-[rgba(255,242,244,0.10)] space-y-3 shrink-0">
+          <div className="flex items-center justify-between px-3.5 py-2.5 ga-surface-inset text-xs">
             <div>
-              <span className="block text-[10px] font-semibold text-[#83686e] uppercase">Commission</span>
-              <span className="font-display font-bold tabular-nums text-[#ff4d6d]">
+              <span className="block text-[10.5px] font-bold text-[#8f747b]">Commission</span>
+              <span className="font-extrabold tabular-nums text-[#ff4d6d]">
                 {typeof commission === 'number' ? `${commission}%` : '—'}
               </span>
             </div>
             <div className="text-center">
-              <span className="block text-[10px] font-semibold text-[#83686e] uppercase">Validity</span>
-              <span className="font-display font-bold text-white">
+              <span className="block text-[10.5px] font-bold text-[#8f747b]">Validity</span>
+              <span className="font-extrabold text-[#fff2f4]">
                 {linkExpiryDays === null || linkExpiryDays === undefined ? 'Never expires' : `${linkExpiryDays} days`}
               </span>
             </div>
             <div className="text-right">
-              <span className="block text-[10px] font-semibold text-[#83686e] uppercase">Links Remaining</span>
-              <span className="font-display font-bold tabular-nums text-[#22c55e]">
+              <span className="block text-[10.5px] font-bold text-[#8f747b]">Remaining</span>
+              <span className="font-extrabold tabular-nums text-[#2bf29a]">
                 {linkLimit === null || linkLimit === Infinity
                   ? 'Unlimited'
                   : `${Math.max(0, linkLimit - linksUsed)} of ${linkLimit}`}
@@ -463,7 +470,7 @@ export default function CreatePaymentLinkModal({
             <button
               type="button"
               onClick={onClose}
-              className="py-2.5 px-4 rounded-[10px] bg-white/[0.06] border border-[rgba(255,23,68,0.22)] text-[#d4c2c7] text-xs font-semibold hover:bg-white/[0.1] hover:border-[rgba(255,23,68,0.45)] hover:text-white transition-all cursor-pointer"
+              className="ga-btn-ghost min-h-[44px] px-4 text-[13px] font-bold"
             >
               Cancel
             </button>
@@ -471,10 +478,10 @@ export default function CreatePaymentLinkModal({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="py-2.5 px-4 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-[0_8px_22px_rgba(255,23,68,0.3)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ga-btn-primary min-h-[44px] px-4 text-[13px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <LinkIcon className="w-4 h-4" />
-              {isSubmitting ? (isEditing ? 'Saving...' : 'Creating Link...') : isEditing ? 'Save Changes' : 'Generate Payment Link'}
+              {isSubmitting ? (isEditing ? 'Saving...' : 'Creating...') : isEditing ? 'Save Changes' : 'Generate Link'}
             </button>
           </div>
         </div>

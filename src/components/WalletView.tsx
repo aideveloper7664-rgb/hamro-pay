@@ -95,14 +95,12 @@ export default function WalletView({
         getBillingOrders(),
       ]);
 
-      // 1. Credit Balance
       if (creditRes.status === 'fulfilled' && creditRes.value) {
         const val = creditRes.value;
         if (typeof val.balance === 'number') setCreditBalance(val.balance);
         else if (typeof val === 'number') setCreditBalance(val);
       }
 
-      // 2. Bonus Balance
       if (bonusRes.status === 'fulfilled' && bonusRes.value) {
         const val = bonusRes.value;
         if (typeof val.balance === 'number') setBonusBalance(val.balance);
@@ -110,12 +108,10 @@ export default function WalletView({
         else if (typeof val === 'number') setBonusBalance(val);
       }
 
-      // 3. Credit History
       if (histRes.status === 'fulfilled' && Array.isArray(histRes.value)) {
         setCreditHistory(histRes.value);
       }
 
-      // 4. Billing Orders
       if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
         setBillingOrders(ordersRes.value);
       }
@@ -236,387 +232,471 @@ export default function WalletView({
     }
   };
 
-  return (
-    <div className="hp-w-root">
-      <div className="hp-w-container">
-        {/* Page Header */}
-        <div className="hp-w-page-header">
-          <div className="hp-w-page-head-left">
-            <div className="hp-w-page-icon">
-              <Zap />
-            </div>
-            <div className="hp-w-page-info">
-              <h1>Hamro Credits &amp; Bonus</h1>
-              <p>Buy credits via UPI QR and convert reward bonuses</p>
-            </div>
-          </div>
+  const renderBillingStatus = (status: string) => {
+    const s = String(status || '').toLowerCase();
+    if (s === 'paid') return <span className="ga-pill ga-pill-ok">{status}</span>;
+    if (s === 'pending') return <span className="ga-pill ga-pill-wait">{status}</span>;
+    return (
+      <span className="ga-pill bg-white/[0.06] text-[#b89fa5] border border-white/15">
+        {status}
+      </span>
+    );
+  };
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button
-              onClick={fetchAllCredits}
-              disabled={isLoadingData}
-              className="hp-w-panel-action"
-              style={{ cursor: 'pointer' }}
-            >
-              <RefreshCw className={isLoadingData ? 'animate-spin' : ''} style={{ width: 14, height: 14 }} />
-              <span>Refresh</span>
-            </button>
-            <button
-              onClick={() => {
-                setBuyError(null);
-                setIsBuyCreditsOpen(true);
-              }}
-              className="btn-primary"
-              style={{ cursor: 'pointer', padding: '9px 16px', fontSize: '12.5px' }}
-            >
-              <QrCode style={{ width: 14, height: 14 }} />
-              <span>Buy Credits</span>
-            </button>
+  const renderCreditStatus = (status?: string) => {
+    const ok = status === 'Completed' || status === 'Approved';
+    return (
+      <span className={`ga-pill ${ok ? 'ga-pill-ok' : 'ga-pill-wait'}`}>
+        {status || 'Pending'}
+      </span>
+    );
+  };
+
+  return (
+    <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-[16px] bg-gradient-to-br from-[#ffb834]/25 to-[#ff1e4b]/10 border border-[#ffb834]/35 flex items-center justify-center text-[#ffca63] shrink-0">
+            <Zap className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[#fff2f4] leading-tight">
+              Hamro Credits &amp; Bonus
+            </h1>
+            <p className="text-[13px] text-[#b89fa5] mt-0.5 truncate">
+              Buy credits via UPI QR and convert reward bonuses.
+            </p>
           </div>
         </div>
 
-        {/* Direct UPI Notice */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={fetchAllCredits}
+            disabled={isLoadingData}
+            className="ga-btn-ghost inline-flex items-center gap-2 px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 text-[#ff7a93] ${isLoadingData ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setBuyError(null);
+              setIsBuyCreditsOpen(true);
+            }}
+            className="ga-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-[13px]"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>Buy Credits</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Direct UPI Notice */}
+      <div
+        className="rounded-[20px] px-4 py-3.5 sm:px-5 sm:py-4 border border-[#2bf29a]/28 flex items-start sm:items-center gap-3"
+        style={{
+          background: 'rgba(43, 242, 154, 0.08)',
+          WebkitBackdropFilter: 'blur(18px) saturate(140%)',
+          backdropFilter: 'blur(18px) saturate(140%)',
+        }}
+      >
+        <div className="w-9 h-9 rounded-[12px] bg-[#2bf29a]/15 border border-[#2bf29a]/30 flex items-center justify-center text-[#52f7ad] shrink-0">
+          <ShieldCheck className="w-5 h-5" />
+        </div>
+        <p className="text-[13px] text-[#e5f9f0] leading-relaxed">
+          <strong className="text-white">Direct UPI Settlements:</strong> Customer payments reach
+          your connected UPI account instantly — HamroPay never holds your cash balance. Platform
+          commissions are deducted from <strong className="text-white">Hamro Credits</strong> (₹1 = 1 credit).
+        </p>
+      </div>
+
+      {/* Main Balance Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left: Hamro Credits Hero Card */}
         <div
+          className="ga-card lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-6 relative overflow-hidden"
           style={{
-            padding: '14px 18px',
-            borderRadius: '16px',
-            background: 'rgba(43, 242, 154, 0.08)',
-            border: '1px solid rgba(43, 242, 154, 0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            marginBottom: '20px',
+            background: 'linear-gradient(145deg, rgba(255, 30, 75, 0.16), rgba(255, 242, 244, 0.06))',
+            borderColor: 'rgba(255, 77, 109, 0.28)',
           }}
         >
-          <ShieldCheck style={{ width: 20, height: 20, color: '#2bf29a', flexShrink: 0 }} />
-          <div style={{ fontSize: '12.5px', color: '#e5f9f0', lineHeight: 1.4 }}>
-            <strong style={{ color: '#fff' }}>Direct UPI Settlements:</strong> Customer payments reach
-            your connected UPI account instantly — Hamro Pay never holds your cash balance. Platform
-            commissions are deducted from <strong>Hamro Credits</strong> (₹1 = 1 credit).
-          </div>
-        </div>
-
-        {/* WALLET GRID: Credits (Left), Bonus + Stats (Right) */}
-        <div className="hp-w-wallet-grid">
-          {/* Left Stack: Hamro Credits */}
-          <div className="hp-w-left-stack">
-            {/* Hamro Credit Card */}
-            <div className="hp-w-credit-card" style={{ padding: '24px' }}>
-              <div className="hp-w-credit-head">
-                <div className="hp-w-credit-label">
-                  <span className="bolt">⚡</span>
-                  <span>HAMRO CREDITS</span>
-                </div>
-                <button
-                  onClick={() => {
-                    setBuyError(null);
-                    setIsBuyCreditsOpen(true);
-                  }}
-                  className="hp-w-credit-plus"
-                  title="Buy Credits"
-                >
-                  <Plus />
-                </button>
-              </div>
-              <div className="hp-w-credit-amount" style={{ fontSize: '32px', margin: '14px 0 8px' }}>
-                ₹ {creditBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <div className="hp-w-credit-desc" style={{ marginBottom: '18px' }}>
-                Used automatically to deduct small commissions on live UPI payments. Top up instantly via UPI QR.
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-2 text-[12px] font-extrabold tracking-wider uppercase text-[#ff9bb0]">
+                <Zap className="w-4 h-4 text-[#ffca63]" />
+                <span>Hamro Credits</span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setBuyError(null);
                   setIsBuyCreditsOpen(true);
                 }}
-                className="btn-primary"
-                style={{ width: '100%', padding: '10px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                className="w-9 h-9 rounded-[12px] bg-white/[0.08] border border-white/[0.16] flex items-center justify-center text-white hover:bg-[#ff1e4b]/30 hover:border-[#ff4d6d]/60 transition-colors cursor-pointer"
+                title="Buy Credits"
               >
-                <QrCode style={{ width: 14, height: 14 }} />
-                <span>Buy Credits via UPI QR</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right: Hamro Bonus & Referral Rewards */}
-          <div className="hp-w-left-stack">
-            {/* Hamro Bonus */}
-            <div className="hp-w-bonus-card">
-              <div className="hp-w-bonus-head">
-                <div className="hp-w-bonus-label">
-                  <Coins />
-                  <span>HAMRO BONUS</span>
-                </div>
-                <div className="hp-w-bonus-badge">REWARDS</div>
-              </div>
-              <div className="hp-w-bonus-amount">
-                ₹ {bonusBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <div className="hp-w-bonus-desc" style={{ marginBottom: '12px' }}>
-                Earned via promo codes and vouchers. Easily convert to Hamro Credits.
-              </div>
-              <button
-                onClick={() => {
-                  setConvertBonusError(null);
-                  setConvertBonusAmt(bonusBalance > 0 ? String(Math.min(100, bonusBalance)) : '0');
-                  setIsConvertBonusOpen(true);
-                }}
-                disabled={bonusBalance <= 0}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: '10px',
-                  background: 'rgba(255, 184, 52, 0.16)',
-                  border: '1px solid rgba(255, 184, 52, 0.45)',
-                  color: '#ffb834',
-                  fontSize: '12px',
-                  fontWeight: 900,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: bonusBalance <= 0 ? 'not-allowed' : 'pointer',
-                  opacity: bonusBalance <= 0 ? 0.5 : 1,
-                }}
-              >
-                <Coins style={{ width: 14, height: 14 }} />
-                <span>Convert Bonus to Credit</span>
+                <Plus className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Referral Stats */}
-            <div className="hp-w-stats-grid">
-              <div className="hp-w-stat-card" data-accent="green">
-                <div className="hp-w-stat-icon">
-                  <Award />
-                </div>
-                <div className="hp-w-stat-label">PLATFORM FEE</div>
-                <div className="hp-w-stat-value">
-                  Zero Hold
-                </div>
+            {isLoadingData ? (
+              <div className="ga-skeleton h-10 w-48" />
+            ) : (
+              <div className="text-[34px] sm:text-[42px] font-extrabold tracking-tight text-white tabular-nums leading-none">
+                ₹ {creditBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
+            )}
 
-              <div
-                className="hp-w-stat-card"
-                data-accent="gold"
-                style={{ cursor: 'pointer' }}
-                onClick={() => onViewChange('referral')}
-              >
-                <div className="hp-w-stat-icon">
-                  <TrendingUp />
-                </div>
-                <div className="hp-w-stat-label">REFERRAL REWARDS</div>
-                <div className="hp-w-stat-value">
-                  Earn Credits
-                </div>
-              </div>
-            </div>
+            <p className="text-[13.5px] text-[#d6c2c7] leading-relaxed max-w-md">
+              Used automatically to deduct small commissions on live UPI payments. Top up instantly via UPI QR.
+            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setBuyError(null);
+              setIsBuyCreditsOpen(true);
+            }}
+            className="ga-btn-primary w-full py-3 px-4 text-[13.5px] inline-flex items-center justify-center gap-2"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>Buy Credits via UPI QR</span>
+          </button>
         </div>
 
-        {/* Billing Orders Panel */}
-        {billingOrders.length > 0 && (
-          <div className="hp-w-panel" style={{ marginBottom: '20px' }}>
-            <div className="hp-w-panel-head">
-              <div className="hp-w-panel-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Receipt style={{ width: 16, height: 16, color: '#ff8ca3' }} />
-                <span>QR Billing Orders</span>
+        {/* Right: Hamro Bonus + Quick Cards */}
+        <div className="lg:col-span-6 flex flex-col gap-4">
+          <div
+            className="ga-card p-6 flex flex-col gap-4 flex-1 justify-between"
+            style={{
+              background: 'linear-gradient(145deg, rgba(255, 184, 52, 0.14), rgba(255, 242, 244, 0.05))',
+              borderColor: 'rgba(255, 184, 52, 0.28)',
+            }}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 text-[12px] font-extrabold tracking-wider uppercase text-[#ffca63]">
+                  <Coins className="w-4 h-4" />
+                  <span>Hamro Bonus</span>
+                </div>
+                <span className="ga-pill ga-pill-wait">Rewards</span>
               </div>
-              <button
-                onClick={fetchAllCredits}
-                className="hp-w-panel-action"
-                style={{ cursor: 'pointer' }}
-              >
-                <RefreshCw className={isLoadingData ? 'animate-spin' : ''} style={{ width: 12, height: 12 }} />
-                <span>Refresh</span>
-              </button>
-            </div>
-            <div className="hp-tx-table-wrapper">
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255, 45, 85, 0.12)', color: 'var(--hp-w-muted-dim)', fontSize: '10.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    <th style={{ padding: '10px 14px' }}>Item</th>
-                    <th style={{ padding: '10px 14px' }}>Pay Amount</th>
-                    <th style={{ padding: '10px 14px' }}>Status</th>
-                    <th style={{ padding: '10px 14px' }}>UTR</th>
-                    <th style={{ padding: '10px 14px' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {billingOrders.slice(0, 10).map((ord) => {
-                    const statusLower = String(ord.status || '').toLowerCase();
-                    const isPaid = statusLower === 'paid';
-                    const isPending = statusLower === 'pending';
-                    return (
-                      <tr key={ord.order_id} style={{ borderBottom: '1px solid rgba(255, 45, 85, 0.08)' }}>
-                        <td style={{ padding: '12px 14px', fontWeight: 800, color: '#fff' }}>
-                          {ord.kind === 'plan'
-                            ? `${ord.plan_name || 'Plan'}${ord.months ? ` · ${ord.months}m` : ' Plan'}`
-                            : `${(ord.credits ?? ord.base_amount).toLocaleString('en-IN')} Credits`}
-                        </td>
-                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#2bf29a' }}>
-                          ₹{Number(ord.pay_amount ?? ord.base_amount).toFixed(2)}
-                        </td>
-                        <td style={{ padding: '12px 14px' }}>
-                          <span style={{
-                            padding: '3px 9px',
-                            borderRadius: '999px',
-                            fontSize: '10px',
-                            fontWeight: 900,
-                            textTransform: 'uppercase',
-                            background: isPaid
-                              ? 'rgba(43, 242, 154, 0.14)'
-                              : isPending
-                                ? 'rgba(255, 184, 52, 0.14)'
-                                : 'rgba(255, 255, 255, 0.06)',
-                            color: isPaid ? '#2bf29a' : isPending ? '#ffb834' : '#b89fa5',
-                            border: `1px solid ${
-                              isPaid
-                                ? 'rgba(43, 242, 154, 0.35)'
-                                : isPending
-                                  ? 'rgba(255, 184, 52, 0.35)'
-                                  : 'rgba(255, 255, 255, 0.12)'
-                            }`,
-                          }}>
-                            {ord.status}
-                          </span>
-                        </td>
-                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#b89fa5' }}>
-                          {ord.utr || '—'}
-                        </td>
-                        <td style={{ padding: '12px 14px' }}>
-                          {isPending ? (
-                            <button
-                              type="button"
-                              disabled={Boolean(resumingOrderId)}
-                              onClick={() => handleResumeOrder(ord)}
-                              style={{
-                                padding: '4px 10px',
-                                borderRadius: '8px',
-                                background: 'rgba(255, 30, 75, 0.2)',
-                                border: '1px solid rgba(255, 45, 85, 0.4)',
-                                color: '#fff',
-                                fontSize: '11px',
-                                fontWeight: 800,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              {resumingOrderId === ord.order_id ? 'Opening...' : 'Pay QR'}
-                            </button>
-                          ) : (
-                            <span style={{ fontFamily: 'monospace', fontSize: '11px', color: '#83686e' }}>
-                              {ord.order_id.slice(0, 10)}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
 
-        {/* Credit Transaction History Panel */}
-        <div className="hp-w-panel">
-          <div className="hp-w-panel-head">
-            <div className="hp-w-panel-title">Credit Transaction History</div>
+              {isLoadingData ? (
+                <div className="ga-skeleton h-9 w-40" />
+              ) : (
+                <div className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-white tabular-nums leading-none">
+                  ₹ {bonusBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+              )}
+
+              <p className="text-[13px] text-[#d6c2c7]">
+                Earned via promo codes and vouchers. Convert directly into Hamro Credits.
+              </p>
+            </div>
+
             <button
-              onClick={() => onViewChange('transactions')}
-              className="hp-w-panel-action"
+              type="button"
+              onClick={() => {
+                setConvertBonusError(null);
+                setConvertBonusAmt(bonusBalance > 0 ? String(Math.min(100, bonusBalance)) : '0');
+                setIsConvertBonusOpen(true);
+              }}
+              disabled={bonusBalance <= 0}
+              className="w-full py-2.5 px-4 rounded-[14px] bg-[#ffb834]/16 border border-[#ffb834]/45 text-[#ffca63] text-[13px] font-bold inline-flex items-center justify-center gap-2 hover:bg-[#ffb834]/24 transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
-              <span>View Payment History</span>
-              <ArrowUpRight style={{ width: 12, height: 12 }} />
+              <Coins className="w-4 h-4" />
+              <span>Convert Bonus to Credit</span>
             </button>
           </div>
 
-          {creditHistory.length === 0 ? (
-            <div className="hp-w-empty-state">
-              <div className="hp-w-empty-icon">
-                <Sparkles />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col gap-2.5">
+              <div className="w-10 h-10 rounded-[14px] bg-[#2bf29a]/14 border border-[#2bf29a]/30 flex items-center justify-center text-[#52f7ad]">
+                <Award className="w-[18px] h-[18px]" />
               </div>
-              <div className="hp-w-empty-title">No Credit Transactions Yet</div>
-              <div style={{ fontSize: '12px', color: 'var(--hp-w-muted)', maxWidth: 360 }}>
-                Purchased credits and converted bonuses will appear here in your real-time log.
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#b89fa5]">Platform Fee</div>
+                <div className="text-[17px] sm:text-[19px] font-extrabold text-[#fff2f4] mt-0.5">Zero Hold</div>
               </div>
             </div>
-          ) : (
-            <div className="hp-tx-table-wrapper">
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255, 45, 85, 0.12)', color: 'var(--hp-w-muted-dim)', fontSize: '10.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    <th style={{ padding: '10px 14px' }}>Date</th>
-                    <th style={{ padding: '10px 14px' }}>Type</th>
-                    <th style={{ padding: '10px 14px' }}>Amount</th>
-                    <th style={{ padding: '10px 14px' }}>Status</th>
-                    <th style={{ padding: '10px 14px' }}>UTR / Ref</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {creditHistory.map((item, idx) => (
-                    <tr key={item.id || idx} style={{ borderBottom: '1px solid rgba(255, 45, 85, 0.08)' }}>
-                      <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: 'var(--hp-w-muted)' }}>
-                        {item.created_at || item.date || 'Today'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontWeight: 800, color: '#fff' }}>
-                        {item.type || 'Credit Purchase'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontWeight: 900, color: '#2bf29a' }}>
-                        +₹{item.amount}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        <span style={{
-                          padding: '3px 9px',
-                          borderRadius: '999px',
-                          fontSize: '10px',
-                          fontWeight: 900,
-                          background: item.status === 'Completed' || item.status === 'Approved' ? 'rgba(43, 242, 154, 0.14)' : 'rgba(255, 184, 52, 0.14)',
-                          color: item.status === 'Completed' || item.status === 'Approved' ? '#2bf29a' : '#ffb834',
-                          border: `1px solid ${item.status === 'Completed' || item.status === 'Approved' ? 'rgba(43, 242, 154, 0.35)' : 'rgba(255, 184, 52, 0.35)'}`,
-                        }}>
-                          {item.status || 'Pending'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '12px 14px', fontFamily: 'monospace', color: '#b89fa5' }}>
-                        {item.utr || '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+
+            <button
+              type="button"
+              onClick={() => onViewChange('referral')}
+              className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col gap-2.5 text-left cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-[14px] bg-[#ffb834]/14 border border-[#ffb834]/30 flex items-center justify-center text-[#ffca63]">
+                <TrendingUp className="w-[18px] h-[18px]" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#b89fa5]">Referral Rewards</div>
+                <div className="text-[17px] sm:text-[19px] font-extrabold text-[#fff2f4] mt-0.5 inline-flex items-center gap-1">
+                  <span>Earn Credits</span>
+                  <ArrowUpRight className="w-4 h-4 text-[#ffca63]" />
+                </div>
+              </div>
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* QR Billing Orders Panel */}
+      {billingOrders.length > 0 && (
+        <div className="ga-card p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-[12px] bg-[#ff4d6d]/15 border border-[#ff4d6d]/30 flex items-center justify-center text-[#ff8ca3]">
+                <Receipt className="w-4 h-4" />
+              </div>
+              <h2 className="text-[16px] font-extrabold text-[#fff2f4]">QR Billing Orders</h2>
+            </div>
+            <button
+              type="button"
+              onClick={fetchAllCredits}
+              className="ga-btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-bold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingData ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {/* Desktop Table Rows */}
+          <div className="hidden md:block space-y-2">
+            <div className="grid grid-cols-[1.6fr_130px_110px_1.2fr_120px] gap-3 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f747b]">
+              <div>Item</div>
+              <div>Pay Amount</div>
+              <div>Status</div>
+              <div>UTR</div>
+              <div className="text-right">Action</div>
+            </div>
+            {billingOrders.slice(0, 10).map((ord) => {
+              const isPending = String(ord.status || '').toLowerCase() === 'pending';
+              return (
+                <div
+                  key={ord.order_id}
+                  className="ga-row grid grid-cols-[1.6fr_130px_110px_1.2fr_120px] gap-3 items-center px-4 py-3 text-[13px]"
+                >
+                  <div className="font-bold text-white truncate">
+                    {ord.kind === 'plan'
+                      ? `${ord.plan_name || 'Plan'}${ord.months ? ` · ${ord.months}m` : ' Plan'}`
+                      : `${(ord.credits ?? ord.base_amount).toLocaleString('en-IN')} Credits`}
+                  </div>
+                  <div className="font-mono font-extrabold text-[#52f7ad] tabular-nums">
+                    ₹{Number(ord.pay_amount ?? ord.base_amount).toFixed(2)}
+                  </div>
+                  <div>{renderBillingStatus(ord.status)}</div>
+                  <div className="font-mono text-[#d6c2c7] text-[12px] truncate">
+                    {ord.utr || '—'}
+                  </div>
+                  <div className="text-right">
+                    {isPending ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(resumingOrderId)}
+                        onClick={() => handleResumeOrder(ord)}
+                        className="ga-btn-primary px-3 py-1.5 text-[12px] disabled:opacity-60"
+                      >
+                        {resumingOrderId === ord.order_id ? 'Opening...' : 'Pay QR'}
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[11.5px] text-[#8f747b]">
+                        {ord.order_id.slice(0, 10)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Mobile Stacked Cards */}
+          <div className="md:hidden space-y-2.5">
+            {billingOrders.slice(0, 10).map((ord) => {
+              const isPending = String(ord.status || '').toLowerCase() === 'pending';
+              return (
+                <div key={ord.order_id} className="ga-row p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-bold text-[13.5px] text-white min-w-0 truncate">
+                      {ord.kind === 'plan'
+                        ? `${ord.plan_name || 'Plan'}${ord.months ? ` · ${ord.months}m` : ' Plan'}`
+                        : `${(ord.credits ?? ord.base_amount).toLocaleString('en-IN')} Credits`}
+                    </div>
+                    {renderBillingStatus(ord.status)}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+                    <div className="font-mono font-extrabold text-[15px] text-[#52f7ad] tabular-nums">
+                      ₹{Number(ord.pay_amount ?? ord.base_amount).toFixed(2)}
+                    </div>
+                    {isPending ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(resumingOrderId)}
+                        onClick={() => handleResumeOrder(ord)}
+                        className="ga-btn-primary px-3 py-1.5 text-[12px] disabled:opacity-60"
+                      >
+                        {resumingOrderId === ord.order_id ? 'Opening...' : 'Pay QR'}
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[11.5px] text-[#8f747b]">
+                        {ord.order_id.slice(0, 10)}
+                      </span>
+                    )}
+                  </div>
+                  {ord.utr && (
+                    <div className="text-[11.5px] text-[#b89fa5] font-mono truncate">
+                      UTR: {ord.utr}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Credit Transaction History Panel */}
+      <div className="ga-card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-[16px] font-extrabold text-[#fff2f4]">Credit Transaction History</h2>
+          <button
+            type="button"
+            onClick={() => onViewChange('transactions')}
+            className="ga-btn-ghost inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-[12.5px] font-bold"
+          >
+            <span>View Payment History</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {isLoadingData ? (
+          <div className="space-y-2.5">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="ga-row p-4 flex items-center justify-between gap-4">
+                <div className="ga-skeleton h-4 w-1/3" />
+                <div className="ga-skeleton h-4 w-20" />
+                <div className="ga-skeleton h-6 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        ) : creditHistory.length === 0 ? (
+          <div className="py-12 px-4 text-center flex flex-col items-center">
+            <div className="w-12 h-12 rounded-[16px] bg-white/[0.06] border border-white/[0.12] flex items-center justify-center text-[#ffca63] mb-3.5">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="text-[15px] font-extrabold text-[#fff2f4]">No Credit Transactions Yet</div>
+            <p className="text-[13px] text-[#b89fa5] mt-1 max-w-sm">
+              Purchased credits and converted bonuses will appear here in real time.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Rows */}
+            <div className="hidden md:block space-y-2">
+              <div className="grid grid-cols-[1.2fr_1.4fr_110px_110px_1.2fr] gap-3 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f747b]">
+                <div>Date</div>
+                <div>Type</div>
+                <div>Amount</div>
+                <div>Status</div>
+                <div className="text-right">UTR / Ref</div>
+              </div>
+              {creditHistory.map((item, idx) => (
+                <div
+                  key={item.id || idx}
+                  className="ga-row grid grid-cols-[1.2fr_1.4fr_110px_110px_1.2fr] gap-3 items-center px-4 py-3 text-[13px]"
+                >
+                  <div className="font-mono text-[12px] text-[#b89fa5] truncate">
+                    {item.created_at || item.date || 'Today'}
+                  </div>
+                  <div className="font-bold text-white truncate">
+                    {item.type || 'Credit Purchase'}
+                  </div>
+                  <div className="font-mono font-extrabold text-[#52f7ad] tabular-nums">
+                    +₹{item.amount}
+                  </div>
+                  <div>{renderCreditStatus(item.status)}</div>
+                  <div className="font-mono text-[12px] text-[#d6c2c7] text-right truncate">
+                    {item.utr || '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Mobile Stacked Cards */}
+            <div className="md:hidden space-y-2.5">
+              {creditHistory.map((item, idx) => (
+                <div key={item.id || idx} className="ga-row p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[13.5px] text-white truncate">
+                        {item.type || 'Credit Purchase'}
+                      </div>
+                      <div className="text-[11.5px] font-mono text-[#b89fa5] mt-0.5">
+                        {item.created_at || item.date || 'Today'}
+                      </div>
+                    </div>
+                    {renderCreditStatus(item.status)}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+                    <div className="font-mono font-extrabold text-[15px] text-[#52f7ad] tabular-nums">
+                      +₹{item.amount}
+                    </div>
+                    <div className="font-mono text-[11.5px] text-[#d6c2c7] truncate">
+                      {item.utr || '—'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* BUY CREDITS AMOUNT MODAL */}
       {isBuyCreditsOpen && (
-        <div className="hp-w-modal-scrim" onClick={() => !isSubmittingBuy && setIsBuyCreditsOpen(false)}>
-          <div className="hp-w-credit-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="hp-w-modal-head">
-              <div className="hp-w-modal-head-icon">
-                <QrCode />
+        <div
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
+          style={{ WebkitBackdropFilter: 'blur(8px)', backdropFilter: 'blur(8px)' }}
+          onClick={() => !isSubmittingBuy && setIsBuyCreditsOpen(false)}
+        >
+          <div
+            className="ga-modal w-full sm:max-w-[440px] rounded-t-[24px] sm:rounded-[24px] border border-white/[0.15] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+            style={{
+              background: 'linear-gradient(180deg, rgba(30, 12, 18, 0.94), rgba(12, 4, 7, 0.96))',
+              WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+              backdropFilter: 'blur(20px) saturate(140%)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-white/[0.10]">
+              <div className="w-10 h-10 rounded-[14px] bg-[#ff4d6d]/18 border border-[#ff4d6d]/35 flex items-center justify-center text-[#ff8ca3] shrink-0">
+                <QrCode className="w-5 h-5" />
               </div>
-              <div className="hp-w-modal-head-text">
-                <div className="hp-w-modal-title">Buy Hamro Credits</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[16px] font-extrabold text-white">Buy Hamro Credits</div>
               </div>
               <button
                 type="button"
                 disabled={isSubmittingBuy}
                 onClick={() => setIsBuyCreditsOpen(false)}
-                className="hp-w-modal-close"
+                className="w-9 h-9 rounded-[12px] bg-white/[0.06] border border-white/[0.12] flex items-center justify-center text-[#d6c2c7] hover:text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
+                aria-label="Close"
               >
-                <X />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="hp-w-credit-body">
-              <p style={{ fontSize: '12px', color: 'var(--hp-w-muted)', marginBottom: '14px', lineHeight: 1.45 }}>
-                Choose a whole number amount from <strong style={{ color: '#fff' }}>₹10</strong> to <strong style={{ color: '#fff' }}>₹10,000</strong> (₹1 = 1 credit). Pay via UPI QR for automatic activation.
+            <div className="p-5 space-y-4">
+              <p className="text-[13px] text-[#b89fa5] leading-relaxed">
+                Choose a whole number amount from <strong className="text-white">₹10</strong> to{' '}
+                <strong className="text-white">₹10,000</strong> (₹1 = 1 credit). Pay via UPI QR for automatic activation.
               </p>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+              <div className="flex flex-wrap gap-2">
                 {CREDIT_PRESETS.map((preset) => {
                   const selected = Number(buyAmount) === preset;
                   return (
@@ -628,17 +708,11 @@ export default function WalletView({
                         setBuyAmount(String(preset));
                         setBuyError(null);
                       }}
-                      style={{
-                        padding: '7px 12px',
-                        borderRadius: '10px',
-                        fontSize: '12px',
-                        fontWeight: 800,
-                        fontFamily: 'monospace',
-                        cursor: 'pointer',
-                        background: selected ? 'rgba(255, 30, 75, 0.24)' : 'rgba(255, 255, 255, 0.05)',
-                        border: `1px solid ${selected ? '#ff2d55' : 'rgba(255, 255, 255, 0.12)'}`,
-                        color: selected ? '#fff' : '#d4c2c7',
-                      }}
+                      className={`px-3.5 py-2 rounded-[12px] text-[12.5px] font-extrabold font-mono border transition-all cursor-pointer tabular-nums ${
+                        selected
+                          ? 'bg-[#ff1e4b]/25 border-[#ff4d6d] text-white'
+                          : 'bg-white/[0.05] border-white/[0.12] text-[#d6c2c7] hover:bg-white/[0.10]'
+                      }`}
                     >
                       ₹{preset.toLocaleString('en-IN')}
                     </button>
@@ -646,50 +720,55 @@ export default function WalletView({
                 })}
               </div>
 
-              <form onSubmit={handleBuyCreditsSubmit} noValidate>
-                <div className="hp-w-field">
-                  <div className="hp-w-field-label">
+              <form onSubmit={handleBuyCreditsSubmit} noValidate className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[12px] font-bold text-[#d6c2c7] flex items-center gap-1">
                     <span>Credit Amount (₹10 – ₹10,000)</span>
-                    <span className="req">*</span>
-                  </div>
-                  <div className="hp-w-input-wrap-f">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={buyAmount}
-                      disabled={isSubmittingBuy}
-                      onChange={(e) => {
-                        setBuyAmount(e.target.value.replace(/[^0-9]/g, ''));
-                        if (buyError) setBuyError(null);
-                      }}
-                      className="hp-w-input-field mono"
-                      placeholder="500"
-                    />
-                  </div>
+                    <span className="text-[#ff4d6d]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={buyAmount}
+                    disabled={isSubmittingBuy}
+                    onChange={(e) => {
+                      setBuyAmount(e.target.value.replace(/[^0-9]/g, ''));
+                      if (buyError) setBuyError(null);
+                    }}
+                    className="ga-input w-full px-4 py-3 text-[15px] font-mono font-bold tabular-nums"
+                    placeholder="500"
+                  />
                 </div>
 
                 {buyError && (
-                  <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255, 30, 75, 0.14)', border: '1px solid rgba(255, 45, 85, 0.45)', color: '#ffb3c1', fontSize: '12px', marginBottom: '12px' }}>
-                    <AlertCircle style={{ width: 15, height: 15, flexShrink: 0, marginTop: '1px' }} />
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 p-3 rounded-[14px] bg-[#ff1e4b]/14 border border-[#ff4d6d]/40 text-[#ffb3c1] text-[12.5px]"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#ff7a93]" />
                     <span>{buyError}</span>
                   </div>
                 )}
 
-                <div className="hp-w-modal-foot" style={{ borderTop: 'none', padding: '12px 0 0' }}>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={isSubmittingBuy}
                     onClick={() => setIsBuyCreditsOpen(false)}
-                    className="hp-w-modal-btn hp-w-btn-cancel"
+                    className="ga-btn-ghost py-2.5 px-4 text-[13px] font-bold"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingBuy}
-                    className="hp-w-modal-btn hp-w-btn-proceed"
+                    className="ga-btn-primary py-2.5 px-4 text-[13px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
-                    {isSubmittingBuy ? <Loader2 className="animate-spin" /> : <span>Pay via UPI QR</span>}
+                    {isSubmittingBuy ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <span>Pay via UPI QR</span>
+                    )}
                   </button>
                 </div>
               </form>
@@ -700,73 +779,94 @@ export default function WalletView({
 
       {/* CONVERT BONUS MODAL */}
       {isConvertBonusOpen && (
-        <div className="hp-w-modal-scrim" onClick={() => !isSubmittingConvert && setIsConvertBonusOpen(false)}>
-          <div className="hp-w-credit-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="hp-w-modal-head">
-              <div className="hp-w-modal-head-icon">
-                <Coins />
+        <div
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
+          style={{ WebkitBackdropFilter: 'blur(8px)', backdropFilter: 'blur(8px)' }}
+          onClick={() => !isSubmittingConvert && setIsConvertBonusOpen(false)}
+        >
+          <div
+            className="ga-modal w-full sm:max-w-[440px] rounded-t-[24px] sm:rounded-[24px] border border-white/[0.15] shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+            style={{
+              background: 'linear-gradient(180deg, rgba(30, 16, 12, 0.94), rgba(12, 5, 7, 0.96))',
+              WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+              backdropFilter: 'blur(20px) saturate(140%)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-white/[0.10]">
+              <div className="w-10 h-10 rounded-[14px] bg-[#ffb834]/18 border border-[#ffb834]/35 flex items-center justify-center text-[#ffca63] shrink-0">
+                <Coins className="w-5 h-5" />
               </div>
-              <div className="hp-w-modal-head-text">
-                <div className="hp-w-modal-title">Convert Bonus to Credits</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[16px] font-extrabold text-white">Convert Bonus to Credits</div>
               </div>
               <button
                 type="button"
                 disabled={isSubmittingConvert}
                 onClick={() => setIsConvertBonusOpen(false)}
-                className="hp-w-modal-close"
+                className="w-9 h-9 rounded-[12px] bg-white/[0.06] border border-white/[0.12] flex items-center justify-center text-[#d6c2c7] hover:text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
+                aria-label="Close"
               >
-                <X />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="hp-w-credit-body">
-              <p style={{ fontSize: '12.5px', color: 'var(--hp-w-muted)', marginBottom: '14px' }}>
-                Available Bonus: <strong style={{ color: '#fff' }}>₹{bonusBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
-              </p>
+            <div className="p-5 space-y-4">
+              <div className="ga-surface-inset px-4 py-3 flex items-center justify-between text-[13px]">
+                <span className="text-[#b89fa5]">Available Bonus</span>
+                <strong className="font-mono text-[#ffca63] tabular-nums">
+                  ₹{bonusBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </strong>
+              </div>
 
-              <form onSubmit={handleConvertBonusSubmit} noValidate>
-                <div className="hp-w-field">
-                  <div className="hp-w-field-label">
+              <form onSubmit={handleConvertBonusSubmit} noValidate className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[12px] font-bold text-[#d6c2c7] flex items-center gap-1">
                     <span>Amount to Convert (₹)</span>
-                    <span className="req">*</span>
-                  </div>
-                  <div className="hp-w-input-wrap-f">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={convertBonusAmt}
-                      disabled={isSubmittingConvert}
-                      onChange={(e) => {
-                        setConvertBonusAmt(e.target.value);
-                        if (convertBonusError) setConvertBonusError(null);
-                      }}
-                      className="hp-w-input-field"
-                    />
-                  </div>
+                    <span className="text-[#ff4d6d]">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={convertBonusAmt}
+                    disabled={isSubmittingConvert}
+                    onChange={(e) => {
+                      setConvertBonusAmt(e.target.value);
+                      if (convertBonusError) setConvertBonusError(null);
+                    }}
+                    className="ga-input w-full px-4 py-3 text-[15px] font-mono font-bold tabular-nums"
+                  />
                 </div>
 
                 {convertBonusError && (
-                  <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255, 30, 75, 0.14)', border: '1px solid rgba(255, 45, 85, 0.45)', color: '#ffb3c1', fontSize: '12px', marginBottom: '12px' }}>
-                    <AlertCircle style={{ width: 15, height: 15, flexShrink: 0, marginTop: '1px' }} />
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 p-3 rounded-[14px] bg-[#ff1e4b]/14 border border-[#ff4d6d]/40 text-[#ffb3c1] text-[12.5px]"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#ff7a93]" />
                     <span>{convertBonusError}</span>
                   </div>
                 )}
 
-                <div className="hp-w-modal-foot" style={{ borderTop: 'none', padding: '12px 0 0' }}>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={isSubmittingConvert}
                     onClick={() => setIsConvertBonusOpen(false)}
-                    className="hp-w-modal-btn hp-w-btn-cancel"
+                    className="ga-btn-ghost py-2.5 px-4 text-[13px] font-bold"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingConvert}
-                    className="hp-w-modal-btn hp-w-btn-proceed"
+                    className="ga-btn-primary py-2.5 px-4 text-[13px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
                   >
-                    {isSubmittingConvert ? <Loader2 className="animate-spin" /> : <span>Confirm Conversion</span>}
+                    {isSubmittingConvert ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <span>Confirm Conversion</span>
+                    )}
                   </button>
                 </div>
               </form>
@@ -794,5 +894,3 @@ export default function WalletView({
     </div>
   );
 }
-
-

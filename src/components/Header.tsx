@@ -35,12 +35,13 @@ function HeaderInner({
       case 'pricing': return 'Upgrade Plan';
       case 'store': return 'My Store';
       case 'store-customize': return 'Store Customization';
-      case 'fampay': return 'FamPay Connect';
-      case 'amazon': return 'Amazon Pay';
-      case 'paytm': return 'Paytm Connect';
+      case 'fampay': return 'Cashier Connect';
+      case 'amazon': return 'Cashier Connect';
+      case 'paytm': return 'Cashier Connect';
       case 'support': return 'Support Desk';
       case 'referral': return 'Refer & Earn';
       case 'promo': return 'Promo Code';
+      case 'backup': return 'Data Backup';
       default: return null;
     }
   };
@@ -48,46 +49,46 @@ function HeaderInner({
   const pageTitle = getViewTitle();
 
   return (
-    <header className="hp-header sticky top-0 bg-[#0b0204]/96 border-b border-[rgba(255,45,85,0.18)] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 z-20 shadow-lg">
+    <header className="hp-header sticky top-0 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 z-30">
       {/* Menu Trigger & Section Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
+          type="button"
           onClick={onOpenSidebar}
-          className="hp-menu-btn w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95 shrink-0"
-          aria-label="Open navigation menu"
+          className="hp-menu-btn w-10 h-10 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+          aria-label="Toggle navigation menu"
           title="Toggle Navigation Menu"
         >
-          <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+          <PanelLeft className="w-[18px] h-[18px] stroke-[2.2]" />
         </button>
         {pageTitle && (
-          <span className="font-display text-sm sm:text-base font-bold text-white tracking-tight truncate">
+          <span className="text-[15px] sm:text-[17px] font-extrabold text-[#fff2f4] tracking-tight truncate">
             {pageTitle}
           </span>
         )}
       </div>
 
-      {/* Right-aligned Stats and Quick controls */}
-      <div className="flex items-center gap-2 md:gap-3 shrink-0">
-        {/* Mobile quick-credits pill */}
+      {/* Right-aligned Credits Pill & Notification Bell */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={() => onViewChange('wallet')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-black/45 border border-[rgba(255,45,85,0.22)] hover:border-[rgba(255,45,85,0.45)] hover:bg-[rgba(255,30,75,0.08)] rounded-xl text-[11px] font-extrabold text-[#fff2f4] tabular-nums whitespace-nowrap cursor-pointer transition active:scale-95"
+          className="flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[rgba(255,184,52,0.12)] border border-[rgba(255,184,52,0.34)] hover:bg-[rgba(255,184,52,0.18)] hover:border-[rgba(255,184,52,0.52)] text-[12px] font-extrabold text-[#fff2f4] tabular-nums whitespace-nowrap cursor-pointer transition active:scale-95"
           title="Hamro Credits"
         >
-          <FontAwesomeIcon icon={faBolt} className="text-[12px] text-amber-400 shrink-0" />
+          <FontAwesomeIcon icon={faBolt} className="text-[12px] text-[#ffb834] shrink-0" />
           <span>₹ {displayCredits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </button>
 
-        {/* Notifications Icon (Clickable to change view) */}
         <button
+          type="button"
           onClick={() => onViewChange('notifications')}
-          className="relative p-2 rounded-xl text-[#b89fa5] hover:text-[#ff94a7] hover:bg-[rgba(255,30,75,0.08)] border border-[rgba(255,45,85,0.2)] transition-colors active:scale-95 cursor-pointer"
+          className="relative w-10 h-10 flex items-center justify-center rounded-[14px] bg-[rgba(255,242,244,0.07)] border border-[rgba(255,242,244,0.13)] text-[#b89fa5] hover:text-[#fff2f4] hover:border-[rgba(255,77,109,0.45)] hover:bg-[rgba(255,242,244,0.11)] transition active:scale-95 cursor-pointer shrink-0"
           aria-label="View notifications"
         >
           <FontAwesomeIcon icon={faBell} className="text-[15px]" />
           {unreadNotifications > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ff1e4b] shadow-[0_0_8px_#ff1e4b] ring-2 ring-[#0b0204]" />
+            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#ff1e4b] ring-2 ring-[#12060a]" />
           )}
         </button>
       </div>

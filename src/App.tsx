@@ -59,9 +59,15 @@ const isPreviewPathname = (p: string) =>
   p === '/preview' || p === '/preview.html' || p.startsWith('/preview/');
 
 const ViewLoader = () => (
-  <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
-    <div className="w-40 h-3.5 rounded-lg bg-white/10 animate-pulse" />
-    <div className="w-56 h-2.5 rounded-lg bg-white/5 animate-pulse" />
+  <div className="p-5 sm:p-8 max-w-6xl mx-auto space-y-5">
+    <div className="h-8 w-48 ga-skeleton" />
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="h-28 ga-skeleton !rounded-[24px]" />
+      <div className="h-28 ga-skeleton !rounded-[24px]" />
+      <div className="h-28 ga-skeleton !rounded-[24px]" />
+      <div className="h-28 ga-skeleton !rounded-[24px]" />
+    </div>
+    <div className="h-64 ga-skeleton !rounded-[24px]" />
   </div>
 );
 
@@ -275,8 +281,10 @@ export default function App() {
     support: { status: 'SIMULATED', route: 'POST /api/support' }
   });
 
-  // UI Control states
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // UI Control states — open by default on desktop (>=1100px), closed drawer on mobile
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1100 : false
+  );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   // --- Global Toasts handlers ---
@@ -950,7 +958,14 @@ export default function App() {
     showToast('Transactions ledger CSV file downloaded successfully.', 'success');
   };
 
-  const handleOpenSidebar = useCallback(() => setIsSidebarOpen(true), []);
+  const handleOpenSidebar = useCallback(() => {
+    setIsSidebarOpen(prev => {
+      if (typeof window !== 'undefined' && window.innerWidth >= 1100) {
+        return !prev;
+      }
+      return true;
+    });
+  }, []);
   const handleCloseSidebar = useCallback(() => setIsSidebarOpen(false), []);
   const handleDashboardRefresh = useCallback(() => refreshWorkspaceData({ silent: false, force: true }), [refreshWorkspaceData]);
   const handleSilentRefresh = useCallback(() => refreshWorkspaceData({ silent: true, force: true }), [refreshWorkspaceData]);
@@ -1350,8 +1365,8 @@ export default function App() {
       {/* Main viewport area */}
       <div className="main-area">
         {gatewayMode === 'test' && (
-          <div className="bg-amber-950/40 border-b border-amber-800/50 p-3 text-center text-amber-200 text-sm font-bold flex items-center justify-center gap-3">
-            <span>TEST MODE is ON: real payments for API orders are disabled.</span>
+          <div className="bg-[rgba(255,184,52,0.12)] backdrop-blur-md border-b border-[rgba(255,184,52,0.32)] px-4 py-2.5 text-center text-[#ffca63] text-[13px] font-bold flex flex-wrap items-center justify-center gap-3">
+            <span>Test mode is active: real payments for API orders are paused.</span>
             <button
               onClick={async () => {
                 try {
@@ -1362,7 +1377,7 @@ export default function App() {
                   setCurrentView('developer');
                 }
               }}
-              className="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[12px] bg-[#ffb834] hover:brightness-110 text-[#12060a] text-xs font-extrabold transition cursor-pointer"
             >
               Switch to Live
             </button>
@@ -1571,22 +1586,26 @@ export default function App() {
       {/* MODAL 1C: Unsaved Store Design Guard */}
       {pendingUnsavedNavView && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/90"
+          className="ga-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070102]/75 backdrop-blur-md"
           onClick={() => setPendingUnsavedNavView(null)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl bg-[#160409] border border-rose-500/35 p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-sm rounded-[24px] border border-[rgba(255,242,244,0.14)] p-6 space-y-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
+            style={{
+              background: 'linear-gradient(165deg, rgba(28, 12, 18, 0.94), rgba(12, 4, 7, 0.96))',
+              backdropFilter: 'blur(20px) saturate(140%)',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-black text-white">Unsaved design changes</h3>
-            <p className="text-xs text-[#d4c2c7] leading-relaxed">
+            <h3 className="text-[15px] font-extrabold text-[#fff2f4]">Unsaved design changes</h3>
+            <p className="text-[13px] text-[#b89fa5] leading-relaxed">
               You have unsaved changes in Store Customization. Leave this page and discard them?
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setPendingUnsavedNavView(null)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
+                className="ga-btn-ghost px-4 py-2 text-xs font-bold"
               >
                 Stay
               </button>
@@ -1598,7 +1617,7 @@ export default function App() {
                   setHasUnsavedStoreDesign(false);
                   setCurrentView(target);
                 }}
-                className="px-4 py-2 rounded-xl bg-[#ff1e4b] hover:brightness-110 text-xs font-black text-white cursor-pointer"
+                className="ga-btn-primary px-4 py-2 text-xs font-extrabold"
               >
                 Discard &amp; Leave
               </button>
@@ -1612,33 +1631,33 @@ export default function App() {
         isOpen={activeModal === 'api_settings'}
         onClose={() => setActiveModal(null)}
         title={
-          <span className="flex items-center gap-2">
-            <span className="w-6.5 h-6.5 bg-slate-100 text-slate-600 rounded-lg flex items-center justify-center">
-              <Cloud className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <span className="flex items-center gap-2.5">
+            <span className="w-8 h-8 bg-[rgba(91,141,255,0.16)] border border-[rgba(91,141,255,0.32)] text-[#8eb2ff] rounded-[11px] flex items-center justify-center">
+              <Cloud className="w-4 h-4 shrink-0" />
             </span>
             Cloud API Connection
           </span>
         }
         footer={
           <>
-            <button 
+            <button
               onClick={() => {
                 setModalApiUrlInput(DEFAULT_API_BASE);
                 showToast('Reset endpoint URL to HamroPay production.', 'info');
               }}
-              className="px-3.5 py-2 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-500 outline-none mr-auto cursor-pointer"
+              className="ga-btn-ghost px-3.5 py-2 text-xs font-bold mr-auto"
             >
               Reset to Default
             </button>
-            <button 
+            <button
               onClick={() => setActiveModal(null)}
-              className="px-3.5 py-2 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-600 outline-none cursor-pointer"
+              className="ga-btn-ghost px-3.5 py-2 text-xs font-bold"
             >
               Cancel
             </button>
-            <button 
+            <button
               onClick={handleSaveApiSettings}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/10 active:scale-95 outline-none cursor-pointer"
+              className="ga-btn-primary px-4 py-2 text-xs font-extrabold"
             >
               Apply Settings
             </button>
@@ -1646,26 +1665,26 @@ export default function App() {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-2xl">
-            <div className="space-y-0.5">
-              <span className="block text-xs font-bold text-slate-800">Enable Remote Cloud Sync</span>
-              <span className="block text-[10px] text-slate-400 font-semibold leading-tight">
+          <div className="flex items-center justify-between gap-3 p-3.5 ga-surface-inset">
+            <div className="space-y-0.5 min-w-0">
+              <span className="block text-[13px] font-bold text-[#fff2f4]">Enable Remote Cloud Sync</span>
+              <span className="block text-[11.5px] text-[#b89fa5] leading-snug">
                 Route collections, ledger, and payouts to remote backend API.
               </span>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input 
-                type="checkbox" 
-                checked={modalApiEnabledInput} 
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={modalApiEnabledInput}
                 onChange={(e) => setModalApiEnabledInput(e.target.checked)}
-                className="sr-only peer" 
+                className="sr-only peer"
               />
-              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
+              <div className="w-10 h-5.5 bg-white/15 border border-white/15 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4.5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#ff1e4b] peer-checked:border-[#ff4d6d]"></div>
             </label>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="apiUrlInput" className="block text-xs font-bold text-slate-700 uppercase">
+            <label htmlFor="apiUrlInput" className="block text-[11.5px] font-bold text-[#d9c4ca]">
               HamroPay Backend URL
             </label>
             <div className="relative">
@@ -1676,15 +1695,15 @@ export default function App() {
                 value={modalApiUrlInput}
                 onChange={(e) => setModalApiUrlInput(e.target.value)}
                 disabled={!modalApiEnabledInput}
-                className="w-full text-xs pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 placeholder:text-slate-400 bg-white focus:border-rose-500 focus:outline-none transition-all font-semibold disabled:bg-slate-50 disabled:text-slate-400"
+                className="ga-input w-full text-[12.5px] pl-9 pr-3.5 py-2.5 font-semibold disabled:opacity-45"
                 required
               />
-              <Wifi className={`absolute left-2.5 top-3 w-4 h-4 ${modalApiEnabledInput ? 'text-slate-400' : 'text-slate-300'}`} />
+              <Wifi className={`absolute left-3 top-3 w-4 h-4 ${modalApiEnabledInput ? 'text-[#b89fa5]' : 'text-[#6d545a]'}`} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="apiTokenInput" className="block text-xs font-bold text-slate-700 uppercase">
+            <label htmlFor="apiTokenInput" className="block text-[11.5px] font-bold text-[#d9c4ca]">
               Authentication Token (Bearer JWT)
             </label>
             <div className="relative">
@@ -1695,18 +1714,18 @@ export default function App() {
                 value={modalApiTokenInput}
                 onChange={(e) => setModalApiTokenInput(e.target.value)}
                 disabled={!modalApiEnabledInput}
-                className="w-full text-xs pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 placeholder:text-slate-400 bg-white focus:border-rose-500 focus:outline-none transition-all font-semibold disabled:bg-slate-50 disabled:text-slate-400 font-mono"
+                className="ga-input w-full text-[12.5px] pl-9 pr-3.5 py-2.5 font-mono font-semibold disabled:opacity-45"
               />
-              <Key className={`absolute left-2.5 top-3.5 w-4 h-4 ${modalApiEnabledInput ? 'text-slate-400' : 'text-slate-300'}`} />
+              <Key className={`absolute left-3 top-3 w-4 h-4 ${modalApiEnabledInput ? 'text-[#b89fa5]' : 'text-[#6d545a]'}`} />
             </div>
           </div>
 
-          <div className="flex gap-2.5 bg-sky-50 border border-sky-100 text-sky-900/80 rounded-xl p-3.5 text-xs leading-normal font-semibold">
-            <Info className="w-4.5 h-4.5 text-sky-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <span className="block font-bold text-sky-950">Intelligent Sandbox Fallback</span>
-              <span className="block text-slate-500 font-medium leading-relaxed">
-                If the remote API endpoint is offline, unreachable, or blocks requests due to cross-origin policies (CORS), the application seamlessly falls back to local sandbox storage. This keeps your interface beautiful and functional under any network condition!
+          <div className="flex gap-2.5 bg-[rgba(91,141,255,0.10)] border border-[rgba(91,141,255,0.28)] text-[#d7e3ff] rounded-[16px] p-3.5 text-[12px] leading-relaxed">
+            <Info className="w-4 h-4 text-[#8eb2ff] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="block font-bold text-white">Intelligent Sandbox Fallback</span>
+              <span className="block text-[#b89fa5]">
+                If the remote API endpoint is offline, unreachable, or blocks requests, the workspace falls back to local storage so your UI stays responsive.
               </span>
             </div>
           </div>

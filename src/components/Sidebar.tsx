@@ -70,15 +70,20 @@ function SidebarInner({
   };
 
   const handleNavClick = (viewId: string) => {
+    const closeIfMobile = () => {
+      if (typeof window !== 'undefined' && window.innerWidth < 1100) {
+        onClose();
+      }
+    };
     if ((viewId === 'api-docs' || viewId === 'api-integration') && !apiDocsLocked) {
       if (typeof window !== 'undefined') {
         window.open('/docs.html', '_blank', 'noopener,noreferrer');
       }
-      onClose();
+      closeIfMobile();
       return;
     }
     onViewChange(viewId);
-    onClose();
+    closeIfMobile();
   };
 
   // Determine dynamic user info according to logged-in user
@@ -107,16 +112,18 @@ function SidebarInner({
       >
         <div className="hp-sidebar-inner flex flex-col h-full">
           {/* Close button header */}
-          <div className="hp-side-head flex items-center justify-between pb-3 mb-2 border-b border-[rgba(255,45,85,0.18)] shrink-0">
-            <div className="text-xs font-bold uppercase tracking-wider text-[rgba(255,242,244,0.7)]">
-              Navigation
+          <div className="hp-side-head flex items-center justify-between pb-3 mb-3 border-b border-[rgba(255,242,244,0.10)] shrink-0">
+            <div className="text-[14px] font-extrabold tracking-tight text-[#fff2f4]">
+              HamroPay
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="hp-close-btn p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="hp-close-btn w-9 h-9 rounded-[12px] flex items-center justify-center bg-[rgba(255,242,244,0.06)] border border-[rgba(255,242,244,0.12)] text-[#b89fa5] hover:text-white hover:border-[rgba(255,77,109,0.45)] transition-colors cursor-pointer"
+              aria-label="Close navigation menu"
               title="Close Sidebar"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -482,7 +489,7 @@ function SidebarInner({
             </div>
 
             {/* Divider */}
-            <div className="my-2 border-t border-[rgba(255,45,85,0.18)]" />
+            <div className="my-2 border-t border-[rgba(255,242,244,0.10)]" />
 
             {/* Upgrade Plan (highlighted) */}
             <div
@@ -695,16 +702,11 @@ function SidebarInner({
             </div>
 
             {/* Divider */}
-            <div className="my-2 border-t border-[rgba(255,45,85,0.18)]" />
+            <div className="my-2 border-t border-[rgba(255,242,244,0.10)]" />
 
-            {/* Profile (highlighted) */}
+            {/* Profile */}
             <div
               className={`hp-nav-item ${currentView === 'profile' ? 'active' : ''}`}
-              style={{
-                background: 'linear-gradient(135deg, rgba(255,30,75,0.14), rgba(255,30,75,0.04))',
-                borderColor: 'rgba(255,60,95,0.4)',
-                boxShadow: '0 4px 18px rgba(255,30,75,0.14)'
-              }}
               onClick={() => handleNavClick('profile')}
             >
               <span

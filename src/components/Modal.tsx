@@ -13,37 +13,50 @@ export default function Modal({ isOpen, onClose, title, children, footer }: Moda
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" aria-modal="true" role="dialog">
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+    <div
+      className="ga-modal fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      aria-modal="true"
+      role="dialog"
+    >
+      {/* Frosted Aurora Backdrop */}
+      <div
+        className="fixed inset-0 bg-[#070102]/72 backdrop-blur-md transition-opacity"
         onClick={onClose}
       />
-      
-      {/* Modal Box */}
-      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden animate-[pop_0.25s_cubic-bezier(0.16,1,0.3,1)_both] z-10 border border-slate-100">
+
+      {/* Glass Modal Card (bottom sheet on mobile) */}
+      <div
+        className="relative w-full sm:max-w-lg rounded-t-[24px] sm:rounded-[24px] border border-[rgba(255,242,244,0.14)] overflow-hidden z-10 shadow-[0_24px_80px_rgba(0,0,0,0.65)]"
+        style={{
+          background: 'linear-gradient(165deg, rgba(28, 12, 18, 0.94), rgba(12, 4, 7, 0.96))',
+          backdropFilter: 'blur(22px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(22px) saturate(140%)',
+          fontFamily: 'var(--ga-font)',
+        }}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[rgba(255,242,244,0.10)]">
+          <h2 className="text-[16px] font-extrabold text-[#fff2f4] tracking-tight flex items-center gap-2.5 min-w-0">
             {title}
           </h2>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
+            className="w-9 h-9 rounded-[12px] flex items-center justify-center bg-[rgba(255,242,244,0.06)] border border-[rgba(255,242,244,0.12)] text-[#b89fa5] hover:text-white hover:border-[rgba(255,77,109,0.45)] transition cursor-pointer shrink-0"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 max-h-[60vh] overflow-y-auto text-sm text-slate-600">
+        <div className="px-5 sm:px-6 py-5 max-h-[68vh] overflow-y-auto text-[13.5px] text-[#e6d6da]">
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex justify-end gap-2.5 px-6 py-4 bg-slate-50 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 px-5 sm:px-6 py-4 bg-[rgba(7,1,2,0.42)] border-t border-[rgba(255,242,244,0.10)]">
             {footer}
           </div>
         )}

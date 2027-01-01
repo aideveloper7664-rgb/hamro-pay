@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export interface ToastItem {
   id: string | number;
@@ -16,12 +16,12 @@ interface ToastProps {
 
 export default function Toast({ toasts, onRemove }: ToastProps) {
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <div className="fixed bottom-4 right-4 z-[120] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
       {toasts.map(toast => (
-        <ToastCard 
-          key={toast.id} 
-          toast={toast} 
-          onRemove={onRemove} 
+        <ToastCard
+          key={toast.id}
+          toast={toast}
+          onRemove={onRemove}
         />
       ))}
     </div>
@@ -43,30 +43,43 @@ function ToastCard({ toast, onRemove }: ToastCardProps) {
     return () => clearTimeout(timer);
   }, [toast.id, toast.actionLabel, onRemove]);
 
-  const icons = {
-    success: <CheckCircle className="w-5 h-5 text-white fill-emerald-600" />,
-    error: <AlertCircle className="w-5 h-5 text-white fill-rose-600" />,
-    info: <Info className="w-5 h-5 text-white fill-sky-600" />
-  };
-
-  const bgColors = {
-    success: 'bg-emerald-600',
-    error: 'bg-rose-600',
-    info: 'bg-sky-600'
-  };
+  const meta = {
+    success: {
+      icon: <CheckCircle2 className="w-[18px] h-[18px] text-[#2bf29a]" />,
+      chip: 'bg-[rgba(43,242,154,0.14)] border-[rgba(43,242,154,0.32)]',
+      accent: 'border-[rgba(43,242,154,0.35)]',
+      btn: 'bg-[rgba(43,242,154,0.18)] text-[#52f7ad] border-[rgba(43,242,154,0.35)] hover:bg-[rgba(43,242,154,0.28)]',
+    },
+    error: {
+      icon: <AlertCircle className="w-[18px] h-[18px] text-[#ff4d6d]" />,
+      chip: 'bg-[rgba(255,30,75,0.16)] border-[rgba(255,77,109,0.34)]',
+      accent: 'border-[rgba(255,77,109,0.38)]',
+      btn: 'bg-[rgba(255,30,75,0.20)] text-[#ff8fa5] border-[rgba(255,77,109,0.38)] hover:bg-[rgba(255,30,75,0.30)]',
+    },
+    info: {
+      icon: <Info className="w-[18px] h-[18px] text-[#5b8dff]" />,
+      chip: 'bg-[rgba(91,141,255,0.15)] border-[rgba(91,141,255,0.32)]',
+      accent: 'border-[rgba(91,141,255,0.35)]',
+      btn: 'bg-[rgba(91,141,255,0.18)] text-[#99baff] border-[rgba(91,141,255,0.35)] hover:bg-[rgba(91,141,255,0.28)]',
+    },
+  }[toast.type];
 
   return (
-    <div 
-      className={`
-        pointer-events-auto flex items-center justify-between gap-2.5 p-3.5 rounded-xl text-white shadow-xl
-        animate-[toast-in_0.25s_cubic-bezier(0.16,1,0.3,1)_both] border border-white/10
-        ${bgColors[toast.type]}
-      `}
+    <div
+      className={`pointer-events-auto flex items-center justify-between gap-3 p-3.5 rounded-[18px] border text-[#fff2f4] shadow-[0_16px_44px_rgba(0,0,0,0.5)] transition-all ${meta.accent}`}
+      style={{
+        background: 'rgba(20, 8, 13, 0.88)',
+        backdropFilter: 'blur(18px) saturate(140%)',
+        WebkitBackdropFilter: 'blur(18px) saturate(140%)',
+        fontFamily: 'var(--ga-font)',
+      }}
       role="alert"
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <span className="shrink-0">{icons[toast.type]}</span>
-        <span className="text-xs font-bold leading-normal break-words whitespace-normal">
+        <span className={`w-8 h-8 rounded-[11px] border flex items-center justify-center shrink-0 ${meta.chip}`}>
+          {meta.icon}
+        </span>
+        <span className="text-[12.5px] font-semibold leading-snug break-words whitespace-normal text-[#fff2f4]">
           {toast.message}
         </span>
       </div>
@@ -78,15 +91,15 @@ function ToastCard({ toast, onRemove }: ToastCardProps) {
               toast.onAction?.();
               onRemove(toast.id);
             }}
-            className="px-2.5 py-1 rounded-lg bg-white text-rose-700 hover:bg-rose-50 text-[11px] font-semibold shadow-sm transition cursor-pointer"
+            className={`px-2.5 py-1 rounded-[10px] border text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${meta.btn}`}
           >
             {toast.actionLabel}
           </button>
         )}
-        <button 
+        <button
           type="button"
           onClick={() => onRemove(toast.id)}
-          className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer outline-none"
+          className="w-7 h-7 rounded-[9px] flex items-center justify-center text-[#b89fa5] hover:text-white hover:bg-white/10 transition cursor-pointer"
           aria-label="Dismiss toast"
         >
           <X className="w-4 h-4" />

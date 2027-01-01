@@ -210,55 +210,57 @@ export default function PaymentLinksView({
   };
 
   return (
-    <div className="min-h-screen text-[#fff2f4] flex flex-col">
+    <div className="min-h-full text-[#fff2f4] flex flex-col">
       {/* Top Nav */}
-      <header className="topbar">
-        <div className="topbar-left">
+      <header className="hp-header sticky top-0 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 z-30">
+        <div className="flex items-center gap-3 min-w-0">
           <button
-            className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95"
-            aria-label="Open navigation menu"
+            type="button"
+            className="hp-menu-btn w-10 h-10 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+            aria-label="Toggle navigation menu"
             onClick={onOpenSidebar}
             title="Toggle Navigation Menu"
           >
-            <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
+            <PanelLeft className="w-[18px] h-[18px] stroke-[2.2]" />
           </button>
+          <span className="text-[15px] sm:text-[17px] font-extrabold text-[#fff2f4] tracking-tight truncate">
+            Payment Links
+          </span>
         </div>
 
-        <div className="topbar-center">My Links</div>
-
-        <div className="topbar-right">
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            className="icon-btn"
+            type="button"
+            className="relative w-10 h-10 flex items-center justify-center rounded-[14px] bg-[rgba(255,242,244,0.07)] border border-[rgba(255,242,244,0.13)] text-[#b89fa5] hover:text-[#fff2f4] hover:border-[rgba(255,77,109,0.45)] hover:bg-[rgba(255,242,244,0.11)] transition active:scale-95 cursor-pointer"
             aria-label="Notifications"
             onClick={() => onViewChange?.('notifications')}
             title="View Notifications"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
               <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            <span className="badge-dot"></span>
           </button>
         </div>
       </header>
 
-      <div className="page-content animate-[fadeInUp_0.3s_cubic-bezier(0.16,1,0.3,1)_both]">
+      <div className="w-[min(1400px,calc(100%-28px))] sm:w-[min(1400px,calc(100%-40px))] mx-auto py-6 pb-16">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3.5">
-            <div className="w-[46px] h-[46px] rounded-[13px] bg-gradient-to-br from-[#ff1e4b] to-[#b8002c] grid place-items-center text-white shrink-0 shadow-[0_0_22px_rgba(255,30,75,0.5),inset_0_1px_0_rgba(255,255,255,0.18)]">
-              <LinkIcon className="w-[22px] h-[22px]" />
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#ff4d6d] to-[#ff1e4b] grid place-items-center text-white shrink-0 shadow-[0_8px_24px_rgba(255,30,75,0.38)]">
+              <LinkIcon className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#f5eef0] flex items-center gap-2">
-                My Payment Links
+            <div className="min-w-0">
+              <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-[#fff2f4] leading-tight">
+                Payment Links
               </h1>
-              <p className="text-[13px] text-[#a08b92] font-medium mt-0.5">
+              <p className="text-[13px] text-[#b89fa5] font-medium mt-0.5">
                 All payment links you've created.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => {
@@ -270,93 +272,89 @@ export default function PaymentLinksView({
                 } catch { /* ignore */ }
                 onViewChange?.('customize');
               }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#110508] hover:bg-[#1a080d] border border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)] text-[#f5eef0] hover:text-white text-[13px] font-semibold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+              className="ga-btn-ghost flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 text-[13px] font-bold whitespace-nowrap"
               title="Customize Checkout Theme & Page"
             >
               <Palette className="w-4 h-4 text-[#ff4d6d]" />
-              <span>Customize checkout</span>
+              <span>Customize</span>
             </button>
             <button
+              type="button"
               onClick={onCreateNewLink}
-              className="inline-flex items-center justify-center gap-[7px] px-[18px] py-[10px] rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-[13.5px] font-semibold shadow-[0_4px_14px_rgba(255,23,68,0.3)] hover:shadow-[0_8px_20px_rgba(255,23,68,0.45)] active:scale-95 transition-all cursor-pointer relative overflow-hidden whitespace-nowrap"
+              className="ga-btn-primary flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[42px] px-5 py-2 text-[13.5px] font-extrabold whitespace-nowrap"
             >
-              <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              New Link
+              New link
             </button>
           </div>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          {/* Total Links */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#5b8dff]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(91,141,255,0.12)] border border-[rgba(91,141,255,0.28)] grid place-items-center text-[#5b8dff] mb-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
+          <div className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col min-h-[120px]">
+            <div className="w-10 h-10 rounded-[14px] bg-[rgba(91,141,255,0.14)] border border-[rgba(91,141,255,0.30)] grid place-items-center text-[#5b8dff] mb-3.5">
               <LinkIcon className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Total Links</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{totalLinks}</div>
+            <div className="text-[11.5px] font-bold text-[#b89fa5] mb-1">Total Links</div>
+            <div className="text-[24px] font-extrabold tracking-[-0.025em] text-[#fff2f4] tabular-nums mt-auto">{totalLinks}</div>
           </div>
 
-          {/* Active */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#22c55e]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(34,197,94,0.12)] border border-[rgba(34,197,94,0.28)] grid place-items-center text-[#22c55e] mb-3.5">
+          <div className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col min-h-[120px]">
+            <div className="w-10 h-10 rounded-[14px] bg-[rgba(43,242,154,0.13)] border border-[rgba(43,242,154,0.30)] grid place-items-center text-[#2bf29a] mb-3.5">
               <CheckCircle2 className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Active</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{activeLinks}</div>
+            <div className="text-[11.5px] font-bold text-[#b89fa5] mb-1">Active</div>
+            <div className="text-[24px] font-extrabold tracking-[-0.025em] text-[#fff2f4] tabular-nums mt-auto">{activeLinks}</div>
           </div>
 
-          {/* Total Collected */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ffb020]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,176,32,0.12)] border border-[rgba(255,176,32,0.28)] grid place-items-center text-[#ffb020] mb-3.5">
+          <div className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col min-h-[120px]">
+            <div className="w-10 h-10 rounded-[14px] bg-[rgba(255,184,52,0.14)] border border-[rgba(255,184,52,0.30)] grid place-items-center text-[#ffb834] mb-3.5">
               <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 0M8 21c0-5 8-5 8 0M9 12h6" />
               </svg>
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Total Collected</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">₹{totalCollected.toLocaleString('en-IN')}</div>
+            <div className="text-[11.5px] font-bold text-[#b89fa5] mb-1">Total Collected</div>
+            <div className="text-[24px] font-extrabold tracking-[-0.025em] text-[#fff2f4] tabular-nums mt-auto">₹{totalCollected.toLocaleString('en-IN')}</div>
           </div>
 
-          {/* Expired */}
-          <div className="relative p-[18px_20px_16px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] shadow-[0_1px_3px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col min-h-[128px]">
-            <div className="absolute top-0 left-0 w-full h-[3px] bg-[#ff1744]" />
-            <div className="w-[38px] h-[38px] rounded-[10px] bg-[rgba(255,23,68,0.12)] border border-[rgba(255,23,68,0.28)] grid place-items-center text-[#ff4d6d] mb-3.5">
+          <div className="ga-card ga-card-interactive p-4 sm:p-5 flex flex-col min-h-[120px]">
+            <div className="w-10 h-10 rounded-[14px] bg-[rgba(255,30,75,0.14)] border border-[rgba(255,77,109,0.30)] grid place-items-center text-[#ff4d6d] mb-3.5">
               <Clock className="w-[18px] h-[18px]" />
             </div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#a08b92] mb-2">Expired</div>
-            <div className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#f5eef0] tabular-nums mt-auto">{expiredLinks}</div>
+            <div className="text-[11.5px] font-bold text-[#b89fa5] mb-1">Expired</div>
+            <div className="text-[24px] font-extrabold tracking-[-0.025em] text-[#fff2f4] tabular-nums mt-auto">{expiredLinks}</div>
           </div>
         </div>
 
         {/* Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 p-[14px_18px] rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] mb-5">
-          <div className="relative w-full sm:w-[140px]">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full px-[14px] py-[10px] pr-[34px] rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-[#f5eef0] text-[13px] font-semibold outline-none cursor-pointer appearance-none hover:border-[rgba(255,23,68,0.45)] focus:border-[#ff1744]"
-            >
-              <option value="All" className="bg-[#110508] text-[#f5eef0]">All</option>
-              <option value="Active" className="bg-[#110508] text-[#f5eef0]">Active</option>
-              <option value="Expired" className="bg-[#110508] text-[#f5eef0]">Expired</option>
-              <option value="Disabled" className="bg-[#110508] text-[#f5eef0]">Disabled</option>
-            </select>
-            <div className="absolute right-[14px] top-1/2 -translate-y-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-[#a08b92] pointer-events-none" />
+        <div className="ga-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 sm:p-4 mb-5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+            {(['All', 'Active', 'Expired', 'Disabled'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`min-h-[38px] px-3.5 rounded-[12px] text-[12.5px] font-bold transition whitespace-nowrap shrink-0 cursor-pointer border ${
+                  statusFilter === tab
+                    ? 'bg-gradient-to-br from-[rgba(255,77,109,0.28)] to-[rgba(255,30,75,0.14)] border-[rgba(255,77,109,0.48)] text-white'
+                    : 'bg-transparent border-transparent text-[#b89fa5] hover:text-white hover:bg-[rgba(255,242,244,0.06)]'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
           </div>
 
-          <div className="relative flex-1 w-full max-w-[340px]">
-            <Search className="absolute left-[12px] top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#736067]" />
+          <div className="relative flex-1 w-full sm:max-w-[320px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#b89fa5]" />
             <input
               type="text"
               placeholder="Search title..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-[38px] pr-[14px] py-[10px] rounded-[10px] bg-[#0a0204] border border-[rgba(255,23,68,0.22)] text-[#f5eef0] text-[13px] font-medium placeholder:text-[#736067] outline-none focus:border-[#ff1744] transition-all"
+              className="ga-input w-full h-10 pl-10 pr-3.5 text-[13px] font-semibold"
             />
           </div>
         </div>
@@ -365,30 +363,27 @@ export default function PaymentLinksView({
         {isLoading && paymentLinks.length === 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {[0, 1, 2].map((idx) => (
-              <div
-                key={idx}
-                className="p-5 rounded-[18px] bg-gradient-to-br from-[rgba(24,6,10,0.88)] to-[rgba(12,2,6,0.96)] border border-[rgba(255,45,85,0.18)] flex flex-col gap-4 animate-pulse"
-              >
+              <div key={idx} className="ga-row p-5 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="h-4 w-32 rounded bg-white/10" />
-                  <div className="h-6 w-16 rounded-lg bg-white/10" />
+                  <div className="h-4 w-32 ga-skeleton" />
+                  <div className="h-6 w-16 ga-skeleton !rounded-full" />
                 </div>
                 <div className="flex items-end justify-between gap-3">
                   <div className="space-y-1.5">
-                    <div className="h-3 w-12 rounded bg-white/5" />
-                    <div className="h-7 w-24 rounded bg-white/10" />
+                    <div className="h-3 w-12 ga-skeleton" />
+                    <div className="h-7 w-24 ga-skeleton" />
                   </div>
                   <div className="space-y-1.5 items-end flex flex-col">
-                    <div className="h-3 w-12 rounded bg-white/5" />
-                    <div className="h-4 w-16 rounded bg-white/10" />
+                    <div className="h-3 w-12 ga-skeleton" />
+                    <div className="h-4 w-16 ga-skeleton" />
                   </div>
                 </div>
-                <div className="h-9 w-full rounded-xl bg-white/5" />
+                <div className="h-9 w-full ga-skeleton" />
                 <div className="flex items-center gap-1.5">
-                  <div className="h-9 flex-1 rounded-xl bg-white/10" />
-                  <div className="h-9 w-9 rounded-xl bg-white/5" />
-                  <div className="h-9 w-9 rounded-xl bg-white/5" />
-                  <div className="h-9 w-9 rounded-xl bg-white/5" />
+                  <div className="h-9 flex-1 ga-skeleton" />
+                  <div className="h-9 w-9 ga-skeleton" />
+                  <div className="h-9 w-9 ga-skeleton" />
+                  <div className="h-9 w-9 ga-skeleton" />
                 </div>
               </div>
             ))}
@@ -418,15 +413,9 @@ export default function PaymentLinksView({
               return (
                 <article
                   key={link.id}
-                  className={`relative p-5 rounded-[14px] bg-[#110508] border transition-all flex flex-col gap-4 ${
+                  className={`ga-row relative p-5 flex flex-col gap-4 !rounded-[20px] ${
                     isMenuOpen ? 'z-30' : 'z-0'
-                  } ${
-                    expired || isUsedUp
-                      ? 'border-[rgba(255,23,68,0.16)] opacity-85'
-                      : link.active
-                        ? 'border-[rgba(255,23,68,0.22)] hover:border-[rgba(255,23,68,0.45)]'
-                        : 'border-white/10 opacity-75'
-                  }`}
+                  } ${expired || isUsedUp || !link.active ? 'opacity-85' : ''}`}
                 >
                   {/* Row 1: Title & Status */}
                   <div className="flex items-center justify-between gap-3">
@@ -708,35 +697,32 @@ export default function PaymentLinksView({
             })}
           </div>
         ) : (
-          <div className="rounded-[14px] bg-[#110508] border border-[rgba(255,23,68,0.22)] py-[64px] px-[24px] pb-[72px] flex flex-col items-center justify-center text-center gap-[14px] min-h-[420px]">
-            <div className="w-[80px] h-[80px] grid place-items-center text-[rgba(255,23,68,0.38)] mb-[6px]">
-              <svg className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
+          <div className="ga-card py-16 px-6 flex flex-col items-center justify-center text-center gap-3.5 min-h-[380px]">
+            <div className="w-16 h-16 rounded-[20px] bg-[rgba(255,242,244,0.06)] border border-[rgba(255,242,244,0.12)] grid place-items-center text-[rgba(255,77,109,0.65)] mb-1">
+              <LinkIcon className="w-7 h-7" />
             </div>
             {paymentLinks.length === 0 && !hasActiveCashier ? (
               <>
-                <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">
+                <div className="text-[17px] font-extrabold text-[#fff2f4]">
                   Connect payment account
                 </div>
-                <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
+                <div className="text-[13px] text-[#b89fa5] max-w-[340px] leading-relaxed">
                   Link your FamPay, Paytm MID, or Amazon Pay account first so customers can pay directly to your UPI.
                 </div>
                 <button
                   type="button"
                   onClick={() => (onConnectAccount ? onConnectAccount() : onViewChange?.('fampay'))}
-                  className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
+                  className="ga-btn-primary mt-2 py-2.5 px-5 text-[13px] font-extrabold"
                 >
                   Connect payment account
                 </button>
               </>
             ) : (
               <>
-                <div className="font-display text-[16px] font-bold text-[#f5eef0] tracking-[-0.02em]">
+                <div className="text-[17px] font-extrabold text-[#fff2f4]">
                   {paymentLinks.length === 0 ? 'No payment links yet' : 'No matching links'}
                 </div>
-                <div className="text-[12.5px] text-[#a08b92] max-w-[340px] leading-[1.6] mb-[6px]">
+                <div className="text-[13px] text-[#b89fa5] max-w-[340px] leading-relaxed">
                   {paymentLinks.length === 0
                     ? 'Create your first payment link to start receiving payments.'
                     : 'Try adjusting your search or filter.'}
@@ -745,7 +731,7 @@ export default function PaymentLinksView({
                   <button
                     type="button"
                     onClick={onCreateNewLink}
-                    className="py-[11px] px-[22px] rounded-[10px] text-[13px] font-semibold text-white bg-gradient-to-br from-[#ff1744] to-[#c8102e] shadow-[0_6px_18px_rgba(255,23,68,0.35)] hover:shadow-[0_10px_24px_rgba(255,23,68,0.45)] transition-all cursor-pointer"
+                    className="ga-btn-primary mt-2 py-2.5 px-5 text-[13px] font-extrabold"
                   >
                     Create first link
                   </button>
@@ -764,34 +750,38 @@ export default function PaymentLinksView({
         {/* Confirm Live Dialog Modal */}
         {confirmLiveModal && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040102]/85 backdrop-blur-md animate-in fade-in duration-200"
+            className="ga-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070102]/75 backdrop-blur-md"
             onClick={() => setConfirmLiveModal(null)}
           >
             <div
-              className="relative w-full max-w-[420px] rounded-[16px] bg-[#110508] border border-amber-500/35 p-6 space-y-4 shadow-[0_32px_80px_rgba(0,0,0,0.85)] text-[#f5eef0]"
+              className="relative w-full max-w-[420px] rounded-[24px] border border-[rgba(255,184,52,0.35)] p-6 space-y-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)] text-[#fff2f4]"
+              style={{
+                background: 'linear-gradient(165deg, rgba(28, 12, 18, 0.94), rgba(12, 4, 7, 0.96))',
+                backdropFilter: 'blur(20px) saturate(140%)',
+              }}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 grid place-items-center text-amber-400 shrink-0">
+                <div className="w-10 h-10 rounded-[14px] bg-[rgba(255,184,52,0.16)] border border-[rgba(255,184,52,0.34)] grid place-items-center text-[#ffb834] shrink-0">
                   <Clock className="w-5 h-5" />
                 </div>
-                <h3 className="font-display text-sm font-bold text-[#f5eef0]">Switch to Live Mode?</h3>
+                <h3 className="text-[15px] font-extrabold text-[#fff2f4]">Switch to Live Mode?</h3>
               </div>
-              <p className="text-xs text-[#a08b92] leading-relaxed">
+              <p className="text-[13px] text-[#b89fa5] leading-relaxed">
                 Live karne par customer ke asli payments is link par lagenge. Continue?
               </p>
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setConfirmLiveModal(null)}
-                  className="px-4 py-2 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#f5eef0] transition cursor-pointer"
+                  className="ga-btn-ghost px-4 py-2 text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmLiveModal}
-                  className="px-4 py-2 rounded-[10px] bg-gradient-to-br from-[#ff1744] to-[#c8102e] text-white text-xs font-semibold shadow-md shadow-rose-600/30 hover:shadow-lg transition cursor-pointer"
+                  className="ga-btn-primary px-4 py-2 text-xs font-extrabold"
                 >
                   Continue
                 </button>
