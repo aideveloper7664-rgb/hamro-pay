@@ -91,7 +91,7 @@ function SidebarInner({
       {/* Backdrop Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/75 z-50 transition-opacity duration-200"
+          className="hp-backdrop fixed inset-0 bg-black/75 z-50 transition-opacity duration-200"
           onClick={onClose}
         />
       )}
@@ -107,13 +107,13 @@ function SidebarInner({
       >
         <div className="hp-sidebar-inner flex flex-col h-full">
           {/* Close button header */}
-          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[rgba(255,45,85,0.18)] shrink-0">
+          <div className="hp-side-head flex items-center justify-between pb-3 mb-2 border-b border-[rgba(255,45,85,0.18)] shrink-0">
             <div className="text-xs font-bold uppercase tracking-wider text-[rgba(255,242,244,0.7)]">
               Navigation
             </div>
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="hp-close-btn p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title="Close Sidebar"
             >
               <X className="w-5 h-5" />

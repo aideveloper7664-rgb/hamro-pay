@@ -1,0 +1,80 @@
+/* Glass Aurora theme layer – additive overrides on top of index.css */
+:root{
+  --ga-glass: rgba(255,242,244,.07);
+  --ga-glass-2: rgba(255,242,244,.10);
+  --ga-line: rgba(255,242,244,.13);
+  --ga-blur: blur(18px) saturate(140%);
+}
+body, .app-shell{ background:#070102; }
+.app-shell{ position:relative; isolation:isolate; }
+.app-shell::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(520px 420px at 8% 0%, rgba(255,30,75,.32), transparent 70%),
+    radial-gradient(560px 480px at 100% 20%, rgba(167,139,250,.20), transparent 70%),
+    radial-gradient(520px 420px at 55% 105%, rgba(255,184,52,.16), transparent 70%),
+    #070102;
+}
+.main-area{ background:transparent; }
+
+/* Sidebar -> glass */
+.hp-sidebar, .sidebar{
+  background: linear-gradient(180deg, rgba(255,242,244,.08), rgba(255,242,244,.03)) !important;
+  -webkit-backdrop-filter: var(--ga-blur); backdrop-filter: var(--ga-blur);
+  border-right:1px solid var(--ga-line) !important;
+  border-radius:0 24px 24px 0;
+}
+.hp-user-card{
+  background: linear-gradient(135deg, rgba(255,77,109,.22), rgba(255,242,244,.06)) !important;
+  border:1px solid var(--ga-line) !important; border-radius:18px !important;
+}
+.hp-balance-pill{ border-radius:999px !important; background:rgba(255,184,52,.12) !important; border:1px solid rgba(255,184,52,.35) !important; }
+.hp-nav-item{ border-radius:14px !important; }
+.hp-nav-item:hover{ background:var(--ga-glass-2) !important; }
+.hp-nav-item.active{
+  background: linear-gradient(135deg, rgba(255,77,109,.30), rgba(255,30,75,.12)) !important;
+  border:1px solid rgba(255,77,109,.45) !important;
+  box-shadow:0 6px 22px rgba(255,30,75,.18);
+}
+.hp-nav-icon{ border-radius:12px !important; }
+
+/* Header -> glass */
+.hp-header, .topbar{
+  background: rgba(7,1,2,.55) !important;
+  -webkit-backdrop-filter: var(--ga-blur); backdrop-filter: var(--ga-blur);
+  border-bottom:1px solid var(--ga-line) !important; box-shadow:none !important;
+}
+.hp-menu-btn{ background:var(--ga-glass) !important; border:1px solid var(--ga-line) !important; border-radius:14px !important; box-shadow:none !important; }
+.hp-menu-btn:hover{ background:var(--ga-glass-2) !important; border-color:#ff4d6d !important; }
+
+/* Cards / panels -> glass */
+.stat-card, .dash-panel, .panel, .card{
+  background: var(--ga-glass) !important;
+  -webkit-backdrop-filter: var(--ga-blur); backdrop-filter: var(--ga-blur);
+  border:1px solid var(--ga-line) !important; border-radius:24px !important;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+.stat-card:hover{ border-color:rgba(255,77,109,.5) !important; box-shadow:0 16px 44px rgba(255,30,75,.18); }
+.stat-card::before{ display:none; }
+.stat-icon{ border-radius:14px !important; }
+.dash-btn, .btn-primary{ border-radius:14px !important; }
+.btn-primary, .dash-btn:not(.btn-ghost){ background:linear-gradient(135deg,#ff4d6d,#ff1e4b) !important; border:0 !important; color:#fff !important; box-shadow:0 8px 24px rgba(255,30,75,.35); }
+.btn-ghost{ background:var(--ga-glass) !important; border:1px solid var(--ga-line) !important; }
+input, select, textarea{ border-radius:14px; }
+table{ border-collapse:separate; }
+
+/* Desktop: persistent glass sidebar, no drawer chrome */
+@media (min-width:1100px){
+  .app-shell{ padding-left:300px; }
+  .hp-sidebar, .sidebar{ transform:none !important; left:0; z-index:40 !important; box-shadow:none !important; }
+  .hp-backdrop, .hp-close-btn, .hp-menu-btn{ display:none !important; }
+  .hp-side-head{ display:none !important; }
+}
+/* Mobile: full-width UI, slide-out menu (opened via ☰), half-ish width */
+@media (max-width:1099px){
+  .hp-sidebar, .sidebar{ width:min(300px,82vw) !important; }
+  .hp-backdrop{ background:rgba(7,1,2,.6) !important; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+  .stats-grid{ grid-template-columns:repeat(2,1fr) !important; gap:12px !important; }
+  .panels-grid{ grid-template-columns:1fr !important; }
+}
+@media (max-width:420px){ .stats-grid{ grid-template-columns:1fr 1fr !important; } .stat-card{ padding:14px !important; min-height:104px !important; } }

@@ -7,6 +7,7 @@ import AuthCallback from './pages/AuthCallback';
 import SupportChatPage from './pages/SupportChatPage';
 import AuthScreen from './components/AuthScreen';
 import './index.css';
+import './glass-aurora.css';
 import './lib/fontawesome';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';

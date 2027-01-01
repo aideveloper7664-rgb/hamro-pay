@@ -48,12 +48,12 @@ function HeaderInner({
   const pageTitle = getViewTitle();
 
   return (
-    <header className="sticky top-0 bg-[#0b0204]/96 border-b border-[rgba(255,45,85,0.18)] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 z-20 shadow-lg">
+    <header className="hp-header sticky top-0 bg-[#0b0204]/96 border-b border-[rgba(255,45,85,0.18)] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 z-20 shadow-lg">
       {/* Menu Trigger & Section Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenSidebar}
-          className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95 shrink-0"
+          className="hp-menu-btn w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95 shrink-0"
           aria-label="Open navigation menu"
           title="Toggle Navigation Menu"
         >
