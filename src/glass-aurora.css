@@ -63,12 +63,11 @@ body, .app-shell{ background:#070102; }
 input, select, textarea{ border-radius:14px; }
 table{ border-collapse:separate; }
 
-/* Desktop: persistent glass sidebar, no drawer chrome */
+/* Desktop: sidebar toggles; when open content is pushed, when closed it is full width */
 @media (min-width:1100px){
-  .app-shell{ padding-left:300px; }
-  .hp-sidebar, .sidebar{ transform:none !important; left:0; z-index:40 !important; box-shadow:none !important; }
-  .hp-backdrop, .hp-close-btn, .hp-menu-btn{ display:none !important; }
-  .hp-side-head{ display:none !important; }
+  .app-shell{ padding-left:0; transition:padding-left .22s ease; }
+  .app-shell:has(.hp-sidebar.open){ padding-left:300px; }
+  .hp-backdrop{ display:none !important; }
 }
 /* Mobile: full-width UI, slide-out menu (opened via ☰), half-ish width */
 @media (max-width:1099px){
