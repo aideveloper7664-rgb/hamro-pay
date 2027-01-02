@@ -33,6 +33,7 @@ const AuthScreen = lazy(() => import('./components/AuthScreen'));
 const LandingPage = lazy(() => import('./components/LandingPage'));
 const PaymentLinksView = lazy(() => import('./components/PaymentLinksView'));
 const ZapReportView = lazy(() => import('./components/ZapPages').then(m => ({ default: m.ZapReportView })));
+const ZapSecurityView = lazy(() => import('./components/ZapPages').then(m => ({ default: m.ZapSecurityView })));
 const ZapLiveLogsView = lazy(() => import('./components/ZapPages').then(m => ({ default: m.ZapLiveLogsView })));
 const ZapFormPayLinkView = lazy(() => import('./components/ZapPages').then(m => ({ default: m.ZapFormPayLinkView })));
 const WalletView = lazy(() => import('./components/WalletView'));
@@ -1020,6 +1021,7 @@ export default function App() {
       case 'rep-cashier': return <ZapReportView kind="cashier" />;
       case 'rep-test': return <ZapReportView kind="test" />;
       case 'rep-collections': return <ZapReportView kind="collections" />;
+      case 'security': return <ZapSecurityView showToast={showToast} />;
       case 'live-logs': return <ZapLiveLogsView />;
       case 'form-paylink': return <ZapFormPayLinkView showToast={showToast} />;
       case 'transactions':

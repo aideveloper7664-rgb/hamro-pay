@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CurrentPlanState, PlanType } from '../types';
 import { hasDeveloperPortalAccess, hasApiDocsAccess } from '../services/plans.service';
-import { X, User, LogOut, Wallet, Lock, Palette, DatabaseBackup, LayoutDashboard, Link2, ShoppingBag, Landmark, History, Code2, Users, Crown, Bell, LifeBuoy, ChevronDown } from 'lucide-react';
+import { X, User, LogOut, Wallet, Lock, Palette, DatabaseBackup, LayoutDashboard, Link2, ShoppingBag, Landmark, History, Code2, Users, Crown, Bell, LifeBuoy, ChevronDown, Settings } from 'lucide-react';
 import { FontAwesomeIcon, faBolt, faBagShopping, faBell, faGift } from '../lib/fontawesome';
 import { FamPayIcon, PaytmIcon, AmazonPayIcon } from './BrandIcons';
 
@@ -46,11 +46,14 @@ const NAV: NavItem[] = [
     { id: 'customize-themes', label: 'Themes', views: ['customize-themes'] },
   ] },
   { id: 'referral', label: 'Refer & Earn', icon: Users },
-  { id: 'pricing', label: 'Upgrade Plan', icon: Crown },
+  { id: 'pricing', label: 'Subscription', icon: Crown },
   { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'backup', label: 'Data Backup', icon: DatabaseBackup },
   { id: 'support', label: 'Support', icon: LifeBuoy },
-  { id: 'profile', label: 'Profile', icon: User },
+  { key: 'sys', label: 'System Settings', icon: Settings, children: [
+    { id: 'profile', label: 'My Profile', views: ['profile'] },
+    { id: 'security', label: 'Password & Security', views: ['security'] },
+    { id: 'backup', label: 'Data Backup', views: ['backup'] },
+  ] },
 ];
 
 interface SidebarProps {
@@ -90,6 +93,7 @@ function SidebarInner({
     cashier: currentView === 'fampay' || currentView === 'paytm' || currentView === 'amazon',
     dev: currentView === 'developer' || currentView === 'api-docs' || currentView === 'api-integration',
     wallet: currentView === 'wallet' || currentView === 'promo',
+    sys: ['profile','security','backup'].includes(currentView),
     paylink: ['links','form-paylink','live-logs'].includes(currentView),
     txn: ['transactions','rep-cashier','rep-summary','rep-test'].includes(currentView),
     customize: currentView === 'customize' || currentView === 'customize-templates' || currentView === 'customize-themes',

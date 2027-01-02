@@ -297,3 +297,99 @@ export function ZapFormPayLinkView({ showToast }: { showToast?: (m: string, t?: 
     </Shell>
   );
 }
+
+/* ---------- Dashboard: Account Overview + System Status ---------- */
+import { getCashierList } from '../services/cashier.service';
+import { getTokenInfo } from '../services/developer.service';
+
+export function ZapOverview({ credits, planName, commission, linkLimit, expiresAt, onViewChange }: {
+  credits?: number; planName?: string; commission?: number | null; linkLimit?: number | null; expiresAt?: string | null; onViewChange: (v: string) => void;
+}) {
+  const [cashiers, setCashiers] = useState<number | null>(null);
+  const [activeCashier, setActiveCashier] = useState(false);
+  const [mode, setMode] = useState<string>('');
+  useEffect(() => {
+    let dead = false;
+    getCashierList().then((l) => { if (dead) return; setCashiers(l.length); setActiveCashier(l.some((a: any) => a.is_active ?? a.isActive)); }).catch(() => {});
+    getTokenInfo().then((t) => { if (!dead) setMode(t?.mode || 'live'); }).catch(() => {});
+    return () => { dead = true; };
+  }, []);
+  const card = (icon: string, label: string, value: string, color: string, extra?: React.ReactNode, go?: string) => (
+    <div className="zp-stat zp-click" style={{ borderTopColor: color }} onClick={() => go && onViewChange(go)}>
+      <div className="zp-ico" style={{ background: color + '26', color }}>{icon}</div>
+      <div className="zp-stat-l">{label}</div>
+      <div className="zp-stat-v" style={{ fontSize: 20 }}>{value} {extra}</div>
+    </div>
+  );
+  const daysLeft = expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000)) : null;
+  return (
+    <div className="zp-overview">
+      <div className="zp-live">
+        <div><b>Live Status Updates</b><span>Real-time system notifications</span></div>
+        <div className="zp-live-r"><span className="ok">● Gateway: Active &amp; Running</span><span>⚡ Instant UPI settlements</span><span>💬 24/7 Support</span></div>
+      </div>
+      <div className="zp-sec">Setup status</div>
+      <div className="zp-stats" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
+        <div className="zp-stat" style={{ borderTopColor: activeCashier ? '#2bf29a' : '#ffb834' }}>
+          <div className="zp-stat-l">CASHIER <span className={`zp-pill ${activeCashier ? 'ok' : 'wa'}`}>{activeCashier ? 'Active' : 'Pending'}</span></div>
+          <p className="zp-note">{activeCashier ? 'Your cashier is receiving payments.' : 'Connect a cashier to start collecting payments.'}</p>
+          <button className="zp-btn" onClick={() => onViewChange('fampay')}>{activeCashier ? 'Manage cashier' : '→ Add cashier'}</button>
+        </div>
+        <div className="zp-stat" style={{ borderTopColor: '#5b8dff' }}>
+          <div className="zp-stat-l">API KEY <span className="zp-pill ok">{mode === 'test' ? 'Test mode' : 'Live mode'}</span></div>
+          <p className="zp-note">Generate your API key and set your webhook in Developers.</p>
+          <button className="zp-btn" onClick={() => onViewChange('developer')}>→ Open Developers</button>
+        </div>
+      </div>
+      <div className="zp-sec">System status</div>
+      <div className="zp-stats" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
+        {card('⚡', 'API status', mode === 'test' ? 'Test' : 'Live', '#a78bfa', undefined, 'developer')}
+        {card('▤', 'API collection', activeCashier ? 'Cashier set' : 'Set Cashier', '#2bf29a', undefined, 'fampay')}
+        {card('◉', 'Account status', 'Active', '#ffb834')}
+        {card('♛', 'Subscription', (planName || 'Free').toString(), '#a78bfa', <button className="zp-mini" onClick={(e) => { e.stopPropagation(); onViewChange('pricing'); }}>Upgrade</button>, 'pricing')}
+        {card('∞', 'Orders / links limit', linkLimit == null ? 'Unlimited' : String(linkLimit), '#84cc16', commission != null ? <small className="zp-dim">{commission}% per order{daysLeft != null ? ` · ${daysLeft}d left` : ''}</small> : undefined)}
+        {card('₹', 'Credits balance', inr(credits || 0), '#10b981', <button className="zp-mini" onClick={(e) => { e.stopPropagation(); onViewChange('wallet'); }}>Top up</button>, 'wallet')}
+      </div>
+      {cashiers === 0 && <div className="zp-err" style={{ background: 'rgba(255,184,52,.12)', borderColor: 'rgba(255,184,52,.4)' }}>No cashier connected yet — payments will not be detected until you add one.</div>}
+    </div>
+  );
+}
+
+/* ---------- Password & Security ---------- */
+import { apiCall } from '../services/api';
+
+export function ZapSecurityView({ showToast }: { showToast?: (m: string, t?: any) => void }) {
+  const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [cf, setCf] = useState(''); const [busy, setBusy] = useState(false);
+  const [alerts, setAlerts] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem('hp_alert_prefs') || '{"login":true,"plan":true,"notice":true}'); } catch { return { login: true, plan: true, notice: true }; } });
+  const toggle = (k: string) => { const n = { ...alerts, [k]: !alerts[k] }; setAlerts(n); localStorage.setItem('hp_alert_prefs', JSON.stringify(n)); };
+  const toast = (m: string, t: any = 'info') => showToast?.(m, t);
+  const submit = async () => {
+    if (nw.length < 8) return toast('New password must be at least 8 characters', 'error');
+    if (nw !== cf) return toast('Passwords do not match', 'error');
+    setBusy(true);
+    try {
+      await apiCall('/auth/change-password', 'POST', { current_password: cur, new_password: nw, confirm_password: cf });
+      toast('Password updated', 'success'); setCur(''); setNw(''); setCf('');
+    } catch (e: any) { toast(e?.message || 'Failed to update password', 'error'); }
+    setBusy(false);
+  };
+  const Tog = ({ k, label, sub }: { k: string; label: string; sub: string }) => (
+    <div className="zp-toggle"><div><b>{label}</b><small>{sub}</small></div>
+      <button type="button" className={`zp-sw ${alerts[k] ? 'on' : ''}`} onClick={() => toggle(k)} aria-pressed={alerts[k]}><i /></button></div>);
+  return (
+    <Shell title="Password & Security" sub="Manage your password and alert preferences">
+      <div className="zp-grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <div className="zp-card zp-form"><h3>🔔 Alerts</h3>
+          <Tog k="login" label="Login alert" sub="Notify me when my account logs in" />
+          <Tog k="plan" label="Plan expiry alert" sub="Remind me before my plan expires" />
+          <Tog k="notice" label="Popup notices" sub="Show popup notices on dashboard" />
+          <small className="zp-dim">Preferences are saved on this device.</small></div>
+        <div className="zp-card zp-form"><h3>🔑 Password settings</h3>
+          <label>Current password</label><input className="zp-in" type="password" value={cur} onChange={(e) => setCur(e.target.value)} placeholder="Enter current password" autoComplete="current-password" />
+          <label>New password</label><input className="zp-in" type="password" value={nw} onChange={(e) => setNw(e.target.value)} placeholder="Min. 8 characters" autoComplete="new-password" />
+          <label>Confirm password</label><input className="zp-in" type="password" value={cf} onChange={(e) => setCf(e.target.value)} placeholder="Re-enter new password" autoComplete="new-password" />
+          <button className="zp-btn big" disabled={busy || !cur || !nw} onClick={submit}>{busy ? 'Updating…' : 'Update Password'}</button></div>
+      </div>
+    </Shell>
+  );
+}

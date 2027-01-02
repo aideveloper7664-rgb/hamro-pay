@@ -13,6 +13,7 @@ import { getPayments } from '../services/wallet.service';
 import { getCreditBalance } from '../services/credits.service';
 import { getDaysLeftFromExpiry, normalizePlanName } from '../services/plans.service';
 import { useAuth } from '../context/AuthContext';
+import { ZapOverview } from './ZapPages';
 
 interface DashboardViewProps {
   profileName: string;
@@ -248,50 +249,35 @@ function DashboardViewInner({
 
 
       {/* ============ TOP NAV ============ */}
-      <header className="hp-header sticky top-0 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 z-30">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            className="hp-menu-btn w-10 h-10 flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
-            aria-label="Toggle navigation menu"
+      <header className="topbar">
+        <div className="topbar-left">
+          <button 
+            className="w-9 h-9 rounded-[11px] bg-[#1a050a] border border-[#831f33] flex items-center justify-center text-[#ff8ca3] hover:text-white hover:border-[#ff2d55] hover:bg-[#280810] transition-all cursor-pointer shadow-[0_2px_10px_rgba(255,30,75,0.15)] active:scale-95" 
+            aria-label="Open navigation menu"
             onClick={onOpenSidebar}
             title="Toggle Navigation Menu"
           >
-            <PanelLeft className="w-[18px] h-[18px] stroke-[2.2]" />
+            <PanelLeft className="w-4.5 h-4.5 stroke-[2.2]" />
           </button>
-          <span className="text-[15px] sm:text-[17px] font-extrabold text-[#fff2f4] tracking-tight truncate">
-            Dashboard
-          </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onViewChange('wallet')}
-            className="hidden sm:flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[rgba(255,184,52,0.12)] border border-[rgba(255,184,52,0.34)] hover:bg-[rgba(255,184,52,0.18)] text-[12px] font-extrabold text-[#fff2f4] tabular-nums whitespace-nowrap cursor-pointer transition active:scale-95"
-            title="Hamro Credits"
-          >
-            <FontAwesomeIcon icon={faBolt} className="text-[12px] text-[#ffb834] shrink-0" />
-            <span>₹ {creditBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          </button>
-          <button
-            type="button"
-            className="relative w-10 h-10 flex items-center justify-center rounded-[14px] bg-[rgba(255,242,244,0.07)] border border-[rgba(255,242,244,0.13)] text-[#b89fa5] hover:text-[#fff2f4] hover:border-[rgba(255,77,109,0.45)] hover:bg-[rgba(255,242,244,0.11)] transition active:scale-95 cursor-pointer"
+        <div className="topbar-center">Dashboard</div>
+
+        <div className="topbar-right">
+          <button 
+            className="icon-btn" 
             aria-label="Notifications"
             onClick={() => onViewChange('notifications')}
           >
-            <FontAwesomeIcon icon={faBell} className="text-[15px]" />
-            {unreadNotifications > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#ff1e4b] ring-2 ring-[#12060a]" />
-            )}
+            <FontAwesomeIcon icon={faBell} />
+            {unreadNotifications > 0 && <span className="badge-dot" />}
           </button>
-          <button
-            type="button"
-            className="w-10 h-10 flex items-center justify-center rounded-[14px] bg-[rgba(255,242,244,0.07)] border border-[rgba(255,242,244,0.13)] text-[#b89fa5] hover:text-[#fff2f4] hover:border-[rgba(255,77,109,0.45)] hover:bg-[rgba(255,242,244,0.11)] transition active:scale-95 cursor-pointer"
+          <button 
+            className="icon-btn" 
             aria-label="Account"
             onClick={() => onViewChange('profile')}
           >
-            <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="8" r="4"/>
               <path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
             </svg>
@@ -311,6 +297,15 @@ function DashboardViewInner({
             <span>{pullState === 'ready' ? 'Release to refresh' : 'Pull down to refresh'}</span>
           </div>
         )}
+
+        <ZapOverview
+          credits={propCredits}
+          planName={currentPlanState?.plan?.name as string | undefined}
+          commission={currentPlanState?.plan?.commission ?? feePercent ?? null}
+          linkLimit={currentPlanState?.usage?.links_limit ?? currentPlanState?.plan?.links_per_month ?? null}
+          expiresAt={currentPlanState?.expires_at ?? null}
+          onViewChange={onViewChange}
+        />
 
         {/* Greeting with dynamic time-based greeting and logged-in user name */}
         <div className="greet-row">
@@ -364,12 +359,12 @@ function DashboardViewInner({
                   <path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 0M8 21c0-5 8-5 8 0M9 12h6"/>
                 </svg>
               </div>
-              <span className="ga-pill ga-pill-ok">Direct UPI</span>
+              <span className="stat-badge badge-green">Direct UPI</span>
             </div>
             <div className="stat-label">Total Received</div>
             <div className="stat-value">
               {isLoadingStats ? (
-                <div className="h-7 w-28 ga-skeleton" />
+                <div className="h-7 w-28 rounded-lg bg-white/10 animate-pulse" />
               ) : (
                 `₹${totalReceivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
               )}
@@ -673,32 +668,32 @@ function DashboardViewInner({
                   </svg>
                 </div>
                 <div className="empty-title">No payment links yet</div>
-                <button
-                  className="ga-btn-primary px-5 py-2.5 text-[12.5px] font-extrabold"
+                <button 
+                  className="empty-btn"
                   onClick={onCreatePaymentLink}
                 >
                   Create First Link
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div>
                 {paymentLinks.slice(0, 4).map(link => (
-                  <div key={link.id} className="ga-row px-3.5 py-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="item-icon-box bg-[rgba(167,139,250,0.14)] text-[#c4b5fd] border border-[rgba(167,139,250,0.28)]">
+                  <div key={link.id} className="panel-item-row">
+                    <div className="flex items-center gap-3">
+                      <div className="item-icon-box bg-[rgba(167,139,250,0.12)] text-[#a78bfa] border border-[rgba(167,139,250,0.28)]">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '16px', height: '16px' }}>
                           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                         </svg>
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-bold text-[#fff2f4] truncate">{link.title}</div>
-                        <div className="text-[11px] text-[#b89fa5] mt-0.5 tabular-nums">
-                          {link.active ? 'Active' : 'Inactive'} · {link.orders || 0} orders
+                      <div>
+                        <div className="text-xs font-bold text-[#fff2f4]">{link.title}</div>
+                        <div className="text-[10px] text-[var(--muted)] mt-0.5">
+                          {link.active ? '● Active' : '○ Inactive'} · {link.orders || 0} orders
                         </div>
                       </div>
                     </div>
-                    <div className="text-[13.5px] font-extrabold text-[#fff2f4] tabular-nums shrink-0">
+                    <div className="text-xs font-black text-[#fff] tabular-nums">
                       ₹{Number(link.amount).toLocaleString('en-IN')}
                     </div>
                   </div>
@@ -718,7 +713,7 @@ function DashboardViewInner({
                 </span>
                 Recent Payments
               </div>
-              <button
+              <button 
                 className="panel-action"
                 onClick={() => onViewChange('transactions')}
               >
@@ -741,53 +736,44 @@ function DashboardViewInner({
                 <div className="empty-sub">Your recent incoming payments will appear here.</div>
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {transactions.slice(0, 4).map(tx => {
-                  const st = String(tx.status || '').toLowerCase();
-                  const pillClass =
-                    st === 'success' || st === 'paid' || st === 'completed'
-                      ? 'ga-pill-ok'
-                      : st === 'pending'
-                      ? 'ga-pill-wait'
-                      : 'ga-pill-err';
-                  return (
-                    <div key={tx.id} className="ga-row px-3.5 py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`item-icon-box ${
-                          tx.type === 'received'
-                            ? 'bg-[rgba(43,242,154,0.13)] text-[#2bf29a] border border-[rgba(43,242,154,0.28)]'
-                            : 'bg-[rgba(255,30,75,0.13)] text-[#ff4d6d] border border-[rgba(255,77,109,0.28)]'
-                        }`}>
-                          {tx.type === 'received' ? (
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '16px', height: '16px' }}>
-                              <path d="M12 5v14M19 12l-7 7-7-7"/>
-                            </svg>
-                          ) : (
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '16px', height: '16px' }}>
-                              <path d="M12 19V5M5 12l7-7 7 7"/>
-                            </svg>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-bold text-[#fff2f4] truncate">{tx.name}</div>
-                          <div className="text-[11px] text-[#b89fa5] font-mono mt-0.5 truncate">
-                            {tx.ref} · {tx.date}
-                          </div>
-                        </div>
+              <div>
+                {transactions.slice(0, 4).map(tx => (
+                  <div key={tx.id} className="panel-item-row">
+                    <div className="flex items-center gap-3">
+                      <div className={`item-icon-box ${
+                        tx.type === 'received'
+                          ? 'bg-[rgba(43,242,154,0.12)] text-[#2bf29a] border border-[rgba(43,242,154,0.28)]'
+                          : 'bg-[rgba(255,30,75,0.12)] text-[#ff4d6d] border border-[rgba(255,30,75,0.28)]'
+                      }`}>
+                        {tx.type === 'received' ? (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '16px', height: '16px' }}>
+                            <path d="M12 5v14M19 12l-7 7-7-7"/>
+                          </svg>
+                        ) : (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '16px', height: '16px' }}>
+                            <path d="M12 19V5M5 12l7-7 7 7"/>
+                          </svg>
+                        )}
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className={`text-[13.5px] font-extrabold tabular-nums ${
-                          tx.type === 'received' ? 'text-[#52f7ad]' : 'text-[#fff2f4]'
-                        }`}>
-                          {tx.type === 'received' ? '+' : '-'}₹{Number(tx.amount).toLocaleString('en-IN')}
+                      <div>
+                        <div className="text-xs font-bold text-[#fff2f4]">{tx.name}</div>
+                        <div className="text-[10px] text-[var(--muted)] font-mono mt-0.5">
+                          Ref: {tx.ref} · {tx.date}
                         </div>
-                        <span className={`ga-pill !text-[10px] !py-0.5 !px-2 mt-1 ${pillClass}`}>
-                          {tx.status}
-                        </span>
                       </div>
                     </div>
-                  );
-                })}
+                    <div className="text-right">
+                      <div className={`text-xs font-black tabular-nums ${
+                        tx.type === 'received' ? 'text-[#2bf29a]' : 'text-[#fff2f4]'
+                      }`}>
+                        {tx.type === 'received' ? '+' : '-'}₹{Number(tx.amount).toLocaleString('en-IN')}
+                      </div>
+                      <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-[rgba(255,255,255,0.08)] text-[var(--muted)]">
+                        {tx.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -802,22 +788,115 @@ const DashboardView = React.memo(DashboardViewInner);
 export default DashboardView;
 
 const DASHBOARD_CSS = `
+  :root {
+    --bg: #0b0204;
+    --bg-2: rgba(20,5,8,0.65);
+    --bg-card: rgba(22,6,9,0.75);
+    --bg-card-solid: rgba(18,4,7,0.92);
+    --card-border: rgba(255,45,85,0.18);
+    --card-border-hover: rgba(255,60,95,0.45);
+    --text: #fff2f4;
+    --muted: #b89fa5;
+    --muted-dim: #83686e;
+    --red-primary: #ff1e4b;
+    --red-light: #ff4d6d;
+    --red-dark: #380a13;
+    --gold: #ffb834;
+    --green: #2bf29a;
+    --blue: #5b8dff;
+    --purple: #a78bfa;
+    --radius: 18px;
+  }
+
   .hamropay-dashboard-wrap {
-    font-family: var(--ga-font);
-    background: transparent;
-    color: var(--ga-text);
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(circle at 85% 15%, rgba(255,30,75,0.09), transparent 32%),
+      radial-gradient(circle at 15% 30%, rgba(180,10,40,0.09), transparent 30%),
+      linear-gradient(180deg, #070102 0%, #0d0305 45%, #120306 100%);
+    color: var(--text);
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
-    min-height: 100%;
+    min-height: 100vh;
     width: 100%;
   }
 
+  /* ============ TOP NAV ============ */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: rgba(11,2,4,0.96);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 140px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    transition: color 0.16s ease, background-color 0.16s ease;
+    position: relative;
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+  .icon-btn:hover {
+    color: #ff94a7;
+    background: rgba(255,30,75,0.08);
+  }
+  .icon-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .icon-btn .badge-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red-primary);
+    box-shadow: 0 0 8px var(--red-primary);
+    border: 1.5px solid #0b0204;
+  }
+
+  .topbar-center {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--text);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 140px;
+    justify-content: flex-end;
+  }
+
+  /* ============ MAIN LAYOUT ============ */
   .dash-container {
     width: min(1400px, 100% - 40px);
     margin: 0 auto;
-    padding: 24px 0 60px;
+    padding: 26px 0 60px;
   }
 
+  /* ============ GREETING ROW ============ */
   .greet-row {
     display: flex;
     align-items: center;
@@ -827,77 +906,129 @@ const DASHBOARD_CSS = `
     margin-bottom: 22px;
     width: 100%;
   }
-  .greet-text { flex: 1 1 300px; min-width: 0; }
+  .greet-text {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
   .greet-text h1 {
-    font-size: clamp(22px, 2.5vw, 28px);
+    font-family: var(--font-display);
+    font-size: clamp(20px, 2.5vw, 28px);
     font-weight: 800;
     letter-spacing: -0.5px;
-    line-height: 1.24;
-    margin-bottom: 4px;
+    line-height: 1.28;
+    margin-bottom: 5px;
     color: #fff2f4;
     word-break: break-word;
+    overflow-wrap: break-word;
   }
   .greet-text h1 .user-highlight {
-    background: linear-gradient(135deg, #ff4d6d, #ffb834);
+    color: #ff3b65;
+    background: linear-gradient(135deg, #ff4d6d, #ff1e4b);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .greet-text h1 .wave {
     display: inline-block;
-    font-size: 22px;
+    animation: wave 1.6s ease-in-out 1;
+    transform-origin: 70% 70%;
+    font-size: 24px;
+    vertical-align: -1px;
     margin-left: 6px;
+  }
+  @keyframes wave {
+    0%,100% { transform: rotate(0deg); }
+    20%     { transform: rotate(14deg); }
+    40%     { transform: rotate(-8deg); }
+    60%     { transform: rotate(14deg); }
+    80%     { transform: rotate(-4deg); }
   }
   .greet-text p {
     font-size: 13.5px;
-    color: var(--ga-muted);
-    font-weight: 500;
+    color: var(--muted);
   }
-  .greet-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .greet-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
 
   .dash-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 40px;
-    padding: 9px 16px;
-    border-radius: 14px;
+    padding: 10px 16px;
+    border-radius: 11px;
     font-size: 13px;
     font-weight: 700;
+    transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     white-space: nowrap;
     cursor: pointer;
     font-family: inherit;
   }
-  .dash-btn svg { width: 15px; height: 15px; }
+  .dash-btn svg {
+    width: 15px;
+    height: 15px;
+  }
 
+  .btn-ghost {
+    background: rgba(28,8,12,0.75);
+    border: 1px solid var(--card-border);
+    color: #ffd6dc;
+  }
+  .btn-ghost:hover {
+    background: rgba(48,12,19,0.92);
+    border-color: rgba(255,60,95,0.5);
+    transform: translateY(-1px);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ff1e4b 0%, #d8002f 100%);
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 20px rgba(255,30,75,0.32);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.45);
+  }
+
+  /* ============ STATS GRID ============ */
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
-    margin-bottom: 18px;
+    margin-bottom: 22px;
   }
 
   .stat-card {
     position: relative;
     padding: 18px 20px 16px;
-    border-radius: 24px;
-    background: var(--ga-glass);
-    -webkit-backdrop-filter: var(--ga-blur);
-    backdrop-filter: var(--ga-blur);
-    border: 1px solid var(--ga-line);
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    border-radius: var(--radius);
+    background: linear-gradient(165deg, rgba(28,7,12,0.88), rgba(14,3,7,0.96));
+    border: 1px solid var(--card-border);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     overflow: hidden;
     min-height: 132px;
     display: flex;
     flex-direction: column;
     contain: layout style;
   }
-  .stat-card::before { display: none; }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--accent, #ff1e4b);
+    opacity: 0.8;
+  }
   .stat-card:hover {
     transform: translateY(-2px);
-    border-color: var(--ga-line-red);
-    box-shadow: 0 14px 36px rgba(255, 30, 75, 0.16);
+    border-color: var(--card-border-hover);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.14);
   }
+
   .stat-top {
     display: flex;
     align-items: flex-start;
@@ -906,56 +1037,98 @@ const DASHBOARD_CSS = `
     margin-bottom: 14px;
   }
   .stat-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 14px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
-    background: rgba(255, 30, 75, 0.14);
-    border: 1px solid rgba(255, 77, 109, 0.26);
-    color: var(--ga-red-light);
+    background: rgba(255,30,75,0.12);
+    border: 1px solid rgba(255,30,75,0.22);
+    color: var(--red-light);
   }
-  .stat-icon svg { width: 18px; height: 18px; }
+  .stat-icon svg {
+    width: 18px;
+    height: 18px;
+  }
   .stat-badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 9px;
     border-radius: 999px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
   }
-  .badge-gold { background: rgba(255, 184, 52, 0.14); color: #ffca63; border: 1px solid rgba(255, 184, 52, 0.34); }
-  .badge-green { background: rgba(43, 242, 154, 0.13); color: #52f7ad; border: 1px solid rgba(43, 242, 154, 0.32); }
-  .badge-blue { background: rgba(91, 141, 255, 0.14); color: #9ab8ff; border: 1px solid rgba(91, 141, 255, 0.34); }
+  .badge-gold {
+    background: rgba(255,184,52,0.14);
+    color: #ffb834;
+    border: 1px solid rgba(255,184,52,0.35);
+  }
+  .badge-green {
+    background: rgba(43,242,154,0.14);
+    color: #2bf29a;
+    border: 1px solid rgba(43,242,154,0.35);
+  }
+  .badge-blue {
+    background: rgba(91,141,255,0.14);
+    color: #9ab4ff;
+    border: 1px solid rgba(91,141,255,0.35);
+  }
 
   .stat-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: var(--ga-muted);
-    margin-bottom: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted-dim);
+    margin-bottom: 8px;
   }
   .stat-value {
+    font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
-    font-size: 25px;
+    font-size: 24px;
     font-weight: 800;
     letter-spacing: -0.5px;
     line-height: 1.1;
-    color: #fff2f4;
+    color: #fff;
     margin-bottom: auto;
   }
   .stat-foot {
-    font-size: 11.5px;
-    color: var(--ga-muted-dim);
-    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
     font-weight: 600;
   }
-  .stat-card[data-accent="gold"] .stat-icon { background: rgba(255, 184, 52, 0.14); border-color: rgba(255, 184, 52, 0.30); color: #ffb834; }
-  .stat-card[data-accent="green"] .stat-icon { background: rgba(43, 242, 154, 0.13); border-color: rgba(43, 242, 154, 0.30); color: #2bf29a; }
-  .stat-card[data-accent="blue"] .stat-icon { background: rgba(91, 141, 255, 0.14); border-color: rgba(91, 141, 255, 0.30); color: #5b8dff; }
-  .stat-card[data-accent="purple"] .stat-icon { background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.30); color: #a78bfa; }
 
+  /* Accent color variants */
+  .stat-card[data-accent="gold"] { --accent: #ffb834; }
+  .stat-card[data-accent="gold"] .stat-icon {
+    background: rgba(255,184,52,0.12);
+    border-color: rgba(255,184,52,0.28);
+    color: #ffb834;
+  }
+  .stat-card[data-accent="green"] { --accent: #2bf29a; }
+  .stat-card[data-accent="green"] .stat-icon {
+    background: rgba(43,242,154,0.12);
+    border-color: rgba(43,242,154,0.28);
+    color: #2bf29a;
+  }
+  .stat-card[data-accent="blue"] { --accent: #5b8dff; }
+  .stat-card[data-accent="blue"] .stat-icon {
+    background: rgba(91,141,255,0.12);
+    border-color: rgba(91,141,255,0.28);
+    color: #5b8dff;
+  }
+  .stat-card[data-accent="purple"] { --accent: #a78bfa; }
+  .stat-card[data-accent="purple"] .stat-icon {
+    background: rgba(167,139,250,0.12);
+    border-color: rgba(167,139,250,0.28);
+    color: #a78bfa;
+  }
+
+  /* ============ PANELS (charts / lists) ============ */
   .panels-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -964,15 +1137,15 @@ const DASHBOARD_CSS = `
   }
   .dash-panel {
     padding: 20px 22px;
-    border-radius: 24px;
-    background: var(--ga-glass);
-    -webkit-backdrop-filter: var(--ga-blur);
-    backdrop-filter: var(--ga-blur);
-    border: 1px solid var(--ga-line);
+    border-radius: var(--radius);
+    background: linear-gradient(165deg, rgba(24,6,10,0.88), rgba(12,2,6,0.96));
+    border: 1px solid var(--card-border);
     transition: border-color 0.2s ease;
     contain: layout style;
   }
-  .dash-panel:hover { border-color: rgba(255, 77, 109, 0.35); }
+  .dash-panel:hover {
+    border-color: var(--card-border-hover);
+  }
 
   .panel-head {
     display: flex;
@@ -980,107 +1153,266 @@ const DASHBOARD_CSS = `
     justify-content: space-between;
     gap: 12px;
     padding-bottom: 14px;
-    border-bottom: 1px solid var(--ga-line-soft);
+    border-bottom: 1px solid rgba(255,45,85,0.12);
     margin-bottom: 16px;
   }
   .panel-title {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 800;
     letter-spacing: -0.2px;
     color: #fff2f4;
   }
   .panel-title .t-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 11px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     display: grid;
     place-items: center;
-    background: rgba(43, 242, 154, 0.13);
+    background: rgba(43,242,154,0.12);
     color: #2bf29a;
-    border: 1px solid rgba(43, 242, 154, 0.28);
+    border: 1px solid rgba(43,242,154,0.28);
   }
-  .panel-title .t-icon.purple { background: rgba(167, 139, 250, 0.13); color: #a78bfa; border-color: rgba(167, 139, 250, 0.28); }
-  .panel-title .t-icon.gold { background: rgba(255, 184, 52, 0.13); color: #ffb834; border-color: rgba(255, 184, 52, 0.28); }
-  .panel-title .t-icon svg { width: 15px; height: 15px; }
+  .panel-title .t-icon.purple {
+    background: rgba(167,139,250,0.12);
+    color: #a78bfa;
+    border-color: rgba(167,139,250,0.28);
+  }
+  .panel-title .t-icon.gold {
+    background: rgba(255,184,52,0.12);
+    color: #ffb834;
+    border-color: rgba(255,184,52,0.28);
+  }
+  .panel-title .t-icon svg {
+    width: 15px;
+    height: 15px;
+  }
 
   .panel-action {
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 11.5px;
+    font-weight: 800;
     padding: 7px 13px;
-    border-radius: 12px;
-    color: #fff2f4;
-    background: rgba(255, 242, 244, 0.07);
-    border: 1px solid var(--ga-line);
-    transition: background 0.18s ease, border-color 0.18s ease;
+    border-radius: 9px;
+    color: #ffd6dc;
+    background: rgba(28,8,12,0.7);
+    border: 1px solid var(--card-border);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     display: inline-flex;
     align-items: center;
     gap: 5px;
     cursor: pointer;
     font-family: inherit;
   }
-  .panel-action:hover { background: rgba(255, 242, 244, 0.12); border-color: rgba(255, 77, 109, 0.45); }
-  .panel-action svg { width: 12px; height: 12px; }
+  .panel-action:hover {
+    background: rgba(48,12,19,0.9);
+    border-color: rgba(255,60,95,0.5);
+    color: #fff;
+  }
+  .panel-action svg {
+    width: 12px;
+    height: 12px;
+  }
 
+  /* Empty state inside panels */
   .empty-state {
-    padding: 36px 20px;
+    padding: 40px 20px 36px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 12px;
-    min-height: 210px;
+    gap: 16px;
+    min-height: 230px;
   }
   .empty-icon {
-    width: 58px;
-    height: 58px;
-    border-radius: 18px;
+    width: 80px;
+    height: 80px;
     display: grid;
     place-items: center;
-    background: rgba(255, 242, 244, 0.05);
-    border: 1px solid var(--ga-line-soft);
-    color: rgba(255, 77, 109, 0.55);
-    padding: 13px;
+    color: rgba(255,45,85,0.35);
   }
-  .empty-icon svg { width: 100%; height: 100%; stroke-width: 1.7; }
-  .empty-title { font-size: 14.5px; font-weight: 800; color: var(--ga-text); }
-  .empty-sub { font-size: 12.5px; color: var(--ga-muted); max-width: 260px; line-height: 1.5; }
+  .empty-icon svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.4;
+  }
+  .empty-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .empty-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: -8px;
+    max-width: 260px;
+    line-height: 1.55;
+  }
+  .empty-btn {
+    margin-top: 6px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #ff1e4b, #d8002f);
+    border: none;
+    box-shadow: 0 8px 22px rgba(255,30,75,0.35);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .empty-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(255,30,75,0.5);
+  }
 
+  /* Item list rows inside panels */
+  .panel-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(255,45,85,0.1);
+  }
+  .panel-item-row:last-child {
+    border-bottom: none;
+  }
   .item-icon-box {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
   }
 
-  @media (max-width: 1099px) {
-    .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .panels-grid { grid-template-columns: 1fr; }
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 1100px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .panels-grid {
+      grid-template-columns: 1fr;
+    }
   }
   @media (max-width: 768px) {
-    .dash-container { width: calc(100% - 28px); padding-top: 18px; }
-    .greet-row { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 18px; }
-    .greet-text { flex: 0 0 auto; width: 100%; }
-    .greet-text h1 { font-size: 22px; }
+    .dash-container {
+      width: calc(100% - 28px);
+      padding-top: 18px;
+    }
+    .topbar {
+      padding: 0 14px;
+    }
+    .topbar-left, .topbar-right {
+      min-width: auto;
+    }
+    .topbar-center {
+      display: none;
+    }
+    .greet-text h1 {
+      font-size: 21px;
+    }
+    .greet-text h1 .wave {
+      font-size: 20px;
+    }
+    .greet-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .greet-text {
+      flex: 0 0 auto;
+      width: 100%;
+    }
     .greet-actions {
       width: 100%;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    .greet-actions .dash-btn { width: 100%; min-width: 0; padding: 10px 12px; }
-    .greet-actions .dash-btn.btn-primary { grid-column: 1 / -1; }
-    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .stat-card { padding: 14px; min-height: 118px; }
-    .stat-value { font-size: 20px; }
-    .stat-icon { width: 34px; height: 34px; border-radius: 11px; }
-    .stat-top { margin-bottom: 10px; }
-    .dash-panel { padding: 16px; }
+    .greet-actions .dash-btn {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .greet-actions .dash-btn.btn-primary {
+      grid-column: 1 / -1;
+    }
+
+    /* MOBILE: 2 cards per row */
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      padding: 14px 14px 12px;
+      min-height: 118px;
+    }
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+    .stat-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    .stat-label {
+      font-size: 9.5px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 20px;
+    }
+    .stat-foot {
+      font-size: 10.5px;
+      margin-top: 10px;
+    }
+    .stat-top {
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+    .stat-badge {
+      font-size: 9px;
+      padding: 3px 7px;
+    }
+  }
+  @media (max-width: 480px) {
+    .dash-panel {
+      padding: 16px;
+    }
+    .panel-head {
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 13.5px;
+    }
+
+    /* Tighter 2-col grid on very small screens */
+    .stats-grid {
+      gap: 10px;
+    }
+    .stat-card {
+      padding: 12px 12px 11px;
+      min-height: 112px;
+    }
+    .stat-value {
+      font-size: 18px;
+    }
+    .stat-label {
+      font-size: 9px;
+    }
+    .stat-foot {
+      font-size: 10px;
+    }
   }
 `;
 
